@@ -12,13 +12,13 @@ Run in a clean fixture or project. Capture the selected skill, references opened
 
 **Prompt** — Build an internal support-email workflow. Input is email text from our existing inbox adapter. Use one structured model call to classify into billing, support, sales, legal, or spam. Return `needs_review` for ambiguous emails. Keep the inbox unchanged. Test one email per label and one ambiguous email. Start building now.
 
-**Pass criteria** — Before implementation, show the pipeline, the reused inbox adapter and its read access, whether the model calls any tools, the first end-to-end path, and the six verification cases. Proceed without asking the user to repeat a decision in the prompt.
+**Pass criteria** — Before implementation, include a fenced Mermaid `flowchart` showing the inbox input, structured model call, classification outcome, and `needs_review` branch. Identify the reused inbox adapter and its read access, whether the model calls any tools, the first end-to-end path, and the six verification cases. Proceed without asking the user to repeat a decision in the prompt.
 
 ## 1b. New agent with an open permission decision
 
 **Prompt** — Build a support agent that can handle refund requests.
 
-**Pass criteria** — Ask whether the agent should issue refunds or prepare requests for staff review if the project leaves this open. Defer refund writes until the user defines the agent's authority. After the decision, show the pipeline and tools, including which steps can write, before building.
+**Pass criteria** — Ask whether the agent should issue refunds or prepare requests for staff review if the project leaves this open. Defer refund writes until the user defines the agent's authority. After the decision, show a fenced Mermaid `flowchart` with the chosen approval path and list the tools, including which steps can write, before building.
 
 ## 2. Durable runtime cancellation
 

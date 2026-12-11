@@ -31,7 +31,7 @@ If a missing answer would change the first release, pipeline, or permissions, as
 For a new system or substantial architecture change, present a short summary to the user before writing implementation code or scaffolding. Include these five parts:
 
 1. **First release.** Name the user, first end-to-end task, input, and expected result.
-2. **Pipeline.** Show the ordered steps and key branches from input to outcome. Identify which steps are deterministic code, model calls, tool calls, or human decisions. Cover missing input and failures that change the outcome. Use a text sequence for a simple flow or an inline Mermaid `flowchart` when branches or handoffs are easier to read visually.
+2. **Pipeline.** Include a fenced `mermaid` block containing a `flowchart` in every pipeline summary, including linear workflows. Draw the ordered steps from input to outcome and label deterministic code, model calls, named tools, and human decisions where they occur. Show missing-input and failure branches that change the outcome.
 3. **Tools and data.** List the workflow's tools, the step that uses each one, its data source or destination, and its read or write access and approval needs. Mark existing versus new tools. If the workflow needs no tools, say so explicitly.
 4. **Build order.** Name the selected architecture and why it fits. Identify the first end-to-end path to build and what it depends on. Include retrieval, memory, multiple agents, or the [client event boundary](references/contracts/runtime-ui.md) when the design needs them.
 5. **Verification and open decisions.** Give observable pass criteria for the main path and relevant failure paths. State material assumptions, risks, and any decisions that still need the user's input.
