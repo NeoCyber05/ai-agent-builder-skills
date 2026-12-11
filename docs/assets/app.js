@@ -18,7 +18,7 @@
       footNote: 'Nội dung lấy từ các card trong <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
       introLead: 'Tra cứu các pattern trong bộ AI Agent Builder Skills. Bấm vào từng phần của sơ đồ để xem pattern thuộc phần đó, mở một pattern để đọc nhanh, rồi vào trang chi tiết khi cần.',
-      mapL: { pat: 'pattern', user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', limits: 'giới hạn', approve: 'duyệt', trace: 'trace', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
+      mapL: { user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', limits: 'giới hạn', approve: 'duyệt', trace: 'trace', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
       zoneD: {
         'agent-architecture': 'Cách sắp xếp các lần gọi model: một lần gọi, chuỗi bước, vòng lặp hay nhiều agent. Bắt đầu từ đây để chọn hình dạng cho hệ thống.',
         'agent-harness-engineering': 'Lớp code bọc quanh model: tool, giới hạn, duyệt, bảo mật, lưu trạng thái, tracing. Model đề xuất, harness quyết định.',
@@ -60,7 +60,7 @@
       footNote: 'Content comes from the cards in <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
       introLead: 'A reference for the patterns in AI Agent Builder Skills. Click a part of the map to see its patterns, open one for a quick read, and go to its page when you need more.',
-      mapL: { pat: 'patterns', user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', limits: 'limits', approve: 'approval', trace: 'trace', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
+      mapL: { user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', limits: 'limits', approve: 'approval', trace: 'trace', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
       zoneD: {
         'agent-architecture': 'How model calls are arranged: one call, a chain, a loop, or several agents. Start here to choose the shape of the system.',
         'agent-harness-engineering': 'The code around the model: tools, limits, approvals, security, saved state, tracing. The model proposes, the harness decides.',
@@ -297,7 +297,7 @@
         <p>${t('introLead')}</p>
         <div class="stats"><span><b>${counts.pattern}</b> ${t('sPatterns')}</span><span><b>${counts.anti}</b> ${t('sAnti')}</span><span><b>${counts.guide}</b> ${t('sGuides')}</span></div>
         <div class="explorer">
-          <div class="map-wrap">${ART._map({ ...t('mapL'), n: Object.fromEntries(GROUPS.map(g => [g.id, g.items.length])) })}</div>
+          <div class="map-wrap">${ART._map(t('mapL'))}</div>
           <div class="panel" id="panel" aria-live="polite"></div>
         </div>
         <div class="legend" aria-label="${t('legendTitle')}"><span class="lbl">${t('legendTitle')}</span>${L.map((x, i) => `<span class="lg" style="--c:${tones[i]}" title="${esc(x[1])}"><i></i><b>${x[0]}</b><small>${x[1]}</small></span>`).join('')}</div>
@@ -355,7 +355,7 @@
     $('#panel').style.setProperty('--c', g.c);
     $('#panel').innerHTML = `
       <div class="p-tabs" role="tablist">${GROUPS.map(x => `<button type="button" role="tab" data-zone="${x.id}" aria-selected="${x.id === g.id}" style="--c:${x.c}"><i></i>${esc(t('mapL')[{ 'agent-architecture': 'arch', 'agent-harness-engineering': 'harness', 'agent-evaluation': 'evalz', 'agent-prompt-design': 'prompt', anti: 'anti' }[x.id]])}</button>`).join('')}</div>
-      <h2><i></i>${esc(g.name)} <span>${g.items.length}</span></h2>
+      <h2><i></i>${esc(g.name)}</h2>
       <p class="p-desc">${t('zoneD')[g.id]}</p>
       <ul class="p-list">${g.items.map(c => `<li data-slug="${c.slug}">
         <button type="button" class="p-item" aria-expanded="false"><span>${esc(nameOf(c))}</span>${tierOf(c) ? `<small>${tierOf(c)}</small>` : ''}</button>

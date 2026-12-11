@@ -70,15 +70,12 @@
   A._fallback = () => svg(box(220, 140, 200, 80, 'Pattern', 'code'), 'Pattern');
 
   /* ---------- Home map: one clickable zone per pattern group ---------- */
-  // L: localized labels + n (pattern count per zone id). Zone ids match GROUPS in app.js.
+  // L: localized labels. Zone ids match GROUPS in app.js.
   A._map = L => {
     const T = 7;
-    const cnt = id => `${L.n[id] || 0} ${L.pat}`;
-    const zone = (id, tone, label, body) => `<g class="zone" data-zone="${id}" style="color:var(--${tone})" tabindex="0" role="button" aria-label="${label}, ${cnt(id)}">${body}</g>`;
+    const zone = (id, tone, label, body) => `<g class="zone" data-zone="${id}" style="color:var(--${tone})" tabindex="0" role="button" aria-label="${label}">${body}</g>`;
     const card = (x, y, w, h, tone, rx = 14) => `<g class="n ${tone}"><rect class="zbg" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/></g>`;
-    const head = (x, y, w, id, label, tone) => `<text class="cap l t-${tone}" x="${x}" y="${y}">${label.toUpperCase()}</text><text class="sb" x="${x + w}" y="${y}" style="text-anchor:end">${cnt(id)}</text>`;
-    // Small cards: title on one line, count under it.
-    const head2 = (x, y, id, label, tone) => `<text class="cap l t-${tone}" x="${x}" y="${y}">${label.toUpperCase()}</text><text class="sb l" x="${x}" y="${y + 16}">${cnt(id)}</text>`;
+    const head = (x, y, label, tone) => `<text class="cap l t-${tone}" x="${x}" y="${y}">${label.toUpperCase()}</text>`;
     const ICON = {
       tool: '<circle cx="10" cy="6" r="3.6"/><path d="M7.4 8.6L2.5 13.5"/>',
       limit: '<path d="M2 12.5a6 6 0 0 1 12 0"/><path d="M8 12.5l3-4"/>',
@@ -88,32 +85,31 @@
     const chip = (cx, cy, icon, l) => `<rect x="${cx - 52}" y="${cy - 15}" width="104" height="30" rx="15" class="chip"/>` +
       `<g transform="translate(${cx - 42} ${cy - 8})" fill="none" class="stroke-code" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[icon]}</g>` +
       `<text class="mono l" x="${cx - 20}" y="${cy + 1}">${l}</text>`;
-    let b = `<defs><radialGradient id="map-core" cx=".4" cy=".35" r=".75"><stop offset="0" style="stop-color:var(--llm);stop-opacity:.7"/><stop offset="1" style="stop-color:var(--llm);stop-opacity:.12"/></radialGradient></defs>`;
+    let b = '';
 
     // User.
     b += person(44, 200, '', 'mute') + tx(44, 240, L.user, 'sb');
     // Prompt design.
-    b += zone('agent-prompt-design', 'user', L.prompt, card(92, 124, 132, 150, 'user') + head2(106, 144, 'agent-prompt-design', L.prompt, 'user') +
+    b += zone('agent-prompt-design', 'user', L.prompt, card(92, 124, 132, 150, 'user') + head(106, 146, L.prompt, 'user') +
       `<rect x="126" y="180" width="64" height="76" rx="6" class="chip stroke-user"/><path d="M178 180v12h12" fill="none" class="stroke-user" stroke-width="1.4"/>` +
       lines(136, 202, 44, 4, 12, 'fill-user'));
     // Harness ring with its controls.
-    b += zone('agent-harness-engineering', 'code', L.harness, card(262, 30, 300, 316, 'code', 26) + head(284, 54, 256, 'agent-harness-engineering', L.harness, 'code') +
+    b += zone('agent-harness-engineering', 'code', L.harness, card(262, 30, 300, 316, 'code', 26) + head(284, 54, L.harness, 'code') +
       chip(330, 86, 'tool', L.tools) + chip(494, 86, 'limit', L.limits) + chip(330, 314, 'approve', L.approve) + chip(494, 314, 'trace', L.trace));
-    // Architecture: the model core and the calls arranged around it.
-    const cx = 412, cy = 198, orbit = `M${cx} ${cy - 72}a72 72 0 1 1 -0.1 0z`;
-    const sat = [[-140, 9], [-30, 8], [150, 10]].map(([deg, r]) => [cx + 72 * Math.cos(deg * Math.PI / 180), cy + 72 * Math.sin(deg * Math.PI / 180), r]);
-    b += zone('agent-architecture', 'llm', L.arch,
-      `<circle class="zbg arch" cx="${cx}" cy="${cy}" r="96" fill="transparent"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="72" fill="none" class="stroke-llm" stroke-dasharray="2 6" stroke-width="1.6" opacity=".7"/>` +
-      sat.map(([x, y]) => `<path d="M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}" class="stroke-llm" stroke-width="1.2" opacity=".35"/>`).join('') +
-      sat.map(([x, y, r]) => circ(+x.toFixed(1), +y.toFixed(1), r, '', 'llm')).join('') +
-      `<circle cx="${cx}" cy="${cy}" r="38" fill="url(#map-core)" class="stroke-llm" stroke-width="2"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="38" fill="none" class="stroke-llm ring-pulse" stroke-width="1.5"/>` +
-      tx(cx, cy, 'LLM') + `<text class="cap t-llm" x="${cx}" y="${cy + 88}">${L.arch.toUpperCase()}</text>` +
-      lp(orbit, 8, 'llm', 4) + lp(orbit, 8, 'llm', 3, 4));
+    // Architecture: how model calls are arranged. One call fans out to two in parallel,
+    // they merge, and the result can loop back for another pass.
+    const callBox = (x, y, w, h) => `<g class="n llm"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/></g>${tx(x + w / 2, y + h / 2 + 1, 'LLM', 'mono')}`;
+    const toB = 'M366 200C381 200 381 166 396 166', toC = 'M366 200C381 200 381 234 396 234';
+    const fromB = 'M448 166C462 166 462 200 476 200', fromC = 'M448 234C462 234 462 200 476 200';
+    const loop = 'M496 216C496 278 340 278 340 216';
+    b += zone('agent-architecture', 'llm', L.arch, card(296, 114, 232, 178, 'llm', 16) + head(312, 134, L.arch, 'llm') +
+      [toB, toC, fromB, fromC].map(d => e(d, 'llm', false)).join('') + e(loop, 'llm', true) +
+      callBox(314, 184, 52, 32) + callBox(396, 152, 52, 28) + callBox(396, 220, 52, 28) + callBox(476, 184, 40, 32).replace('>LLM<', '>✓<') +
+      pk(`${toB}H448${fromB.slice(fromB.indexOf('C'))}`, T, .2, .34, 'llm', 4) + pk(`${toC}H448${fromC.slice(fromC.indexOf('C'))}`, T, .2, .34, 'llm', 4) +
+      pk(loop, T, .35, .44, 'llm', 4));
     // Evaluation.
     const bars = [[628, 30], [652, 52], [676, 40], [700, 62]];
-    b += zone('agent-evaluation', 'data', L.evalz, card(600, 124, 134, 150, 'data') + head2(614, 144, 'agent-evaluation', L.evalz, 'data') +
+    b += zone('agent-evaluation', 'data', L.evalz, card(600, 124, 134, 150, 'data') + head(614, 146, L.evalz, 'data') +
       `<path d="M616 256h104" class="stroke-mute" stroke-width="1.4"/>` +
       // Bars rest at a third of their height, then rise when the trace arrives.
       bars.map(([x, h], i) => { const lo = Math.round(h / 3), kt = `0;${(.55 + i * .05).toFixed(2)};${(.72 + i * .05).toFixed(2)};1`;
@@ -122,11 +118,11 @@
     // Anti-patterns: risks that hit the harness from below.
     b += zone('anti', 'warn', L.anti, card(92, 368, 642, 46, 'warn', 12) +
       `<g transform="translate(116 391)"><path d="M0-10L10 8H-10z" class="fill-warn"/><path d="M0-3.5v5M0 4.6v.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>` +
-      `<text class="cap l t-warn" x="136" y="392">${L.anti.toUpperCase()}</text><text class="sb" x="718" y="392" style="text-anchor:end">${cnt('anti')}</text>` +
+      `<text class="cap l t-warn" x="136" y="392">${L.anti.toUpperCase()}</text>` +
       [340, 412, 484].map((x, i) => `<path d="M${x} 366V350" class="stroke-warn" stroke-width="1.6" stroke-dasharray="3 4" opacity=".7"/><circle cx="${x}" cy="350" r="3" class="fill-warn pulse" style="animation-delay:${i * .4}s"/>`).join(''));
     // Flow: user to prompt to model, then trace out to evaluation.
-    b += e('M70 200H90', '', false) + e('M224 200H260', 'user', true) + e('M562 198H598', 'data', true);
-    b += pk('M70 200H92', T, 0, .06, 'user', 4.5) + pk('M224 200H374', T, .08, .26, 'user', 4.5) + pk(`M${cx + 38} ${cy}H598`, T, .36, .54, 'data', 4.5);
+    b += e('M70 200H90', '', false) + e('M224 200H260', 'user', true) + e('M562 200H598', 'data', true);
+    b += pk('M70 200H92', T, 0, .06, 'user', 4.5) + pk('M224 200H314', T, .08, .19, 'user', 4.5) + pk('M516 200H598', T, .46, .58, 'data', 4.5);
     return svg(b, L.aria, 760, 430);
   };
 
