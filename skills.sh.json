@@ -41,7 +41,7 @@
     },
     {
       "name": "agent-prompt-design",
-      "description": "Write or fix an AI agent's system prompt, instruction hierarchy, examples, or structured final response. Use for model-facing behavior and output schemas. Tool descriptions and permissions, runtime retries, and comparative evals belong to their own workflows.",
+      "description": "Write or fix an AI agent's system prompt, instruction hierarchy, examples, skill packaging, or structured final response. Use for model-facing behavior and output schemas. Tool descriptions and permissions, runtime retries, and comparative evals belong to their own workflows.",
       "path": "skills/agent-prompt-design",
       "version": "0.1.0"
     },

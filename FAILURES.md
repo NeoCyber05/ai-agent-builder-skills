@@ -57,3 +57,6 @@ Quick triage table mapping real production symptoms to the right skill and patte
 | Agent makes dozens of sequential tool calls and pastes every intermediate result into context | `agent-harness-engineering` | `code-as-action`, `workflow-consolidation` | `raw-api-dump` |
 | Customer PII or secrets reach the model, logs, or a rendered output link | `agent-harness-engineering` | `io-guardrails`, `break-lethal-trifecta` | `prompt-only-guardrails` |
 | A prompt or model change passes offline evals but degrades real traffic with no fast rollback | `agent-evaluation` | `production-rollout`, `incident-regression` | — |
+| Agent calls APIs with a shared admin key or forwards the user's token, so logs cannot tell who acted for whom | `agent-harness-engineering` | `delegated-identity`, `tool-authz-zero-trust` | `prompt-only-guardrails` |
+| System prompt grows with procedures for every task type, or the wrong playbook loads on unrelated requests | `agent-prompt-design` | [Packaging instructions as skills](skills/agent-prompt-design/references/instruction-packaging.md) | — |
+| An unattended agent job stops running and nobody notices until a user complains | `agent-harness-engineering` | `background-runs` | — |

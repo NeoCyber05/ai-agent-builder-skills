@@ -5,6 +5,7 @@ Use for agent loops and multi-step runs that can repeat tool calls, stall, or ex
 ## Bound the run
 
 - Set one parent wall-clock deadline and budget across model calls, tools, retries, and workers. Check remaining limits before dispatch. Reserve or charge concurrent work against the same ledger. Use conservative cost estimates where usage arrives after dispatch and provider-side controls when a hard monetary cap is required.
+- Set the budget by request type and priority, and split it across stages with a fixed share reserved for the final answer. Show the agent its remaining budget at each step. As the budget runs low, switch to finishing: open no new branches, summarize confirmed results, and label what is missing.
 - Count consecutive equivalent failed calls by normalized arguments and classify why they failed. Allow a bounded correction when data can change, and halt or choose another strategy when it cannot. Keep any final synthesis inside a pre-reserved budget. Return the confirmed partial result directly when no model-call budget remains.
 - Separate model failure from effect uncertainty. Retry transient provider failures within the deadline with jitter or route to a compatible fallback. Reject terminal or policy failures without attempting another model to clear them. A timeout after a tool write needs reconciliation by operation ID before retry.
 

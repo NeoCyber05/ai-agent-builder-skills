@@ -28,6 +28,7 @@ Asking the same model turn to both write and self-approve often yields superfici
 ## Implementation Invariants
 
 - Always run deterministic checks (schema, compilers, unit tests, citation existence) before paying for an LLM evaluator pass.
+- For high-stakes outputs, use a critic from a different model family. It returns numbered issues with severity and suggested fixes, not a rewrite. The generator makes one refinement pass that resolves every high-severity issue or explains the rejection, and unresolved high-severity issues go to a person.
 - Give the evaluator a **fresh context** containing only the candidate artifact, grounded evidence, and locked rubric (not the generator's rationalizations).
 - Enforce `max_rounds <= 3` and stop early if two consecutive rounds leave the same defect unresolved.
 

@@ -32,6 +32,8 @@
 {"id": "trg-32", "query": "Let our agent write a sandboxed script that calls our CRM tools in a loop instead of 50 separate tool calls.", "expected_skill": "agent-harness-engineering", "type": "positive"}
 {"id": "trg-33", "query": "Redact customer PII before the model sees it and block outputs that leak secrets or tracking image links.", "expected_skill": "agent-harness-engineering", "type": "positive"}
 {"id": "trg-34", "query": "Roll out the new agent prompt with shadow traffic and a 5% canary, and roll back if escalation rate rises.", "expected_skill": "agent-evaluation", "type": "positive"}
+{"id": "trg-35", "query": "Our scheduling agent uses one admin key for every user. Switch it to per-user delegated tokens that logs can attribute.", "expected_skill": "agent-harness-engineering", "type": "positive"}
+{"id": "trg-36", "query": "Our assistant's system prompt holds procedures for 30 task types. Split them into skills that load only when relevant.", "expected_skill": "agent-prompt-design", "type": "positive"}
 {"id": "boundary-01", "query": "Design a per-tenant long-term memory and RAG strategy for our agent.", "expected_skill": "agent-architecture", "type": "boundary"}
 {"id": "boundary-02", "query": "Fix our agent runtime compactor, which drops active tool calls.", "expected_skill": "agent-harness-engineering", "type": "boundary"}
 {"id": "boundary-03", "query": "Audit our agent's retry logic and patch the duplicate refunds if you find any.", "expected_skill": "agent-harness-engineering", "type": "boundary"}
@@ -48,6 +50,7 @@
 {"id": "boundary-14", "query": "Viết tên, mô tả và schema cho các tool của support agent. Chỉ nạp tool cần thiết theo từng yêu cầu để giảm context.", "expected_skill": "agent-harness-engineering", "type": "boundary"}
 {"id": "boundary-15", "query": "Our assistant confuses order lookup and cancellation. Rewrite the tool descriptions and discovery catalog, then check when it selects each tool.", "expected_skill": "agent-harness-engineering", "type": "boundary"}
 {"id": "boundary-16", "query": "Consolidate our 40 low-level CRM endpoint tools into a few task-level tools with paginated results.", "expected_skill": "agent-harness-engineering", "type": "boundary"}
+{"id": "boundary-17", "query": "Measure whether our agent loads the right skill for each request, with per-skill precision and recall.", "expected_skill": "agent-evaluation", "type": "boundary"}
 {"id": "neg-01", "query": "Fix the CSS flexbox alignment on our React pricing page.", "expected_skill": null, "type": "negative"}
 {"id": "neg-02", "query": "Write a SQL migration to add an index on orders.created_at in Postgres.", "expected_skill": null, "type": "negative"}
 {"id": "neg-03", "query": "Explain Python asyncio event loops and write a small unit test with pytest.", "expected_skill": null, "type": "negative"}

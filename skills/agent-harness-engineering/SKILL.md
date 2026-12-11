@@ -18,11 +18,12 @@ The model proposes actions. Application code validates, authorizes, bounds, exec
 |---|---|
 | Loop termination, retry, timeout, budget, or repeated calls | [Bounded fallback](references/patterns/bounded-fallback.md) |
 | Durable run state, pause/resume, or cancellation | [Runtime lifecycle](references/contracts/runtime-backend.md) |
-| Scheduled work, duplicate triggers, or worker lease recovery | [Background runs](references/patterns/background-runs.md) |
+| Scheduled or event-driven work, duplicate triggers, silent job failure, or worker lease recovery | [Background runs](references/patterns/background-runs.md) |
 | External write recovery after a timeout or crash | [Idempotent effects](references/patterns/idempotent-effects.md) |
 | Write or simplify tool descriptions, schemas, and discovery | [Progressive disclosure for tool authoring](references/patterns/progressive-tool-authoring.md) or [workflow consolidation](references/patterns/workflow-consolidation.md) |
 | Tool schemas, approval, or external discovery | [Tool contract](references/contracts/harness-tools.md), [approval interrupts](references/patterns/approval-interrupt.md), or [MCP integration](references/patterns/protocol-interop-mcp.md) |
 | Many chained calls or large intermediate results | [Code as action](references/patterns/code-as-action.md) |
+| Acting for a signed-in user, agent credentials, or consent | [Delegated identity](references/patterns/delegated-identity.md) |
 | Content policy, PII redaction, or output screening | [Input and output guardrails](references/patterns/io-guardrails.md) |
 | History grows too large or loses required state | [Context compaction](references/patterns/context-compaction.md) |
 | Session checkpoints, long-term memory writes, or tenant-scoped retrieval | [Memory contract](references/contracts/runtime-memory.md) |
