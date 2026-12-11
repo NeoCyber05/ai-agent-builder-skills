@@ -17,7 +17,17 @@
       skip: 'Bỏ qua tới nội dung', navStart: 'Bắt đầu', navCatalog: 'Danh mục', menu: 'Mục lục',
       footNote: 'Nội dung lấy từ các card trong <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
-      introLead: 'Tra cứu các pattern trong bộ AI Agent Builder Skills. Mỗi trang có hình minh hoạ, phần giải thích ngắn, các bước áp dụng và toàn bộ nội dung card. Nút <b>Sao chép prompt</b> giúp bạn mang card vào cuộc trò chuyện với AI.',
+      introLead: 'Tra cứu các pattern trong bộ AI Agent Builder Skills. Bấm vào từng phần của sơ đồ để xem pattern thuộc phần đó, mở một pattern để đọc nhanh, rồi vào trang chi tiết khi cần.',
+      mapHint: 'Bấm vào một phần của sơ đồ',
+      mapL: { user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', limits: 'giới hạn', approve: 'duyệt', trace: 'trace', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
+      zoneD: {
+        'agent-architecture': 'Cách sắp xếp các lần gọi model: một lần gọi, chuỗi bước, vòng lặp hay nhiều agent. Bắt đầu từ đây để chọn hình dạng cho hệ thống.',
+        'agent-harness-engineering': 'Lớp code bọc quanh model: tool, giới hạn, duyệt, bảo mật, lưu trạng thái, tracing. Model đề xuất, harness quyết định.',
+        'agent-evaluation': 'Đo xem agent có làm đúng, làm đều và đáng tiền không, trước và sau khi phát hành.',
+        'agent-prompt-design': 'Cách đóng gói chỉ dẫn và định dạng output để model hiểu đúng việc.',
+        anti: 'Những cách làm hay gặp nhưng gây lỗi, kèm pattern để sửa.'
+      },
+      viewDetail: 'Xem chi tiết', expandAll: 'Mở tất cả', collapseAll: 'Thu gọn', focusHint: 'Bấm một màu để làm nổi phần đó trong hình',
       sPatterns: 'pattern', sAnti: 'anti-pattern', sGuides: 'hướng dẫn',
       legendTitle: 'Cách đọc hình',
       lg: [['LLM đề xuất', 'Model suy luận, chọn tool, viết nháp.'], ['Code kiểm soát', 'Harness kiểm tra, giới hạn, ghi log.'], ['Dữ liệu', 'Tài liệu, kết quả tool, bộ nhớ.'], ['Con người', 'Người dùng, người duyệt.'], ['Rủi ro', 'Lỗi, tấn công, chi phí vượt mức.']],
@@ -50,7 +60,17 @@
       skip: 'Skip to content', navStart: 'Start here', navCatalog: 'Catalog', menu: 'Contents',
       footNote: 'Content comes from the cards in <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
-      introLead: 'A reference for the patterns in AI Agent Builder Skills. Each page has an illustration, a short explanation, steps to apply it, and the full card. The <b>Copy prompt</b> button takes the card into your chat with an AI.',
+      introLead: 'A reference for the patterns in AI Agent Builder Skills. Click a part of the map to see its patterns, open one for a quick read, and go to its page when you need more.',
+      mapHint: 'Click a part of the map',
+      mapL: { user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', limits: 'limits', approve: 'approval', trace: 'trace', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
+      zoneD: {
+        'agent-architecture': 'How model calls are arranged: one call, a chain, a loop, or several agents. Start here to choose the shape of the system.',
+        'agent-harness-engineering': 'The code around the model: tools, limits, approvals, security, saved state, tracing. The model proposes, the harness decides.',
+        'agent-evaluation': 'Measure whether the agent is right, consistent and worth the cost, before and after release.',
+        'agent-prompt-design': 'How to package instructions and shape output so the model understands the job.',
+        anti: 'Common approaches that cause failures, with the patterns that fix them.'
+      },
+      viewDetail: 'View details', expandAll: 'Expand all', collapseAll: 'Collapse all', focusHint: 'Click a color to highlight that part of the picture',
       sPatterns: 'patterns', sAnti: 'anti-patterns', sGuides: 'guides',
       legendTitle: 'Reading the pictures',
       lg: [['LLM proposes', 'Reasoning, tool choice, drafts.'], ['Code enforces', 'Harness checks, limits, records.'], ['Data', 'Documents, tool results, memory.'], ['People', 'Users, approvers.'], ['Risk', 'Failures, attacks, runaway cost.']],
@@ -108,6 +128,8 @@
   ];
 
   /* ---------- Helpers ---------- */
+  const TONES = ['llm', 'code', 'data', 'user', 'warn'];
+  const COPY_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   const nameOf = c => c.name;
   const ex = c => (EX[c.slug] || {})[lang] || null;
   const kindDir = c => c.kind === 'pattern' ? 'patterns/' : c.kind === 'anti' ? 'anti-patterns/' : '';
@@ -269,6 +291,10 @@
         <h1>${t('introTitle')}</h1>
         <p>${t('introLead')}</p>
         <div class="stats"><span><b>${counts.pattern}</b> ${t('sPatterns')}</span><span><b>${counts.anti}</b> ${t('sAnti')}</span><span><b>${counts.guide}</b> ${t('sGuides')}</span></div>
+        <div class="explorer">
+          <div class="map-wrap"><span class="map-hint">${t('mapHint')}</span>${ART._map(t('mapL'))}</div>
+          <div class="panel" id="panel" aria-live="polite"></div>
+        </div>
         <div class="legend" aria-label="${t('legendTitle')}"><span class="lbl">${t('legendTitle')}</span>${L.map((x, i) => `<span class="lg" style="--c:${tones[i]}" title="${esc(x[1])}"><i></i><b>${x[0]}</b><small>${x[1]}</small></span>`).join('')}</div>
       </section>
 
@@ -301,9 +327,49 @@
       state[b.dataset.f] = b.dataset.v; syncChips(); renderGrid();
     }));
     renderGrid();
+    wireMap();
     if (anchor) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
     else window.scrollTo(0, 0);
   }
+  /* Map (master) and panel (detail): a zone lists its patterns; a pattern expands into a preview. */
+  let zoneSel = 'agent-architecture';
+  function wireMap() {
+    const map = $('.map-wrap svg');
+    setPlaying(map, true);
+    map.querySelectorAll('.zone').forEach(z => {
+      const pick = () => { zoneSel = z.dataset.zone; renderPanel(); };
+      z.addEventListener('click', pick);
+      z.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+    });
+    renderPanel();
+  }
+  function renderPanel() {
+    const g = GROUPS.find(x => x.id === zoneSel) || GROUPS[0];
+    document.querySelectorAll('.map-wrap .zone').forEach(z => z.classList.toggle('on', z.dataset.zone === g.id));
+    $('.map-wrap').dataset.sel = g.id;
+    $('#panel').style.setProperty('--c', g.c);
+    $('#panel').innerHTML = `
+      <div class="p-tabs" role="tablist">${GROUPS.map(x => `<button type="button" role="tab" data-zone="${x.id}" aria-selected="${x.id === g.id}" style="--c:${x.c}"><i></i>${esc(t('mapL')[{ 'agent-architecture': 'arch', 'agent-harness-engineering': 'harness', 'agent-evaluation': 'evalz', 'agent-prompt-design': 'prompt', anti: 'anti' }[x.id]])}</button>`).join('')}</div>
+      <h2><i></i>${esc(g.name)} <span>${g.items.length}</span></h2>
+      <p class="p-desc">${t('zoneD')[g.id]}</p>
+      <ul class="p-list">${g.items.map(c => `<li data-slug="${c.slug}">
+        <button type="button" class="p-item" aria-expanded="false"><span>${esc(nameOf(c))}</span>${tierOf(c) ? `<small>${tierOf(c)}</small>` : ''}</button>
+        <div class="p-more" hidden></div></li>`).join('')}</ul>`;
+    $('#panel').querySelectorAll('[role="tab"]').forEach(b => b.addEventListener('click', () => { zoneSel = b.dataset.zone; renderPanel(); }));
+    $('#panel').querySelectorAll('.p-item').forEach(b => b.addEventListener('click', () => togglePreview(b)));
+  }
+  function togglePreview(btn) {
+    const li = btn.parentElement, open = btn.getAttribute('aria-expanded') === 'true';
+    $('#panel').querySelectorAll('.p-item[aria-expanded="true"]').forEach(o => { o.setAttribute('aria-expanded', 'false'); o.nextElementSibling.hidden = true; });
+    if (open) return;
+    const c = bySlug[li.dataset.slug], e = ex(c), more = btn.nextElementSibling;
+    more.innerHTML = `<p>${md(e ? e.g : c.summary)}</p>
+      <div class="p-acts"><a class="btn sm" href="#/p/${c.slug}">${t('viewDetail')} →</a>
+      <button type="button" class="btn sm ghost copy-btn">${COPY_ICON}<span>${t('copy')}</span></button></div>`;
+    btn.setAttribute('aria-expanded', 'true'); more.hidden = false;
+    wireCopy(more.querySelector('.copy-btn'), c);
+  }
+
   function chip(f, v, label) {
     return `<button class="chip" type="button" data-f="${f}" data-v="${v}" aria-pressed="${state[f] === v}">${esc(label)}</button>`;
   }
@@ -377,10 +443,8 @@
         <p class="sum" id="sum">${lang === 'en' ? md(c.summary, base) : ''}</p>
         ${m.Aliases && m.Aliases !== 'none' ? `<div class="aka">${t('aka')}: ${esc(m.Aliases)}</div>` : ''}
         <div class="actions">
-          <button class="btn primary" type="button" id="copy" disabled>
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-            <span>${t('copy')}</span></button>
-          <span class="hint">${t('copyHint')}</span><span class="sr" id="copy-live" aria-live="polite"></span>
+          <button class="btn primary copy-btn" type="button">${COPY_ICON}<span>${t('copy')}</span></button>
+          <span class="hint">${t('copyHint')}</span>
         </div>
       </header>
       <figure class="stage ${c.kind}">
@@ -388,13 +452,14 @@
         <figcaption class="stage-bar">
           <button class="ctrl" type="button" id="pp"></button>
           <button class="ctrl" type="button" id="rp"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('replay')}</button>
-          <span class="key">${t('lg').map((x, i) => `<span><i style="--c:${['var(--llm)', 'var(--code)', 'var(--data)', 'var(--user)', 'var(--warn)'][i]}"></i>${x[0]}</span>`).join('')}</span>
+          <span class="key" role="group" aria-label="${t('focusHint')}" title="${t('focusHint')}">${t('lg').map((x, i) => `<button type="button" aria-pressed="false" data-tone="${TONES[i]}"><i style="--c:var(--${TONES[i]})"></i>${x[0]}</button>`).join('')}</span>
         </figcaption>
       </figure>
       <div class="d-grid">
         <div class="d-main" id="dmain"><p class="loading">${t('loading')}</p></div>
         <aside class="side">
-          <div class="box toc-box"><h3>${t('onPage')}</h3><nav class="toc" id="toc"></nav></div>
+          <div class="box toc-box"><h3>${t('onPage')}</h3><nav class="toc" id="toc"></nav>
+            <button class="btn sm ghost copy-btn side-copy" type="button">${COPY_ICON}<span>${t('copy')}</span></button></div>
           ${relHTML ? `<div class="box"><h3>${t('related')}</h3><div class="rel">${relHTML}</div></div>` : ''}
           <div class="box"><h3>${t('source')}</h3><a class="src" href="${REPO}/blob/main/${src}" target="_blank" rel="noopener">${esc(src)}</a></div>
         </aside>
@@ -405,6 +470,7 @@
       </nav></article>`;
 
     wireStage();
+    document.querySelectorAll('.detail .copy-btn').forEach(b => wireCopy(b, c));
     document.title = `${nameOf(c)} · Agent Patterns`;
     window.scrollTo(0, 0);
 
@@ -412,8 +478,6 @@
     loadMd(l, c.slug).then(raw => {
       if (seq !== renderSeq) return;
       fillBody(c, parseCard(raw), e, base);
-      const body = l === 'vi' ? `# ${c.name} (\`${c.slug}\`)\n\n${raw.trim()}\n` : raw;
-      wireCopy(`${I[l].prompt[c.kind](c.slug)}\n\n---\n\n${body}`);
     }).catch(() => {
       if (seq !== renderSeq) return;
       $('#dmain').innerHTML = `<div class="empty">${t('loadFail')}</div>`;
@@ -451,29 +515,43 @@
     if (card.lead.length) deep.push([t('overview'), blocksHTML(card.lead, base)]);
     card.sections.forEach(s => { if (s.blocks.length && !(hasSplit && s === mech)) deep.push([s.title, blocksHTML(s.blocks, base)]); });
     if (deep.length) {
-      add('deep', t('deep'), `<div class="deep">${deep.map(([ti, h], i) =>
-        `<details ${i < 2 ? 'open' : ''}><summary>${esc(ti)}</summary><div class="inner">${h}</div></details>`).join('')}</div>`);
+      add('deep', `${t('deep')}<button type="button" class="ctrl sm" id="xall" aria-pressed="false">${t('expandAll')}</button>`, `<div class="deep">${deep.map(([ti, h]) =>
+        `<details><summary>${esc(ti)}</summary><div class="inner">${h}</div></details>`).join('')}</div>`);
     }
     $('#dmain').innerHTML = secs.join('');
-    $('#toc').innerHTML = toc.map(([id, ti]) => `<a href="#${id}" data-anchor="${id}">${ti}</a>`).join('');
+    $('#toc').innerHTML = toc.map(([id, ti]) => `<a href="#${id}" data-anchor="${id}">${ti.replace(/<button.*$/, '')}</a>`).join('');
+    const xall = $('#xall');
+    if (xall) xall.addEventListener('click', () => {
+      const open = xall.getAttribute('aria-pressed') !== 'true';
+      document.querySelectorAll('.deep details').forEach(d => { d.open = open; });
+      xall.setAttribute('aria-pressed', String(open)); xall.textContent = t(open ? 'collapseAll' : 'expandAll');
+    });
     // In-page anchors must not change the hash, which drives routing.
     $('#toc').querySelectorAll('[data-anchor]').forEach(a => a.addEventListener('click', ev => {
       ev.preventDefault(); document.getElementById(a.dataset.anchor).scrollIntoView();
     }));
   }
 
-  function wireCopy(text) {
-    const b = $('#copy'), label = $('#copy span'), live = $('#copy-live');
-    b.disabled = false;
-    let timer;
-    b.addEventListener('click', () => {
-      navigator.clipboard.writeText(text).then(() => {
-        label.textContent = t('copied'); b.classList.add('done'); live.textContent = t('copied');
-      }, () => { label.textContent = t('copyFail'); live.textContent = t('copyFail'); });
-      clearTimeout(timer);
-      timer = setTimeout(() => { label.textContent = t('copy'); b.classList.remove('done'); }, 2200);
+  // Prompt = one-line request + the card file. Fetch starts on wire so the click can copy at once.
+  function buildPrompt(c, l) {
+    return loadMd(l, c.slug).then(raw => {
+      const body = l === 'vi' ? `# ${c.name} (\`${c.slug}\`)\n\n${raw.trim()}\n` : raw;
+      return `${I[l].prompt[c.kind](c.slug)}\n\n---\n\n${body}`;
     });
   }
+  function wireCopy(b, c) {
+    const label = $('span', b), l = lang, ready = buildPrompt(c, l);
+    ready.catch(() => {});
+    let timer;
+    b.addEventListener('click', () => {
+      ready.then(text => navigator.clipboard.writeText(text)).then(() => {
+        label.textContent = I[l].copied; b.classList.add('done'); announce(I[l].copied);
+      }, () => { label.textContent = I[l].copyFail; announce(I[l].copyFail); });
+      clearTimeout(timer);
+      timer = setTimeout(() => { label.textContent = I[l].copy; b.classList.remove('done'); }, 2200);
+    });
+  }
+  const announce = msg => { $('#live').textContent = ''; requestAnimationFrame(() => { $('#live').textContent = msg; }); };
 
   function wireStage() {
     const svg = $('.stage svg'), pp = $('#pp');
@@ -487,6 +565,13 @@
     if (playing) setPlaying(svg, true); else freeze(svg);
     syncPP();
     pp.addEventListener('click', () => { playing = !playing; if (playing) { svg.unpauseAnimations(); svg.classList.remove('paused'); } else setPlaying(svg, false); syncPP(); });
+    // Contextual disclosure: a legend color dims every other part of the picture.
+    document.querySelectorAll('.stage .key button').forEach(k => k.addEventListener('click', () => {
+      const on = k.getAttribute('aria-pressed') !== 'true';
+      document.querySelectorAll('.stage .key button').forEach(o => o.setAttribute('aria-pressed', 'false'));
+      k.setAttribute('aria-pressed', String(on));
+      if (on) $('.stage').dataset.focus = k.dataset.tone; else delete $('.stage').dataset.focus;
+    }));
     $('#rp').addEventListener('click', () => { svg.setCurrentTime(0); if (!playing) { playing = true; svg.unpauseAnimations(); svg.classList.remove('paused'); syncPP(); } });
   }
 

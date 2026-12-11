@@ -65,9 +65,48 @@
   const A = {};
   window.ART = A;
   window.ARTKIT = K;
-  const { svg, tx, cap, box, circ, dia, db, person, frame, lines, e, pk, pkg, lp, win, glow, glowC, ok, no, lock, barW, code, pill } = K;
+  const { svg, tx, cap, box, circ, dia, db, person, frame, lines, e, pk, pkg, lp, win, glow, glowC, ok, no, lock, barW, barH, code, pill } = K;
 
   A._fallback = () => svg(box(220, 140, 200, 80, 'Pattern', 'code'), 'Pattern');
+
+  /* ---------- Home map: one clickable zone per skill group ---------- */
+  // L: localized labels. Zone ids match the catalog groups in app.js.
+  A._map = L => {
+    const T = 6;
+    const zone = (id, label, body) => `<g class="zone" data-zone="${id}" tabindex="0" role="button" aria-label="${label}">${body}</g>`;
+    const tri = (x, y) => `<g transform="translate(${x} ${y})"><g class="pulse"><path d="M0-13L13 10H-13z" class="fill-warn" opacity=".9"/><path d="M0-5v6M0 5v.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g></g>`;
+    let b = '';
+    // User and the flow into the system.
+    b += person(54, 200, '', 'mute') + tx(54, 240, L.user, 'sb');
+    b += e('M84 200H118', '', true) + e('M232 200H268', '', true);
+    b += pk('M84 200H118', T, 0, .08, 'user', 5) + pk('M232 200H268', T, .14, .2, 'user', 5);
+    b += pk('M268 200H364', T, .2, .3, 'user', 5);
+    // Prompt design.
+    b += zone('agent-prompt-design', L.prompt, `<g class="n user"><rect x="120" y="150" width="110" height="100" rx="10"/></g>${lines(136, 176, 80, 4, 13, 'fill-user')}${tx(175, 164, L.prompt, 'sb')}`);
+    // Harness ring with its controls on the border.
+    const chip = (x, y, s) => `<g class="n code"><rect x="${x - 44}" y="${y - 13}" width="88" height="26" rx="13" style="fill:var(--panel)"/></g>${tx(x, y + 1, s, 'mono')}`;
+    b += zone('agent-harness-engineering', L.harness,
+      `<g class="n code"><rect x="268" y="44" width="290" height="312" rx="30"/></g><rect x="268" y="44" width="290" height="312" rx="30" fill="none" class="stroke-code e fl" style="stroke-width:2;opacity:.8"/>` +
+      tx(413, 66, L.harness.toUpperCase(), 'cap t-code') + chip(330, 104, L.tools) + chip(496, 104, L.limits) + chip(330, 316, L.approve) + chip(496, 316, L.trace));
+    // Architecture: the model core and how calls are arranged around it.
+    const orbit = 'M413 128a82 82 0 1 1 -0.1 0z';
+    b += zone('agent-architecture', L.arch,
+      `<circle cx="413" cy="210" r="82" fill="transparent" class="stroke-llm" stroke-dasharray="3 7" stroke-width="2"/>` +
+      ['M413 210L356 151', 'M413 210L478 168', 'M413 210L452 280'].map(d => `<path d="${d}" class="e llm" style="opacity:.5"/>`).join('') +
+      circ(356, 151, 14, '', 'llm') + circ(478, 168, 12, '', 'llm') + circ(452, 280, 13, '', 'llm') +
+      circ(413, 210, 40, 'LLM', 'llm') + lp(orbit, 7, 'llm', 4) + lp(orbit, 7, 'llm', 3, 3.5));
+    // Result back to the user and trace out to evaluation.
+    b += pk('M364 214H268', T, .45, .55, 'llm', 5);
+    b += e('M558 200H604', 'data', true) + pk('M558 200H604', T, .55, .65, 'data', 5);
+    // Evaluation.
+    b += zone('agent-evaluation', L.evalz,
+      `<g class="n data"><rect x="606" y="130" width="96" height="140" rx="12"/></g>${tx(654, 150, L.evalz, 'sb')}` +
+      [[620, 42], [642, 64], [664, 30], [686, 54]].map(([x, h], i) => barH(x - 6, 252, 14, h, T, .6 + i * .05, .78 + i * .04, 'fill-data')).join(''));
+    // Anti-patterns along the bottom.
+    b += zone('anti', L.anti,
+      `<g class="n warn"><rect x="268" y="374" width="290" height="44" rx="12"/></g>` + tri(300, 398) + tri(526, 398) + tx(413, 397, L.anti, 'sb t-warn'));
+    return svg(b, L.aria, 720, 430);
+  };
 
   /* ================= Architecture ================= */
   A['augmented-llm'] = () => {
