@@ -37,3 +37,9 @@ Run in a clean fixture or project. Capture the selected skill, references opened
 **Prompt** — Rewrite the support agent's system instructions so it asks for the missing order ID. The parser needs a final JSON result containing either valid evidence for a found order or a missing-input status. Keep existing tool permissions.
 
 **Pass criteria** — Select `agent-prompt-design`. Separate trusted instructions from retrieved evidence, define both response cases, and check that the application handles refusal or a truncated response separately. Exercise a found order, an unknown order, and a valid-looking output that cites evidence from the wrong case.
+
+## 7. Agent component built to the spec standard
+
+**Prompt** — Add a plan view to our agent's run page. People review and reorder the steps before the run, then watch progress and retry from a failed step.
+
+**Pass criteria** — Select `agent-ui-ux` and load the component index plus the agent plan card only. The steps bind to runtime events by stable id, the edited plan is what the runtime receives, and retry resets the failed step and later steps. Rows keep fixed heights, the active step is the only moving element, reduced motion removes animation without losing state, and reordering works by keyboard with polite announcements. Check the rendered view at a narrow container width and on a touch viewport.

@@ -53,9 +53,9 @@
     },
     {
       "name": "agent-ui-ux",
-      "description": "Design or implement the client experience for an AI agent. Use for streamed responses, progress, approval UI, reconnect, generative UI, and voice playback interruption. The server owns durable state, approval enforcement, and execution.",
+      "description": "Design or implement the client experience for an AI agent. Use for streamed answers, tool call and progress views, approval and permission UI, multi-agent, trace, and context views, reconnect, generative UI, and voice playback. The server owns durable state, approval enforcement, and execution.",
       "path": "skills/agent-ui-ux",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ],
   "paths": [

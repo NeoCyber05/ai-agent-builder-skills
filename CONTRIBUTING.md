@@ -19,6 +19,10 @@ Thank you for helping improve `ai-agent-builder-skills`! This repository is inte
    pytest -v
    ```
 
+## Adding an Agent UI Component Card
+
+Copy [`templates/component-card.md`](templates/component-card.md) into `skills/agent-ui-ux/references/components/<component-slug>.md`, add one row to that folder's `index.md`, and hold the card to `spec-standard.md` in the same folder. Write the guidance yourself from what the component must do. Commercial component catalogs may be surveyed and cited but not copied.
+
 ## Authoring Rules for `SKILL.md`
 
 - Keep YAML frontmatter strictly within the 6 `agentskills.io` fields (`name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`).

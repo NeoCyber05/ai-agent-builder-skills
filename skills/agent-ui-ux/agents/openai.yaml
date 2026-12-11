@@ -1,4 +1,4 @@
 interface:
   display_name: "Agent UI UX"
-  short_description: "Build agent streaming, approval, and reconnect UX."
-  default_prompt: "Use $agent-ui-ux to design and verify streaming status, approval, and reconnect behavior."
+  short_description: "Build agent streaming, approval, reconnect, and component UX."
+  default_prompt: "Use $agent-ui-ux to design and verify streaming status, approval, reconnect, and agent components."

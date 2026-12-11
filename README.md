@@ -9,7 +9,7 @@ A pattern-driven skill system that helps coding agents design, build, and evalua
 | [Architecture](skills/agent-architecture/SKILL.md) | Choose a workflow or agent and design orchestration, retrieval, and memory. |
 | [Prompt design](skills/agent-prompt-design/SKILL.md) | Write system instructions and define structured final responses. |
 | [Harness engineering](skills/agent-harness-engineering/SKILL.md) | Design tools with progressive disclosure and build reliable runtime controls. |
-| [Agent UI](skills/agent-ui-ux/SKILL.md) | Build streaming, approvals, reconnect, and voice playback. |
+| [Agent UI](skills/agent-ui-ux/SKILL.md) | Build streaming, approvals, reconnect, voice playback, and agent components such as tool calls, plans, traces, and inboxes. |
 | [System audit](skills/agent-system-audit/SKILL.md) | Report security and reliability findings with evidence. |
 | [Evaluation](skills/agent-evaluation/SKILL.md) | Benchmark task success, consistency, latency, and cost. |
 

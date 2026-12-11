@@ -7,7 +7,7 @@ For work on an AI agent system, match the requested deliverable to one primary s
 | Decide whether to use an agent, choose topology and models, or design RAG, memory, and capability boundaries | `agent-architecture` |
 | Write agent instructions or design the structured final response and missing-data behavior | `agent-prompt-design` |
 | Write tool descriptions and schemas, or change runtime behavior, tool authorization, server approval, compaction, prompt caching, or tracing | `agent-harness-engineering` |
-| Change the client stream, progress, approval controls, reconnect, or voice playback | `agent-ui-ux` |
+| Change the client stream, progress, approval controls, reconnect, or voice playback, or build agent UI components such as tool call cards, plans, inboxes, agent trees, traces, or context meters | `agent-ui-ux` |
 | Report evidence and remediation criteria for an existing system in a read-only review | `agent-system-audit` |
 | Measure quality, reliability, latency, or cost with a benchmark and graders | `agent-evaluation` |
 
