@@ -23,7 +23,7 @@
   "skills": [
     {
       "name": "agent-architecture",
-      "description": "Decide whether to use an AI agent or a simpler workflow, and design agent orchestration, model routing, RAG, context, memory, or capability boundaries. Use for design decisions and topology changes. Tool authoring, runtime controls, audit-only findings, client UX, and benchmarks have separate workflows.",
+      "description": "Use when starting a new AI agent or AI workflow, or when an existing system needs a substantial change to its architecture, orchestration, model routing, RAG, memory, or capability boundaries. Tool authoring, runtime controls, audit-only findings, client UX, and benchmarks have separate workflows.",
       "path": "skills/agent-architecture",
       "version": "0.1.0"
     },
