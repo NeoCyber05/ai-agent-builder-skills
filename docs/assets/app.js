@@ -14,12 +14,11 @@
   /* ---------- i18n ---------- */
   const I = {
     vi: {
-      skip: 'Bỏ qua tới nội dung', navStart: 'Bắt đầu', navCatalog: 'Danh mục', menu: 'Mục lục',
+      skip: 'Bỏ qua tới nội dung', menu: 'Mục lục',
       footNote: 'Nội dung lấy từ các card trong <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
       introLead: 'Tra cứu các pattern trong bộ AI Agent Builder Skills. Bấm vào từng phần của sơ đồ để xem pattern thuộc phần đó, mở một pattern để đọc nhanh, rồi vào trang chi tiết khi cần.',
-      mapHint: 'Bấm vào một phần của sơ đồ',
-      mapL: { user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', limits: 'giới hạn', approve: 'duyệt', trace: 'trace', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
+      mapL: { pat: 'pattern', user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', limits: 'giới hạn', approve: 'duyệt', trace: 'trace', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
       zoneD: {
         'agent-architecture': 'Cách sắp xếp các lần gọi model: một lần gọi, chuỗi bước, vòng lặp hay nhiều agent. Bắt đầu từ đây để chọn hình dạng cho hệ thống.',
         'agent-harness-engineering': 'Lớp code bọc quanh model: tool, giới hạn, duyệt, bảo mật, lưu trạng thái, tracing. Model đề xuất, harness quyết định.',
@@ -57,12 +56,11 @@
       kLabel: { pattern: 'Pattern', anti: 'Anti-pattern', guide: 'Hướng dẫn' }
     },
     en: {
-      skip: 'Skip to content', navStart: 'Start here', navCatalog: 'Catalog', menu: 'Contents',
+      skip: 'Skip to content', menu: 'Contents',
       footNote: 'Content comes from the cards in <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
       introLead: 'A reference for the patterns in AI Agent Builder Skills. Click a part of the map to see its patterns, open one for a quick read, and go to its page when you need more.',
-      mapHint: 'Click a part of the map',
-      mapL: { user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', limits: 'limits', approve: 'approval', trace: 'trace', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
+      mapL: { pat: 'patterns', user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', limits: 'limits', approve: 'approval', trace: 'trace', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
       zoneD: {
         'agent-architecture': 'How model calls are arranged: one call, a chain, a loop, or several agents. Start here to choose the shape of the system.',
         'agent-harness-engineering': 'The code around the model: tools, limits, approvals, security, saved state, tracing. The model proposes, the harness decides.',
@@ -262,13 +260,18 @@
         <input id="sf" type="search" autocomplete="off" placeholder="${t('filterPh')}"></label>
       <nav aria-label="${t('menu')}">
         <a class="sn-top" href="#/">${t('overviewNav')}</a>
-        ${GROUPS.map(g => `<div class="sn-group" style="--c:${g.c}"><div class="sn-title"><i></i>${esc(g.name)}</div>
-          ${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}" data-q="${esc(fold(c.name + ' ' + c.slug))}">${esc(nameOf(c))}</a>`).join('')}</div>`).join('')}
+        ${GROUPS.map(g => `<details class="sn-group" data-g="${g.id}" style="--c:${g.c}"><summary><i></i><span>${esc(g.name)}</span><small>${g.items.length}</small></summary>
+          <div class="sn-items">${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}" data-q="${esc(fold(c.name + ' ' + c.slug))}">${esc(nameOf(c))}</a>`).join('')}</div></details>`).join('')}
       </nav>`;
+    // Groups stay closed; only the current page's group opens. A filter opens every group with a match.
     $('#sf').addEventListener('input', e => {
       const q = fold(e.target.value.trim());
       document.querySelectorAll('#sidenav [data-q]').forEach(a => { a.hidden = q && !a.dataset.q.includes(q); });
-      document.querySelectorAll('#sidenav .sn-group').forEach(g => { g.hidden = !g.querySelector('[data-q]:not([hidden])'); });
+      document.querySelectorAll('#sidenav .sn-group').forEach(g => {
+        g.hidden = !g.querySelector('[data-q]:not([hidden])');
+        if (q) g.open = !g.hidden;
+      });
+      if (!q) syncSide();
     });
     syncSide();
   }
@@ -276,6 +279,8 @@
     const m = location.hash.match(/^#\/p\/([\w-]+)/);
     document.querySelectorAll('#sidenav a').forEach(a => a.removeAttribute('aria-current'));
     const cur = m ? $(`#sidenav [data-slug="${m[1]}"]`) : $('#sidenav .sn-top');
+    const grp = m && cur ? cur.closest('.sn-group') : null;
+    document.querySelectorAll('#sidenav .sn-group').forEach(g => { g.open = g === grp; });
     if (cur) { cur.setAttribute('aria-current', 'page'); if (m) cur.scrollIntoView({ block: 'nearest' }); }
   }
 
@@ -292,7 +297,7 @@
         <p>${t('introLead')}</p>
         <div class="stats"><span><b>${counts.pattern}</b> ${t('sPatterns')}</span><span><b>${counts.anti}</b> ${t('sAnti')}</span><span><b>${counts.guide}</b> ${t('sGuides')}</span></div>
         <div class="explorer">
-          <div class="map-wrap"><span class="map-hint">${t('mapHint')}</span>${ART._map(t('mapL'))}</div>
+          <div class="map-wrap">${ART._map({ ...t('mapL'), n: Object.fromEntries(GROUPS.map(g => [g.id, g.items.length])) })}</div>
           <div class="panel" id="panel" aria-live="polite"></div>
         </div>
         <div class="legend" aria-label="${t('legendTitle')}"><span class="lbl">${t('legendTitle')}</span>${L.map((x, i) => `<span class="lg" style="--c:${tones[i]}" title="${esc(x[1])}"><i></i><b>${x[0]}</b><small>${x[1]}</small></span>`).join('')}</div>
