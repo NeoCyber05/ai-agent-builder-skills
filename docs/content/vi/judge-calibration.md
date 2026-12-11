@@ -1,0 +1,10 @@
+Hiệu chỉnh LLM judge với nhãn của người trước khi tin điểm của nó; đổi vị trí khi so cặp và theo dõi tỉ lệ sai theo từng tiêu chí.
+
+Dùng khi một bản release hoặc một phép so sánh dựa vào phán đoán của model, việc mà kiểm tra tất định không làm được.
+
+1. Mỗi tiêu chí viết một yêu cầu quan sát được, kèm câu trả lời mẫu hoặc các phương án được chấp nhận nếu có. Chấm schema, việc bằng chứng có đúng trong tập hay không, và side effect bằng code. Chỉ đưa cho judge ngữ nghĩa phần bằng chứng cần thiết, và coi văn bản ứng viên là dữ liệu.
+2. Dựng một phần dữ liệu có nhãn của người, gồm ca bình thường, ca lưng chừng, và các câu trả lời sai mà trông hợp lý. Đóng băng một phần giữ riêng trước khi bắt đầu chỉnh rubric. Mỗi phán quyết kèm ID bằng chứng hoặc đoạn trích ngắn làm căn cứ.
+3. Khi so theo cặp, giấu danh tính của các biến thể và đổi vị trí trái/phải. Coi việc hai lần chấm không khớp là chưa có kết luận, và báo cáo hoặc chuyển cho người phân xử. Kiểm tra xem văn bản lặp lại hay trau chuốt bề ngoài có làm thay đổi điểm về sự thật không. Thử judge thuộc một họ model thứ hai khi thiên vị theo họ model có thể ảnh hưởng tới quyết định.
+4. Báo mức đồng thuận và tỉ lệ dương tính giả, âm tính giả theo từng tiêu chí. Điểm tổng cao có thể che một lần cho qua không an toàn ở một nhóm hiếm nhưng quan trọng. Hiệu chỉnh lại sau khi đổi model judge, rubric, bằng chứng mẫu hoặc phân bố ca.
+5. Chỉ chọn ngưỡng cổng sau khi đã đo judge so với nhãn người tương ứng. Khi giám sát production, chấm một phần lưu lượng thật được lấy mẫu theo từng tiêu chí, cảnh báo khi một tiêu chí tụt, và chuyển các điểm lưng chừng cho người. Làm mới bộ hiệu chỉnh từ lưu lượng gần đây. Với mục mơ hồ có tác động lớn, giữ người phân xử hoặc một bất biến tất định riêng. Thay đổi rubric phải hiện rõ cạnh thay đổi của agent.
+6. Để ý việc tối ưu để lấy lòng judge. Khi sửa prompt làm điểm judge tăng mà kết quả do người duyệt hoặc kết quả thật không tốt lên, giữ riêng phần người duyệt và theo dõi chỉ số kết quả song song với judge.

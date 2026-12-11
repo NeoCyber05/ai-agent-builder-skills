@@ -1,0 +1,897 @@
+// Card index (name, metadata, summary). Full text lives in docs/content/{en,vi}/<slug>.md.
+// content/en is a copy of skills/*/references; copy again when a card changes.
+window.CARDS = [
+ {
+  "slug": "context-starved-subagents",
+  "kind": "anti",
+  "name": "Context-Starved Multi-Agent Decomposition",
+  "skill": "agent-architecture",
+  "meta": {
+   "Severity": "high",
+   "Domain": "orchestration",
+   "Standards": "Cognition Don't Build Multi-Agents, MAST FC1-FC2",
+   "Fix Patterns": "react-loop, orchestrator-workers, subagent-isolation, context-compaction"
+  },
+  "summary": "Splitting tightly coupled write tasks across isolated agents or passing vague briefs that strip essential context.",
+  "skills": [
+   "agent-architecture",
+   "agent-system-audit"
+  ]
+ },
+ {
+  "slug": "cot-as-status",
+  "kind": "anti",
+  "name": "Hidden CoT Spoofing & Ephemeral Approval UI",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Severity": "high",
+   "Domain": "hitl-ui",
+   "Standards": "AG-UI Interrupts, Microsoft HAX Guidelines, OWASP ASI09",
+   "Fix Patterns": "otel-agent-tracing, approval-interrupt"
+  },
+  "summary": "Conflating private chain-of-thought with observable runtime events or handling approvals as fragile chat messages.",
+  "skills": [
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ]
+ },
+ {
+  "slug": "lethal-trifecta",
+  "kind": "anti",
+  "name": "Unmitigated Lethal Trifecta",
+  "skill": "agent-architecture",
+  "meta": {
+   "Severity": "critical",
+   "Domain": "security",
+   "Standards": "Willison Lethal Trifecta, OWASP ASI01, OWASP ASI02",
+   "Fix Patterns": "break-lethal-trifecta, plan-then-execute-cfi, approval-interrupt, tool-authz-zero-trust"
+  },
+  "summary": "Combining private data access, untrusted input exposure, and unguarded external egress in the same agent execution context.",
+  "skills": [
+   "agent-architecture",
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ]
+ },
+ {
+  "slug": "mock-only-happy-path",
+  "kind": "anti",
+  "name": "Mock-Only Happy-Path Evals & Uncalibrated Judges",
+  "skill": "agent-evaluation",
+  "meta": {
+   "Severity": "high",
+   "Domain": "eval-observability",
+   "Standards": "Anthropic Demystifying Evals, tau-bench, MT-Bench Judge Biases",
+   "Fix Patterns": "multi-grader-eval-harness, otel-agent-tracing"
+  },
+  "summary": "Claiming production readiness from mocked single-shot happy-path tests or biased uncalibrated LLM judges.",
+  "skills": [
+   "agent-evaluation",
+   "agent-system-audit"
+  ]
+ },
+ {
+  "slug": "prompt-only-guardrails",
+  "kind": "anti",
+  "name": "Prompt-Only Authorization & Policy Limits",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Severity": "critical",
+   "Domain": "security",
+   "Standards": "OWASP ASI02, OWASP ASI03, MCP Security Best Practices",
+   "Fix Patterns": "tool-authz-zero-trust, typed-tool-contracts, approval-interrupt"
+  },
+  "summary": "Relying on system prompt wording instead of deterministic server code to enforce permissions, tenant scope, and spending limits.",
+  "skills": [
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ]
+ },
+ {
+  "slug": "raw-api-dump",
+  "kind": "anti",
+  "name": "Raw Micro-API Wrapping & Unbounded Tool Dumps",
+  "skill": "agent-architecture",
+  "meta": {
+   "Severity": "medium",
+   "Domain": "tools",
+   "Standards": "Anthropic Writing Effective Tools",
+   "Fix Patterns": "workflow-consolidation, typed-tool-contracts"
+  },
+  "summary": "Exposing fine-grained CRUD endpoints verbatim and returning unpaginated raw payloads that bloat context and waste turns.",
+  "skills": [
+   "agent-architecture",
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ]
+ },
+ {
+  "slug": "unbounded-loop",
+  "kind": "anti",
+  "name": "Unbounded Loop & Missing Halt Semantics",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Severity": "critical",
+   "Domain": "harness-runtime",
+   "Standards": "MAST FM-1.3, MAST FM-1.5, OWASP ASI08",
+   "Fix Patterns": "bounded-fallback, error-compaction, state-machine-graph"
+  },
+  "summary": "Running agent turns in an unbounded loop lacking step caps, deadlines, duplicate-call detection, or clean terminal branching.",
+  "skills": [
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ]
+ },
+ {
+  "slug": "unnecessary-agent",
+  "kind": "anti",
+  "name": "Unnecessary Autonomous Agent",
+  "skill": "agent-architecture",
+  "meta": {
+   "Severity": "high",
+   "Domain": "orchestration",
+   "Standards": "Anthropic Building Effective Agents",
+   "Fix Patterns": "augmented-llm, prompt-chaining, intent-routing"
+  },
+  "summary": "Deploying an autonomous multi-step loop or multi-agent graph where plain code or a single structured LLM call works better.",
+  "skills": [
+   "agent-architecture",
+   "agent-system-audit"
+  ]
+ },
+ {
+  "slug": "instruction-packaging",
+  "kind": "guide",
+  "name": "Packaging Instructions as Skills",
+  "skill": "agent-prompt-design",
+  "meta": {},
+  "summary": "",
+  "skills": [
+   "agent-prompt-design"
+  ]
+ },
+ {
+  "slug": "structured-responses",
+  "kind": "guide",
+  "name": "Structured Final Responses",
+  "skill": "agent-prompt-design",
+  "meta": {},
+  "summary": "",
+  "skills": [
+   "agent-prompt-design"
+  ]
+ },
+ {
+  "slug": "agentic-search",
+  "kind": "pattern",
+  "name": "Agentic / Hybrid Retrieval & Citation Grounding",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "retrieval",
+   "Domain": "context-memory",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Just-in-Time Retrieval, Hybrid Search + Rerank, Evidence Grounding",
+   "Requires": "none",
+   "Pairs with": "augmented-llm, multi-grader-eval-harness",
+   "Conflicts with": "none"
+  },
+  "summary": "Choose how knowledge enters context, from inline references to bounded adaptive search, and verify source citations.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "retrieval",
+  "tier": "T1"
+ },
+ {
+  "slug": "approval-interrupt",
+  "kind": "pattern",
+  "name": "Interrupt-Driven Approval Gate",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "hitl",
+   "Domain": "hitl-ui",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Durable HITL Interrupt, Breakpoint Between Selection and Execution",
+   "Requires": "none",
+   "Pairs with": "durable-execution, idempotent-effects",
+   "Conflicts with": "none"
+  },
+  "summary": "Durably pause execution between tool selection and tool invocation, surfacing exact side-effect previews for structured human approval.",
+  "skills": [
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ],
+  "role": "hitl",
+  "tier": "T1"
+ },
+ {
+  "slug": "augmented-llm",
+  "kind": "pattern",
+  "name": "Augmented LLM",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "control-flow",
+   "Domain": "orchestration",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Retrieval-and-Tool-Augmented Model, Single-Turn Structured LLM",
+   "Requires": "none",
+   "Pairs with": "typed-tool-contracts, agentic-search",
+   "Conflicts with": "none"
+  },
+  "summary": "Compose a single LLM call with tailored retrieval, typed tool schemas, and scoped memory before adding multi-step autonomy.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "control-flow",
+  "tier": "T0"
+ },
+ {
+  "slug": "background-runs",
+  "kind": "pattern",
+  "name": "Scheduled, Event-Driven, and Background Runs",
+  "skill": "agent-harness-engineering",
+  "meta": {},
+  "summary": "Deduplicate triggers, recover expired leases, detect silent job failure, and filter events before proactive action.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "runtime",
+  "tier": "T1"
+ },
+ {
+  "slug": "bounded-fallback",
+  "kind": "pattern",
+  "name": "Bounded Execution, Retries, and Failover",
+  "skill": "agent-harness-engineering",
+  "meta": {},
+  "summary": "Enforce hard step, time, token, and repetition caps in deterministic code and return partial safe results on exhaustion.",
+  "skills": [
+   "agent-architecture",
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ],
+  "role": "reliability",
+  "tier": "T0"
+ },
+ {
+  "slug": "break-lethal-trifecta",
+  "kind": "pattern",
+  "name": "Lethal Trifecta Mitigation & Least Agency",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "security",
+   "Domain": "security",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Prompt-Injection Exfiltration Prevention, Trifecta Breaking, OWASP ASI Least Agency",
+   "Requires": "none",
+   "Pairs with": "tool-authz-zero-trust, approval-interrupt, plan-then-execute-cfi",
+   "Conflicts with": "none"
+  },
+  "summary": "Audit and structurally sever at least one leg of the Lethal Trifecta: private data access, untrusted input exposure, and external egress.",
+  "skills": [
+   "agent-architecture",
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ],
+  "role": "security",
+  "tier": "T1"
+ },
+ {
+  "slug": "code-as-action",
+  "kind": "pattern",
+  "name": "Code as Action (Programmatic Tool Calling)",
+  "skill": "agent-harness-engineering",
+  "meta": {},
+  "summary": "Let the model write a sandboxed program that calls tools through the authorized bridge and returns only final results.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "tool",
+  "tier": "T1"
+ },
+ {
+  "slug": "context-compaction",
+  "kind": "pattern",
+  "name": "Context Compaction and Tool-Result Clearing",
+  "skill": "agent-harness-engineering",
+  "meta": {},
+  "summary": "Prune stale raw tool outputs first and apply structured summarization near context limits while preserving pinned invariants.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "context",
+  "tier": "T1"
+ },
+ {
+  "slug": "decoupled-agent-harness",
+  "kind": "pattern",
+  "name": "Decoupled Agent Harness",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "harness",
+   "Domain": "harness-runtime",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Control-Plane Harness, Session-Loop-Sandbox Separation",
+   "Requires": "none",
+   "Pairs with": "bounded-fallback, typed-tool-contracts, otel-agent-tracing",
+   "Conflicts with": "none"
+  },
+  "summary": "Separate deterministic harness orchestration, durable session logs, and isolated tool execution sandboxes around the model.",
+  "skills": [
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ],
+  "role": "harness",
+  "tier": "T0"
+ },
+ {
+  "slug": "delegated-identity",
+  "kind": "pattern",
+  "name": "Delegated Agent Identity",
+  "skill": "agent-harness-engineering",
+  "meta": {},
+  "summary": "Exchange per-call, single-audience tokens that name both the user and the agent, with consent, revocation, and dual-identity logs.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "security",
+  "tier": "T1"
+ },
+ {
+  "slug": "durable-execution",
+  "kind": "pattern",
+  "name": "Durable Execution & Super-Step Checkpointing",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "reliability",
+   "Domain": "harness-runtime",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Checkpointed Execution, Crash-Safe Agent Persistence, Replayable Workflow",
+   "Requires": "idempotent-effects",
+   "Pairs with": "approval-interrupt, state-machine-graph",
+   "Conflicts with": "none"
+  },
+  "summary": "Persist atomic step checkpoints or deterministic workflow histories so agents survive worker crashes and long human pauses cleanly.",
+  "skills": [
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ],
+  "role": "reliability",
+  "tier": "T1"
+ },
+ {
+  "slug": "error-compaction",
+  "kind": "pattern",
+  "name": "Compact Errors into Context",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "context",
+   "Domain": "context-memory",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Actionable Error Formatting, Self-Healing Observation Conditioning",
+   "Requires": "none",
+   "Pairs with": "react-loop, bounded-fallback",
+   "Conflicts with": "none"
+  },
+  "summary": "Normalize raw stack traces and validation failures into concise, actionable error summaries so the model can self-correct without bloating context.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "context",
+  "tier": "T0"
+ },
+ {
+  "slug": "evaluator-optimizer",
+  "kind": "pattern",
+  "name": "Evaluator-Optimizer (Maker-Checker Loop)",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "quality-refinement",
+   "Domain": "orchestration",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Generator-Critic Loop, Maker-Checker, Independent Iterative Refinement",
+   "Requires": "none",
+   "Pairs with": "bounded-fallback, multi-grader-eval-harness",
+   "Conflicts with": "none"
+  },
+  "summary": "Pair a generator step with a separated rubric-driven evaluator (code or independent model) in a bounded revision loop.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "quality-refinement",
+  "tier": "T1"
+ },
+ {
+  "slug": "idempotent-effects",
+  "kind": "pattern",
+  "name": "Idempotent Side Effects & Compensating Rollback",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "reliability",
+   "Domain": "harness-runtime",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Idempotency Keys, Safe Tool Retries, Compensating Transactions",
+   "Requires": "none",
+   "Pairs with": "durable-execution, typed-tool-contracts",
+   "Conflicts with": "none"
+  },
+  "summary": "Attach deterministic idempotency keys to write tools and define compensating actions so retries or crashes never duplicate mutations.",
+  "skills": [
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ],
+  "role": "reliability",
+  "tier": "T1"
+ },
+ {
+  "slug": "incident-regression",
+  "kind": "pattern",
+  "name": "Incident-Derived Regression Cases",
+  "skill": "agent-evaluation",
+  "meta": {},
+  "summary": "Turn observed failures into minimal, repeatable regression fixtures with negative controls.",
+  "skills": [
+   "agent-evaluation"
+  ],
+  "role": "evaluation",
+  "tier": "T0"
+ },
+ {
+  "slug": "intent-routing",
+  "kind": "pattern",
+  "name": "Intent & Complexity-Aware Routing",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "routing",
+   "Domain": "orchestration",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Semantic Router, Model Tiering Dispatch, Risk-Tiered Routing",
+   "Requires": "none",
+   "Pairs with": "augmented-llm, typed-tool-contracts",
+   "Conflicts with": "none"
+  },
+  "summary": "Classify incoming requests once to dispatch across specialized prompts, workflows, model tiers, or escalation paths.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "routing",
+  "tier": "T0"
+ },
+ {
+  "slug": "io-guardrails",
+  "kind": "pattern",
+  "name": "Input and Output Guardrails",
+  "skill": "agent-harness-engineering",
+  "meta": {},
+  "summary": "Layer input, PII, untrusted-content, and output checks whose decisions policy code owns, separate from authorization.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "security",
+  "tier": "T1"
+ },
+ {
+  "slug": "judge-calibration",
+  "kind": "pattern",
+  "name": "Semantic Judge Calibration",
+  "skill": "agent-evaluation",
+  "meta": {},
+  "summary": "Check agreement, ordering bias, and critical false passes before using model scores as a gate.",
+  "skills": [
+   "agent-evaluation"
+  ],
+  "role": "evaluation",
+  "tier": "T1"
+ },
+ {
+  "slug": "latency-and-prompt-caching",
+  "kind": "pattern",
+  "name": "Latency Budgets and Prompt Caching",
+  "skill": "agent-harness-engineering",
+  "meta": {},
+  "summary": "Diagnose the critical path, stabilize eligible prefixes, and measure cache reuse and tail latency.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "runtime",
+  "tier": "T0"
+ },
+ {
+  "slug": "multi-agent-topologies",
+  "kind": "pattern",
+  "name": "Multi-Agent Topology Selection",
+  "skill": "agent-architecture",
+  "meta": {},
+  "summary": "Choose orchestrator-workers, peer handoff, supervisor, debate, or blackboard by who owns control, and guard each in code.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "coordination",
+  "tier": "T1"
+ },
+ {
+  "slug": "multi-grader-eval-harness",
+  "kind": "pattern",
+  "name": "Multi-Grader Evaluation & Reliability Suite (pass@k / pass^k)",
+  "skill": "agent-evaluation",
+  "meta": {
+   "Role": "evaluation",
+   "Domain": "eval-observability",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Outcome-First Agent Evals, Capability vs Regression Evals, Calibrated LLM Judge",
+   "Requires": "none",
+   "Pairs with": "otel-agent-tracing, evaluator-optimizer",
+   "Conflicts with": "none"
+  },
+  "summary": "Combine code, calibrated cross-family LLM, and human graders across outcome and trajectory, tracking pass@k and pass^k.",
+  "skills": [
+   "agent-evaluation"
+  ],
+  "role": "evaluation",
+  "tier": "T1"
+ },
+ {
+  "slug": "orchestrator-workers",
+  "kind": "pattern",
+  "name": "Orchestrator-Workers",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "coordination",
+   "Domain": "orchestration",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Manager Pattern, Agents-as-Tools, Coordinator-Subagents",
+   "Requires": "none",
+   "Pairs with": "subagent-isolation, bounded-fallback",
+   "Conflicts with": "none"
+  },
+  "summary": "Central orchestrator decomposes open tasks, dispatches independent subagents with isolated contexts, and synthesizes verified findings.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "coordination",
+  "tier": "T1"
+ },
+ {
+  "slug": "otel-agent-tracing",
+  "kind": "pattern",
+  "name": "OpenTelemetry GenAI Span Tracing & Failure Tagging",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "observability",
+   "Domain": "eval-observability",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "OTel Agent Telemetry, Distributed Agent Trace Correlation, MAST Failure Tagging",
+   "Requires": "none",
+   "Pairs with": "multi-grader-eval-harness, decoupled-agent-harness",
+   "Conflicts with": "none"
+  },
+  "summary": "Emit hierarchical OpenTelemetry GenAI spans across plans, model calls, tools, and subagents with PII-safe opt-in payloads and failure tags.",
+  "skills": [
+   "agent-harness-engineering",
+   "agent-evaluation",
+   "agent-system-audit"
+  ],
+  "role": "observability",
+  "tier": "T1"
+ },
+ {
+  "slug": "parallelization",
+  "kind": "pattern",
+  "name": "Parallelization (Sectioning & Voting)",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "control-flow",
+   "Domain": "orchestration",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Concurrent Subtasks, Multi-Sample Voting",
+   "Requires": "none",
+   "Pairs with": "bounded-fallback, subagent-isolation",
+   "Conflicts with": "none"
+  },
+  "summary": "Run independent subtasks concurrently (sectioning) or sample multiple evaluators in parallel (voting) then aggregate deterministically.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "control-flow",
+  "tier": "T0"
+ },
+ {
+  "slug": "performance-regression",
+  "kind": "pattern",
+  "name": "Performance Regression Checks",
+  "skill": "agent-evaluation",
+  "meta": {},
+  "summary": "Compare latency, cost, cache, and quality with fixed cases and explicit measurement boundaries.",
+  "skills": [
+   "agent-evaluation"
+  ],
+  "role": "evaluation",
+  "tier": "T0"
+ },
+ {
+  "slug": "plan-and-execute",
+  "kind": "pattern",
+  "name": "Plan-and-Execute (Adaptive)",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "planning",
+   "Domain": "orchestration",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Planner-Executor with Replanning, Dynamic Task Decomposition",
+   "Requires": "none",
+   "Pairs with": "bounded-fallback, tiered-memory",
+   "Conflicts with": "plan-then-execute-cfi"
+  },
+  "summary": "Explicitly separate multi-step plan creation from step execution, allowing bounded replanning when observations invalidate assumptions.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "planning",
+  "tier": "T1"
+ },
+ {
+  "slug": "plan-then-execute-cfi",
+  "kind": "pattern",
+  "name": "Plan-Then-Execute (Control Flow Integrity)",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "security",
+   "Domain": "security",
+   "Maturity": "emerging",
+   "Min Tier": "Tier 2",
+   "Aliases": "Fixed-Plan CFI, Untrusted-Data Control Flow Isolation",
+   "Requires": "none",
+   "Pairs with": "break-lethal-trifecta, approval-interrupt",
+   "Conflicts with": "plan-and-execute"
+  },
+  "summary": "Lock the allowed tool-call sequence from trusted user intent BEFORE ingesting untrusted data so external payloads cannot hijack control flow.",
+  "skills": [
+   "agent-architecture",
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ],
+  "role": "security",
+  "tier": "T2"
+ },
+ {
+  "slug": "production-rollout",
+  "kind": "pattern",
+  "name": "Shadow, Canary, and Earned Autonomy",
+  "skill": "agent-evaluation",
+  "meta": {},
+  "summary": "Version policies, canary with predeclared rollback triggers, and promote agent autonomy per input class from shadow match rates.",
+  "skills": [
+   "agent-evaluation"
+  ],
+  "role": "evaluation",
+  "tier": "T2"
+ },
+ {
+  "slug": "progressive-tool-authoring",
+  "kind": "pattern",
+  "name": "Progressive Disclosure for Tool Authoring",
+  "skill": "agent-harness-engineering",
+  "meta": {},
+  "summary": "Write catalog summaries, tool descriptions, targeted schemas, and compact results for eager or on-demand loading.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "tool",
+  "tier": "T0"
+ },
+ {
+  "slug": "prompt-chaining",
+  "kind": "pattern",
+  "name": "Prompt Chaining",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "control-flow",
+   "Domain": "orchestration",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Sequential LLM Pipeline, Gated Workflow Chain",
+   "Requires": "none",
+   "Pairs with": "augmented-llm, typed-tool-contracts",
+   "Conflicts with": "none"
+  },
+  "summary": "Decompose a predictable task into sequential LLM steps separated by deterministic programmatic validation gates.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "control-flow",
+  "tier": "T0"
+ },
+ {
+  "slug": "protocol-interop-mcp",
+  "kind": "pattern",
+  "name": "Standardized Protocol Interop (MCP & A2A)",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "tool",
+   "Domain": "tools",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "MCP Tool Server Integration, Standardized Agent Protocol",
+   "Requires": "none",
+   "Pairs with": "tool-authz-zero-trust, typed-tool-contracts",
+   "Conflicts with": "none"
+  },
+  "summary": "Connect external tools via MCP and cross-system agents via A2A using explicit namespacing, pinned versions, and lazy discovery.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "tool",
+  "tier": "T1"
+ },
+ {
+  "slug": "react-loop",
+  "kind": "pattern",
+  "name": "ReAct (Reason-Act-Observe Loop)",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "execution",
+   "Domain": "orchestration",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Tool-Calling Agent Loop, Dynamic Single-Agent Loop",
+   "Requires": "bounded-fallback",
+   "Pairs with": "decoupled-agent-harness, error-compaction, workflow-consolidation",
+   "Conflicts with": "none"
+  },
+  "summary": "Alternate model reasoning, typed tool execution, and environment observation inside a tightly bounded harness loop until completion.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "execution",
+  "tier": "T0"
+ },
+ {
+  "slug": "state-machine-graph",
+  "kind": "pattern",
+  "name": "Explicit State-Machine Control Flow",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "control-flow",
+   "Domain": "orchestration",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Typed State Graph, Deterministic Agent Control Loop",
+   "Requires": "none",
+   "Pairs with": "durable-execution, approval-interrupt",
+   "Conflicts with": "none"
+  },
+  "summary": "Model transitions, branching, retries, and pause points as an explicit typed state graph controlled by deterministic code.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "control-flow",
+  "tier": "T1"
+ },
+ {
+  "slug": "subagent-isolation",
+  "kind": "pattern",
+  "name": "Subagent Context Isolation",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "context",
+   "Domain": "context-memory",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Context Compression via Subagents, Clean-Window Delegation",
+   "Requires": "none",
+   "Pairs with": "orchestrator-workers",
+   "Conflicts with": "none"
+  },
+  "summary": "Offload heavy search or document-reading exploration to isolated child context windows that return only compact cited summaries.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "context",
+  "tier": "T1"
+ },
+ {
+  "slug": "tiered-memory",
+  "kind": "pattern",
+  "name": "Tiered Memory & External Structured Notes",
+  "skill": "agent-architecture",
+  "meta": {
+   "Role": "memory",
+   "Domain": "context-memory",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Working-Episodic-Semantic Memory, Scratchpad Persistence, LangGraph Store Separation",
+   "Requires": "none",
+   "Pairs with": "durable-execution, context-compaction",
+   "Conflicts with": "none"
+  },
+  "summary": "Separate ephemeral turn context, per-thread checkpoints, and tenant-isolated long-term memory records with provenance and TTL.",
+  "skills": [
+   "agent-architecture"
+  ],
+  "role": "memory",
+  "tier": "T1"
+ },
+ {
+  "slug": "tool-authz-zero-trust",
+  "kind": "pattern",
+  "name": "Zero-Trust Tool AuthZ, Server Bounds & Sandboxing",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "security",
+   "Domain": "security",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Zero-Trust MCP Security, Sandboxed Execution, Server-Side Policy Enforcement",
+   "Requires": "none",
+   "Pairs with": "typed-tool-contracts, break-lethal-trifecta",
+   "Conflicts with": "none"
+  },
+  "summary": "Enforce scoped OAuth 2.1 tokens, server-side policy bounds, SSRF guards, pinned MCP manifests, and isolated sandboxes in code.",
+  "skills": [
+   "agent-harness-engineering",
+   "agent-system-audit"
+  ],
+  "role": "security",
+  "tier": "T1"
+ },
+ {
+  "slug": "typed-tool-contracts",
+  "kind": "pattern",
+  "name": "Schema-Validated Tool Contracts & Runtime DI",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "tool",
+   "Domain": "tools",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Strict Tool Schemas, Dependency-Injected Tool Context",
+   "Requires": "none",
+   "Pairs with": "workflow-consolidation, tool-authz-zero-trust",
+   "Conflicts with": "none"
+  },
+  "summary": "Validate LLM tool inputs against strict schemas and inject auth, tenant, and infrastructure dependencies solely from runtime code.",
+  "skills": [
+   "agent-harness-engineering"
+  ],
+  "role": "tool",
+  "tier": "T0"
+ },
+ {
+  "slug": "workflow-consolidation",
+  "kind": "pattern",
+  "name": "Coarse-Grained Workflow Tools & Token-Efficient IO",
+  "skill": "agent-harness-engineering",
+  "meta": {
+   "Role": "tool",
+   "Domain": "tools",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Task-Aligned Tool Design, Semantic Tool Outputs",
+   "Requires": "none",
+   "Pairs with": "typed-tool-contracts, react-loop",
+   "Conflicts with": "none"
+  },
+  "summary": "Consolidate low-level API endpoints into task-aligned workflow tools returning concise, paginated, human-readable context.",
+  "skills": [
+   "agent-architecture",
+   "agent-harness-engineering"
+  ],
+  "role": "tool",
+  "tier": "T0"
+ }
+];

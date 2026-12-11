@@ -1,0 +1,9 @@
+Dữ liệu cuối cùng ứng dụng dùng thì đi qua response schema; khi model cần làm một thao tác thì dùng tool call. Kiểm tra trạng thái kết thúc trước, rồi mới tới hình dạng và nội dung.
+
+Chọn response schema cho dữ liệu cuối cùng mà ứng dụng sẽ dùng. Chọn tool calling khi model cần yêu cầu thực hiện một thao tác. Giữ hai loại hợp đồng này tách riêng.
+
+- Dùng tính năng ràng buộc response theo schema của provider khi model đang dùng hỗ trợ schema cần thiết. Chế độ chỉ-JSON chỉ đảm bảo đúng cú pháp, vẫn phải validate cấu trúc. Dùng schema object đơn giản hoặc tagged union được hỗ trợ. Giữ một nguồn schema duy nhất nếu SDK cho phép kiểu và bước validate dùng chung.
+- Mô hình hoá rõ trường hợp thiếu bằng chứng. Ví dụ, một bộ trích xuất cho bộ phận hỗ trợ có thể trả `status: "found" | "needs_input"`, `order_id: string | null` và `evidence_ids: string[]`. Validate các quy tắc theo từng ca bằng code. Với `found`, kiểm tra đơn hàng và bằng chứng trả về có khớp với ca hiện tại và tài khoản được phép không. Với `needs_input`, trả danh sách bằng chứng rỗng và nói rõ còn thiếu input gì khi client hỗ trợ hỏi tiếp.
+- Kiểm tra trạng thái hoàn tất của provider trước tiên. Từ chối, bị huỷ, timeout và bị cắt ngang thì đi theo kết quả riêng của từng loại. Parse output hoàn chỉnh, validate hình dạng, rồi kiểm tra các quy tắc liên quan tới quyền, bản ghi gốc, giới hạn số hoặc ID bằng chứng. Từ chối dữ liệu không nhất quán trước khi nó tới bên dùng.
+- Nếu một lỗi validate cấu trúc hoặc ngữ nghĩa thông thường có thể sửa được, cân nhắc một lần sửa có giới hạn, dùng bằng chứng gốc và một thông báo chẩn đoán gọn. Giữ việc sửa trong ngân sách của lượt chạy. Ghi lỗi riêng. Không biến một lần từ chối hay lần dừng vì an toàn thành một lần retry để sửa định dạng.
+- Test xem provider có hỗ trợ không, một kết quả hợp lệ đầy đủ, một kết quả trông hợp lệ nhưng bằng chứng sai, và một kết quả bị thiếu hoặc bị ngắt. Giữ tương thích với bên dùng khi schema đã được dùng rồi.
