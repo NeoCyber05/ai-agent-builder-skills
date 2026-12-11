@@ -932,5 +932,377 @@ window.CARDS = [
   ],
   "role": "tool",
   "tier": "T0"
+ },
+ {
+  "slug": "rag-baseline",
+  "kind": "pattern",
+  "name": "RAG Baseline",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "foundation",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Naive RAG, Advanced RAG, Modular RAG",
+   "Requires": "none",
+   "Pairs with": "retrieval-evaluation, hybrid-search, grounded-answers",
+   "Conflicts with": "none"
+  },
+  "summary": "Decide whether retrieval is needed, then build the smallest measurable pipeline before adding any technique.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "foundation",
+  "tier": "T0"
+ },
+ {
+  "slug": "document-ingestion",
+  "kind": "pattern",
+  "name": "Document Ingestion & Freshness",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "ingestion",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Index Sync, Document Parsing Pipeline, Re-embedding Migration",
+   "Requires": "none",
+   "Pairs with": "chunking-strategy, hybrid-search, retrieval-evaluation",
+   "Conflicts with": "none"
+  },
+  "summary": "Parse sources with structure, attach metadata and permissions, and keep the index in sync with edits, deletions, and embedding versions.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "ingestion",
+  "tier": "T1"
+ },
+ {
+  "slug": "chunking-strategy",
+  "kind": "pattern",
+  "name": "Chunking Strategy",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "indexing",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "Semantic Chunking, Late Chunking",
+   "Requires": "none",
+   "Pairs with": "contextual-chunks, retrieval-evaluation",
+   "Conflicts with": "none"
+  },
+  "summary": "Split documents along their structure first, and use semantic or late chunking only when measured recall improves.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "indexing",
+  "tier": "T0"
+ },
+ {
+  "slug": "contextual-chunks",
+  "kind": "pattern",
+  "name": "Contextual & Parent-Child Chunks",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "indexing",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Contextual Retrieval, Parent-Child Retrieval, Small-to-Big, Hierarchical RAG",
+   "Requires": "chunking-strategy",
+   "Pairs with": "hybrid-search, reranking-and-compression",
+   "Conflicts with": "none"
+  },
+  "summary": "Search small chunks enriched with document context, then return the larger parent section to the model.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "indexing",
+  "tier": "T1"
+ },
+ {
+  "slug": "summary-tree-index",
+  "kind": "pattern",
+  "name": "Summary Tree Index",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "indexing",
+   "Domain": "rag",
+   "Maturity": "emerging",
+   "Min Tier": "Tier 2",
+   "Aliases": "RAPTOR, Recursive Summary Tree",
+   "Requires": "chunking-strategy",
+   "Pairs with": "knowledge-graph-retrieval, grounded-answers",
+   "Conflicts with": "none"
+  },
+  "summary": "Build recursive cluster summaries so thematic questions can retrieve synthesized nodes instead of scattered chunks.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "indexing",
+  "tier": "T2"
+ },
+ {
+  "slug": "knowledge-graph-retrieval",
+  "kind": "pattern",
+  "name": "Knowledge Graph Retrieval",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "indexing",
+   "Domain": "rag",
+   "Maturity": "emerging",
+   "Min Tier": "Tier 2",
+   "Aliases": "Graph RAG, GraphRAG, LightRAG",
+   "Requires": "document-ingestion",
+   "Pairs with": "summary-tree-index, hybrid-search",
+   "Conflicts with": "none"
+  },
+  "summary": "Extract entities and relations into a graph when answers depend on connections that chunk similarity cannot find.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "indexing",
+  "tier": "T2"
+ },
+ {
+  "slug": "multimodal-retrieval",
+  "kind": "pattern",
+  "name": "Multimodal Retrieval",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "indexing",
+   "Domain": "rag",
+   "Maturity": "emerging",
+   "Min Tier": "Tier 2",
+   "Aliases": "Multimodal RAG, Visual Document Retrieval",
+   "Requires": "document-ingestion",
+   "Pairs with": "chunking-strategy, grounded-answers",
+   "Conflicts with": "none"
+  },
+  "summary": "Retrieve tables, figures, and page images by converting them to text or by embedding the page image directly.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "indexing",
+  "tier": "T2"
+ },
+ {
+  "slug": "query-transformation",
+  "kind": "pattern",
+  "name": "Query Transformation",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "query",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Query Rewriting, Query Decomposition, HyDE, Multi-Query, RAG-Fusion",
+   "Requires": "none",
+   "Pairs with": "hybrid-search, adaptive-retrieval, reranking-and-compression",
+   "Conflicts with": "none"
+  },
+  "summary": "Rewrite, expand, or decompose the user query when its wording or scope does not match how documents are written.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "query",
+  "tier": "T1"
+ },
+ {
+  "slug": "hybrid-search",
+  "kind": "pattern",
+  "name": "Hybrid Search & Filtering",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "retrieval",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Hybrid RAG, Hybrid Search, Reciprocal Rank Fusion (RRF), Metadata Filtering",
+   "Requires": "document-ingestion",
+   "Pairs with": "reranking-and-compression, query-transformation, grounded-answers",
+   "Conflicts with": "none"
+  },
+  "summary": "Combine lexical and vector retrieval with rank fusion, applying access and metadata filters before scoring.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "retrieval",
+  "tier": "T1"
+ },
+ {
+  "slug": "adaptive-retrieval",
+  "kind": "pattern",
+  "name": "Adaptive Retrieval Depth",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "retrieval",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Adaptive RAG, Agentic RAG, Multi-hop RAG",
+   "Requires": "none",
+   "Pairs with": "query-transformation, corrective-retrieval, grounded-answers",
+   "Conflicts with": "none"
+  },
+  "summary": "Choose per query between no retrieval, one pass, or a bounded multi-step search loop.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "retrieval",
+  "tier": "T1"
+ },
+ {
+  "slug": "reranking-and-compression",
+  "kind": "pattern",
+  "name": "Reranking & Context Compression",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "ranking",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Reranking, Cross-Encoder Reranking, Contextual Compression",
+   "Requires": "hybrid-search",
+   "Pairs with": "contextual-chunks, grounded-answers",
+   "Conflicts with": "none"
+  },
+  "summary": "Rerank a wide candidate set with a stronger scorer and pass only the passages that fit the context budget.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "ranking",
+  "tier": "T1"
+ },
+ {
+  "slug": "corrective-retrieval",
+  "kind": "pattern",
+  "name": "Corrective Retrieval",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "ranking",
+   "Domain": "rag",
+   "Maturity": "emerging",
+   "Min Tier": "Tier 2",
+   "Aliases": "Corrective RAG (CRAG), Retrieval Grading",
+   "Requires": "reranking-and-compression",
+   "Pairs with": "grounded-answers, adaptive-retrieval",
+   "Conflicts with": "none"
+  },
+  "summary": "Grade the retrieved set and, when it is weak, retry another source, ask a clarifying question, or abstain.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "ranking",
+  "tier": "T2"
+ },
+ {
+  "slug": "grounded-answers",
+  "kind": "pattern",
+  "name": "Grounded Answers",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "generation",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 1",
+   "Aliases": "Citation Grounding, Answer Verification, Reflection, Self-RAG",
+   "Requires": "none",
+   "Pairs with": "corrective-retrieval, reranking-and-compression, retrieval-evaluation",
+   "Conflicts with": "none"
+  },
+  "summary": "Bind each claim to a retrieved passage, verify citations in code, and abstain when evidence is insufficient.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "generation",
+  "tier": "T1"
+ },
+ {
+  "slug": "retrieval-evaluation",
+  "kind": "pattern",
+  "name": "Retrieval Evaluation",
+  "skill": "rag-design",
+  "meta": {
+   "Role": "evaluation",
+   "Domain": "rag",
+   "Maturity": "established",
+   "Min Tier": "Tier 0",
+   "Aliases": "RAG evaluation, RAGAS, Golden Set",
+   "Requires": "none",
+   "Pairs with": "rag-baseline, grounded-answers, hybrid-search",
+   "Conflicts with": "none"
+  },
+  "summary": "Measure ranking quality and pipeline gates on a golden set, attribute failures to a stage, and rerun on index changes.",
+  "skills": [
+   "rag-design"
+  ],
+  "role": "evaluation",
+  "tier": "T0"
+ },
+ {
+  "slug": "chunk-stuffing",
+  "kind": "anti",
+  "name": "Chunk Stuffing",
+  "skill": "rag-design",
+  "meta": {
+   "Severity": "medium",
+   "Domain": "rag",
+   "Standards": "Lost in the Middle (Liu et al. 2023)",
+   "Fix Patterns": "reranking-and-compression, retrieval-evaluation"
+  },
+  "summary": "Passing many raw retrieved chunks to the model without reranking or a budget, hoping the answer is somewhere in them.",
+  "skills": [
+   "rag-design"
+  ]
+ },
+ {
+  "slug": "technique-stacking",
+  "kind": "anti",
+  "name": "Technique Stacking",
+  "skill": "rag-design",
+  "meta": {
+   "Severity": "medium",
+   "Domain": "rag",
+   "Standards": "RAG survey taxonomy (Gao et al. 2023)",
+   "Fix Patterns": "rag-baseline, retrieval-evaluation"
+  },
+  "summary": "Enabling many advanced RAG techniques at once without a baseline or a per-technique measurement of what each one adds.",
+  "skills": [
+   "rag-design"
+  ]
+ },
+ {
+  "slug": "acl-post-filter",
+  "kind": "anti",
+  "name": "Permission Filtering After Retrieval",
+  "skill": "rag-design",
+  "meta": {
+   "Severity": "critical",
+   "Domain": "rag",
+   "Standards": "OWASP LLM08:2025 Vector and Embedding Weaknesses, Indirect Prompt Injection (Greshake et al. 2023)",
+   "Fix Patterns": "hybrid-search, document-ingestion, retrieval-evaluation"
+  },
+  "summary": "Searching the whole corpus and enforcing access afterwards, or treating retrieved text as trusted instructions.",
+  "skills": [
+   "rag-design"
+  ]
+ },
+ {
+  "slug": "stale-index",
+  "kind": "anti",
+  "name": "Stale Index",
+  "skill": "rag-design",
+  "meta": {
+   "Severity": "high",
+   "Domain": "rag",
+   "Standards": "OWASP LLM08:2025 Vector and Embedding Weaknesses",
+   "Fix Patterns": "document-ingestion, retrieval-evaluation"
+  },
+  "summary": "Letting the index drift from the source of record through missed deletions, missed edits, or mixed embedding versions.",
+  "skills": [
+   "rag-design"
+  ]
  }
 ];

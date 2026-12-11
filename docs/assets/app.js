@@ -18,7 +18,7 @@
       footNote: 'Nội dung lấy từ các card trong <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
       introLead: 'Tra cứu các pattern trong bộ AI Agent Builder Skills. Bấm vào từng phần của sơ đồ để xem pattern thuộc phần đó, mở một pattern để đọc nhanh, rồi vào trang chi tiết khi cần.',
-      mapL: { user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', context: 'bộ nhớ', safety: 'bảo mật', runtime: 'vận hành', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
+      mapL: { user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', context: 'bộ nhớ', safety: 'bảo mật', runtime: 'vận hành', rag: 'RAG', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
       zoneD: {
         arch: 'Cách sắp xếp các lần gọi model: một lần gọi, chuỗi bước, vòng lặp hay nhiều agent. Bắt đầu từ đây để chọn hình dạng cho hệ thống.',
         harness: 'Lớp code bọc quanh model: tool, bộ nhớ, bảo mật, vận hành. Model đề xuất, harness quyết định. Bấm từng chip để xem riêng một chủ đề.'
@@ -57,7 +57,7 @@
       footNote: 'Content comes from the cards in <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
       introLead: 'A reference for the patterns in AI Agent Builder Skills. Click a part of the map to see its patterns, open one for a quick read, and go to its page when you need more.',
-      mapL: { user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', context: 'memory', safety: 'security', runtime: 'runtime', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
+      mapL: { user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', context: 'memory', safety: 'security', runtime: 'runtime', rag: 'RAG', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
       zoneD: {
         arch: 'How model calls are arranged: one call, a chain, a loop, or several agents. Start here to choose the shape of the system.',
         harness: 'The code around the model: tools, memory, security, runtime. The model proposes, the harness decides. Click a chip to see one topic.'
@@ -100,7 +100,8 @@
     { id: 'agent-harness-engineering', c: 'var(--code)', name: 'Harness engineering', d: { vi: 'Tool, giới hạn vòng lặp, duyệt, bảo mật, tracing.', en: 'Tools, bounded loops, approvals, security and tracing.' } },
     { id: 'agent-evaluation', c: 'var(--data)', name: 'Evaluation', d: { vi: 'Đo độ thành công, độ ổn định, độ trễ và chi phí.', en: 'Measure success, consistency, latency and cost.' } },
     { id: 'agent-prompt-design', c: 'var(--user)', name: 'Prompt design', d: { vi: 'Đóng gói chỉ dẫn, output có cấu trúc.', en: 'Instruction packaging, structured output.' } },
-    { id: 'agent-system-audit', c: 'var(--warn)', name: 'System audit', d: { vi: 'Rà soát bảo mật và độ tin cậy.', en: 'Security and reliability review.' } }
+    { id: 'agent-system-audit', c: 'var(--warn)', name: 'System audit', d: { vi: 'Rà soát bảo mật và độ tin cậy.', en: 'Security and reliability review.' } },
+    { id: 'rag-design', c: 'var(--data)', name: 'RAG design', d: { vi: 'Thiết kế, gỡ lỗi và đánh giá pipeline truy xuất.', en: 'Design, debug and evaluate retrieval pipelines.' } }
   ];
   const skillOf = id => SKILLS.find(s => s.id === id) || SKILLS[0];
   // Reader-facing chapters by topic. Skills group cards by package; readers browse by problem.
@@ -115,6 +116,9 @@
     { id: 'context', c: 'var(--code)', name: { vi: 'Context & bộ nhớ', en: 'Context & memory' },
       d: { vi: 'Đưa đúng thông tin vào context: tìm kiếm, nén lịch sử, bộ nhớ dài hạn.', en: 'Getting the right information into context: search, compaction, long-term memory.' },
       slugs: ['agentic-search', 'tiered-memory', 'context-compaction', 'error-compaction'] },
+    { id: 'rag', c: 'var(--data)', name: { vi: 'RAG & truy xuất', en: 'RAG & retrieval' },
+      d: { vi: 'Dựng pipeline tìm tài liệu cho model: nạp và chia tài liệu, tìm kiếm, xếp hạng, trả lời có nguồn, và đo từng bước.', en: 'Building the pipeline that finds documents for the model: ingest and chunk, search, rank, answer with sources, and measure each step.' },
+      slugs: ['rag-baseline', 'document-ingestion', 'chunking-strategy', 'contextual-chunks', 'summary-tree-index', 'knowledge-graph-retrieval', 'multimodal-retrieval', 'query-transformation', 'hybrid-search', 'adaptive-retrieval', 'reranking-and-compression', 'corrective-retrieval', 'grounded-answers', 'retrieval-evaluation'] },
     { id: 'tools', c: 'var(--code)', name: { vi: 'Tool & hành động', en: 'Tools & actions' },
       d: { vi: 'Thiết kế tool để model gọi đúng, tốn ít token và dễ kiểm soát.', en: 'Designing tools the model calls correctly, cheaply and under control.' },
       slugs: ['typed-tool-contracts', 'workflow-consolidation', 'protocol-interop-mcp', 'progressive-tool-authoring', 'code-as-action'] },
@@ -151,6 +155,7 @@
     tools: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
     safety: '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
     runtime: '<path d="M3 12h4l3-7.5 4 15 3-7.5h4"/>',
+    rag: '<ellipse cx="10" cy="5.5" rx="6.5" ry="2.5"/><path d="M3.5 5.5v10c0 1.4 2.9 2.5 6.5 2.5M16.5 5.5V10"/><circle cx="17" cy="16" r="3"/><path d="M19.2 18.2L21.5 20.5"/>',
     eval: '<path d="M4 20V11M10 20V5M16 20v-6M2.5 20h19"/>',
     prompt: '<path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6M8 13.5h8M8 17h5"/>',
     anti: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.4v.1"/>'
@@ -158,10 +163,10 @@
   const ticon = (id, sz = 18) => `<svg class="ticon" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TICON[id]}</svg>`;
   // Home map zones. A zone covers one or more topics; chips inside the harness pick one topic.
   const ZONES = {
-    arch: ['workflow', 'multi'], harness: ['tools', 'context', 'safety', 'runtime'], eval: ['eval'], prompt: ['prompt'], anti: ['anti'],
+    arch: ['workflow', 'multi'], harness: ['tools', 'context', 'safety', 'runtime'], rag: ['rag'], eval: ['eval'], prompt: ['prompt'], anti: ['anti'],
     tools: ['tools'], context: ['context'], safety: ['safety'], runtime: ['runtime']
   };
-  const TOP_ZONES = ['arch', 'harness', 'eval', 'prompt', 'anti'];
+  const TOP_ZONES = ['arch', 'harness', 'rag', 'eval', 'prompt', 'anti'];
 
   const LADDER = [
     { slug: null, n: { vi: 'Code thường', en: 'Plain code' }, d: { vi: 'Luật đã rõ, không cần LLM.', en: 'Known rules, no LLM needed.' } },

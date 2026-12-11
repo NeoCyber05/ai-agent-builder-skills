@@ -116,6 +116,11 @@
       bars.map(([x, h], i) => { const lo = Math.round(h / 3), kt = `0;${(.55 + i * .05).toFixed(2)};${(.72 + i * .05).toFixed(2)};1`;
         return `<rect x="${x - 7}" y="${256 - lo}" width="14" height="${lo}" rx="3" class="fill-data"><animate attributeName="height" dur="${T}s" repeatCount="indefinite" values="${lo};${lo};${h};${h}" keyTimes="${kt}"/><animate attributeName="y" dur="${T}s" repeatCount="indefinite" values="${256 - lo};${256 - lo};${256 - h};${256 - h}" keyTimes="${kt}"/></rect>`; }).join('') +
       K.win(ok(716, 146, .8), T, .9, .99));
+    // RAG: the document store that feeds the harness's context.
+    b += zone('rag', 'data', L.rag, card(600, 24, 134, 84, 'data') + head(614, 46, L.rag, 'data') +
+      `<g class="stroke-data" fill="none" stroke-width="1.6"><ellipse cx="646" cy="64" rx="20" ry="5"/><path d="M626 64v26c0 2.8 9 5 20 5s20-2.2 20-5V64M626 77c0 2.8 9 5 20 5s20-2.2 20-5"/></g>` +
+      lines(678, 66, 40, 3, 10, 'fill-data'));
+    b += e('M598 86H550', 'data', true) + pk('M598 86H550', T, .12, .22, 'data', 4);
     // Anti-patterns: risks that hit the harness from below.
     b += zone('anti', 'warn', L.anti, card(92, 368, 642, 46, 'warn', 12) +
       `<g transform="translate(116 391)"><path d="M0-10L10 8H-10z" class="fill-warn"/><path d="M0-3.5v5M0 4.6v.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>` +
