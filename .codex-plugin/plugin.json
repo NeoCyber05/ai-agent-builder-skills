@@ -1,0 +1,10 @@
+{
+  "name": "ai-agent-builder-skills",
+  "version": "0.1.0",
+  "description": "Skills for designing, building, auditing, and evaluating AI agent systems.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AI Agent Builder Skills",
+    "shortDescription": "Design, build, audit, and evaluate AI agents."
+  }
+}

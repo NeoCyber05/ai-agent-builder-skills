@@ -1,0 +1,6 @@
+interface:
+  display_name: "Agent Evaluation"
+  short_description: "Measure agent quality, reliability, cost, and latency."
+  default_prompt: "Use $agent-evaluation to compare our agent variants using the same tasks and outcome graders."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,11 @@
+{
+  "name": "ai-agent-builder-skills",
+  "displayName": "AI Agent Builder Skills",
+  "version": "0.1.0",
+  "description": "Skills for agent architecture, runtime engineering, client UX, audits, and evaluation.",
+  "author": {
+    "name": "ai-agent-builder-skills Contributors"
+  },
+  "license": "MIT",
+  "skills": "./skills/"
+}

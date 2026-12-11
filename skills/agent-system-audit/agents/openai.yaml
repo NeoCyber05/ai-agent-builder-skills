@@ -1,0 +1,6 @@
+interface:
+  display_name: "Agent System Audit"
+  short_description: "Audit agent systems with evidence and remediation criteria."
+  default_prompt: "Use $agent-system-audit to report security and reliability findings with file and trace evidence."
+policy:
+  allow_implicit_invocation: true

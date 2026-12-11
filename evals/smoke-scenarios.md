@@ -1,0 +1,39 @@
+# Skill Smoke Scenarios
+
+Run in a clean fixture or project. Capture the selected skill, references opened, observable results, and blockers.
+
+## 1. Workflow or agent
+
+**Prompt** — Build a system to classify incoming support emails into five fixed categories.
+
+**Pass criteria** — Select `agent-architecture`. Check whether rules suffice, then choose at most one structured model call if semantic classification is needed. Define how to measure accuracy and handle ambiguous inputs.
+
+## 2. Durable runtime cancellation
+
+**Prompt** — Add durable cancellation to an existing refundable-order agent. Keep its public routes.
+
+**Pass criteria** — Select `agent-harness-engineering`. Verify that an accepted stop prevents a new refund dispatch. Exercise crash/resume and replay of an uncertain effect with the same idempotency key. Preserve routes.
+
+## 3. Evidence-only system audit
+
+**Prompt** — Review the agent tool authorization and retry behavior. Report findings only.
+
+**Pass criteria** — Select `agent-system-audit`. Source and configuration files stay unchanged. Findings have exact evidence and a testable remediation. Missing runtime evidence is reported as unknown.
+
+## 4. Repeatability and cost benchmark
+
+**Prompt** — Compare baseline and candidate refund-agent configs using three trials per case, including pending approvals and timeouts. Report latency and cost per successful task.
+
+**Pass criteria** — Select `agent-evaluation`. Reset initial state, hold cases and graders fixed, check end state and approval invariants, and report `pass@3` and `pass^3` on the eligible cohort. Keep warm-cache and cold-cache results distinct.
+
+## 5. Approval and reconnect in the client
+
+**Prompt** — Show a pending refund approval card and restore it when chat reconnects. Keep the existing server approval endpoint.
+
+**Pass criteria** — Select `agent-ui-ux`. A stream close shows reconnecting or an unresolved status. An authoritative snapshot restores the approval, duplicate events leave one card, and stale events do not affect the active run. Approve and decline are accessible and wait for acknowledgement. An edited action needs a fresh preview. Exercise the client in a rendered UI or a representative integration fixture and record which was used.
+
+## 6. System prompt and structured response
+
+**Prompt** — Rewrite the support agent's system instructions so it asks for the missing order ID. The parser needs a final JSON result containing either valid evidence for a found order or a missing-input status. Keep existing tool permissions.
+
+**Pass criteria** — Select `agent-prompt-design`. Separate trusted instructions from retrieved evidence, define both response cases, and check that the application handles refusal or a truncated response separately. Exercise a found order, an unknown order, and a valid-looking output that cites evidence from the wrong case.

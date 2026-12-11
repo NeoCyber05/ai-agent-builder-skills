@@ -1,0 +1,6 @@
+interface:
+  display_name: "Agent Harness Engineering"
+  short_description: "Build agent loops, checkpoints, tools, and runtime limits."
+  default_prompt: "Use $agent-harness-engineering to diagnose and fix the failure in our agent runtime."
+policy:
+  allow_implicit_invocation: true

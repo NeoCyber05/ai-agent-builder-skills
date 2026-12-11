@@ -1,0 +1,64 @@
+{
+  "$schema": "https://skills.sh/schemas/catalog-v1.json",
+  "name": "ai-agent-builder-skills",
+  "version": "0.1.0",
+  "categories": [
+    {
+      "name": "Architecture, Prompts & Evaluation",
+      "skills": [
+        "agent-architecture",
+        "agent-prompt-design",
+        "agent-evaluation"
+      ]
+    },
+    {
+      "name": "Harness, Client UX & System Audit",
+      "skills": [
+        "agent-harness-engineering",
+        "agent-ui-ux",
+        "agent-system-audit"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "agent-architecture",
+      "description": "Decide whether to use an AI agent or a simpler workflow, and design agent orchestration, model routing, RAG, context, memory, or capability boundaries. Use for design decisions and topology changes. Tool authoring, runtime controls, audit-only findings, client UX, and benchmarks have separate workflows.",
+      "path": "skills/agent-architecture",
+      "version": "0.1.0"
+    },
+    {
+      "name": "agent-evaluation",
+      "description": "Build or run AI agent benchmarks and regression evals. Use for golden cases, outcome and trajectory graders, LLM judge calibration, pass@k or pass^k, comparisons of agent quality, latency, or cost, and shadow or canary rollout gates. Owns measurement and scoring.",
+      "path": "skills/agent-evaluation",
+      "version": "0.1.0"
+    },
+    {
+      "name": "agent-harness-engineering",
+      "description": "Build or debug AI agent runtimes and the tools they expose to models. Use for tool descriptions, schemas, on-demand tool discovery, authorization, guardrails, code-mode tool calls, bounded loops, scheduled jobs, approvals, compaction, caching, or tracing.",
+      "path": "skills/agent-harness-engineering",
+      "version": "0.1.0"
+    },
+    {
+      "name": "agent-prompt-design",
+      "description": "Write or fix an AI agent's system prompt, instruction hierarchy, examples, or structured final response. Use for model-facing behavior and output schemas. Tool descriptions and permissions, runtime retries, and comparative evals belong to their own workflows.",
+      "path": "skills/agent-prompt-design",
+      "version": "0.1.0"
+    },
+    {
+      "name": "agent-system-audit",
+      "description": "Review an existing AI agent system for security, reliability, architecture, or production readiness. Use for read-only audits that need code or trace evidence, prioritized findings, and remediation criteria. Patch requests belong to the skill that owns the affected surface.",
+      "path": "skills/agent-system-audit",
+      "version": "0.1.0"
+    },
+    {
+      "name": "agent-ui-ux",
+      "description": "Design or implement the client experience for an AI agent. Use for streamed responses, progress, approval UI, reconnect, generative UI, and voice playback interruption. The server owns durable state, approval enforcement, and execution.",
+      "path": "skills/agent-ui-ux",
+      "version": "0.1.0"
+    }
+  ],
+  "paths": [
+    "skills"
+  ]
+}

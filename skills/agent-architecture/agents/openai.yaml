@@ -1,0 +1,6 @@
+interface:
+  display_name: "Agent Architecture"
+  short_description: "Choose agent topology, model routing, memory, and capability boundaries."
+  default_prompt: "Use $agent-architecture to decide whether we need an agent and design its decision boundaries."
+policy:
+  allow_implicit_invocation: true

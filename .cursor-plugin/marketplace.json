@@ -1,0 +1,17 @@
+{
+  "name": "ai-agent-builder-skills",
+  "owner": {
+    "name": "ai-agent-builder-skills Contributors"
+  },
+  "metadata": {
+    "description": "Skills for building and verifying AI agent systems.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "ai-agent-builder-skills",
+      "description": "The complete AI Agent Builder Skills bundle.",
+      "source": "./"
+    }
+  ]
+}

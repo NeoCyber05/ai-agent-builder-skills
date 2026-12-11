@@ -1,0 +1,51 @@
+{
+  "name": "ai-agent-builder-skills",
+  "owner": {
+    "name": "ai-agent-builder-skills Contributors"
+  },
+  "metadata": {
+    "description": "Pattern-driven Agent Skills for designing, hardening, auditing, and evaluating production AI agent systems.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "agent-builder-core",
+      "description": "Design architectures and model prompts, build production harnesses, and implement agent client experiences.",
+      "version": "0.1.0",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/agent-architecture",
+        "./skills/agent-harness-engineering",
+        "./skills/agent-prompt-design",
+        "./skills/agent-ui-ux"
+      ]
+    },
+    {
+      "name": "agent-builder-quality",
+      "description": "Run non-destructive evidence-backed system audits and build calibrated agent evaluations.",
+      "version": "0.1.0",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/agent-system-audit",
+        "./skills/agent-evaluation"
+      ]
+    },
+    {
+      "name": "agent-builder-all",
+      "description": "Complete AI Agent Builder Skills bundle.",
+      "version": "0.1.0",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/agent-architecture",
+        "./skills/agent-evaluation",
+        "./skills/agent-harness-engineering",
+        "./skills/agent-prompt-design",
+        "./skills/agent-system-audit",
+        "./skills/agent-ui-ux"
+      ]
+    }
+  ]
+}

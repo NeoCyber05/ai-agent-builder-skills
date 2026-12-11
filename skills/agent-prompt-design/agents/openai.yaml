@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Prompt Design"
+  short_description: "Design agent instructions and structured final responses."
+  default_prompt: "Use $agent-prompt-design to revise our system prompt and make its response schema reliable."
