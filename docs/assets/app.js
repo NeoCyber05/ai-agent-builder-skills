@@ -18,13 +18,10 @@
       footNote: 'Nội dung lấy từ các card trong <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
       introLead: 'Tra cứu các pattern trong bộ AI Agent Builder Skills. Bấm vào từng phần của sơ đồ để xem pattern thuộc phần đó, mở một pattern để đọc nhanh, rồi vào trang chi tiết khi cần.',
-      mapL: { user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', limits: 'giới hạn', approve: 'duyệt', trace: 'trace', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
+      mapL: { user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', context: 'bộ nhớ', safety: 'bảo mật', runtime: 'vận hành', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
       zoneD: {
-        'agent-architecture': 'Cách sắp xếp các lần gọi model: một lần gọi, chuỗi bước, vòng lặp hay nhiều agent. Bắt đầu từ đây để chọn hình dạng cho hệ thống.',
-        'agent-harness-engineering': 'Lớp code bọc quanh model: tool, giới hạn, duyệt, bảo mật, lưu trạng thái, tracing. Model đề xuất, harness quyết định.',
-        'agent-evaluation': 'Đo xem agent có làm đúng, làm đều và đáng tiền không, trước và sau khi phát hành.',
-        'agent-prompt-design': 'Cách đóng gói chỉ dẫn và định dạng output để model hiểu đúng việc.',
-        anti: 'Những cách làm hay gặp nhưng gây lỗi, kèm pattern để sửa.'
+        arch: 'Cách sắp xếp các lần gọi model: một lần gọi, chuỗi bước, vòng lặp hay nhiều agent. Bắt đầu từ đây để chọn hình dạng cho hệ thống.',
+        harness: 'Lớp code bọc quanh model: tool, bộ nhớ, bảo mật, vận hành. Model đề xuất, harness quyết định. Bấm từng chip để xem riêng một chủ đề.'
       },
       viewDetail: 'Xem chi tiết', expandAll: 'Mở tất cả', collapseAll: 'Thu gọn', focusHint: 'Bấm một màu để làm nổi phần đó trong hình',
       sPatterns: 'pattern', sAnti: 'anti-pattern', sGuides: 'hướng dẫn',
@@ -60,13 +57,10 @@
       footNote: 'Content comes from the cards in <code>skills/*/references</code>.',
       introTitle: 'Agent Patterns',
       introLead: 'A reference for the patterns in AI Agent Builder Skills. Click a part of the map to see its patterns, open one for a quick read, and go to its page when you need more.',
-      mapL: { user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', limits: 'limits', approve: 'approval', trace: 'trace', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
+      mapL: { user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', context: 'memory', safety: 'security', runtime: 'runtime', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
       zoneD: {
-        'agent-architecture': 'How model calls are arranged: one call, a chain, a loop, or several agents. Start here to choose the shape of the system.',
-        'agent-harness-engineering': 'The code around the model: tools, limits, approvals, security, saved state, tracing. The model proposes, the harness decides.',
-        'agent-evaluation': 'Measure whether the agent is right, consistent and worth the cost, before and after release.',
-        'agent-prompt-design': 'How to package instructions and shape output so the model understands the job.',
-        anti: 'Common approaches that cause failures, with the patterns that fix them.'
+        arch: 'How model calls are arranged: one call, a chain, a loop, or several agents. Start here to choose the shape of the system.',
+        harness: 'The code around the model: tools, memory, security, runtime. The model proposes, the harness decides. Click a chip to see one topic.'
       },
       viewDetail: 'View details', expandAll: 'Expand all', collapseAll: 'Collapse all', focusHint: 'Click a color to highlight that part of the picture',
       sPatterns: 'patterns', sAnti: 'anti-patterns', sGuides: 'guides',
@@ -109,10 +103,65 @@
     { id: 'agent-system-audit', c: 'var(--warn)', name: 'System audit', d: { vi: 'Rà soát bảo mật và độ tin cậy.', en: 'Security and reliability review.' } }
   ];
   const skillOf = id => SKILLS.find(s => s.id === id) || SKILLS[0];
-  // Catalog chapters: owning skill for patterns and guides, one chapter for anti-patterns.
-  const GROUPS = SKILLS.map(s => ({ ...s, items: LIST.filter(c => c.skill === s.id && c.kind !== 'anti') }))
-    .concat([{ id: 'anti', c: 'var(--warn)', name: 'Anti-patterns', d: { vi: 'Những cách làm hay gặp nhưng gây lỗi.', en: 'Common approaches that cause failures.' }, items: LIST.filter(c => c.kind === 'anti') }])
-    .filter(g => g.items.length);
+  // Reader-facing chapters by topic. Skills group cards by package; readers browse by problem.
+  // Every card must sit in exactly one topic (checked below).
+  const TOPICS = [
+    { id: 'workflow', c: 'var(--llm)', name: { vi: 'Workflow & điều phối', en: 'Workflows' },
+      d: { vi: 'Sắp xếp các lần gọi model: một lần gọi, chuỗi bước, rẽ nhánh, chạy song song, vòng lặp.', en: 'Arranging model calls: one call, chains, routing, parallel runs, loops.' },
+      slugs: ['augmented-llm', 'prompt-chaining', 'intent-routing', 'parallelization', 'state-machine-graph', 'react-loop', 'plan-and-execute', 'evaluator-optimizer'] },
+    { id: 'multi', c: 'var(--llm)', name: { vi: 'Multi-agent', en: 'Multi-agent' },
+      d: { vi: 'Khi nào nên tách thành nhiều agent, và các agent chia việc, chia context ra sao.', en: 'When to split work across agents, and how they share tasks and context.' },
+      slugs: ['orchestrator-workers', 'multi-agent-topologies', 'subagent-isolation'] },
+    { id: 'context', c: 'var(--code)', name: { vi: 'Context & bộ nhớ', en: 'Context & memory' },
+      d: { vi: 'Đưa đúng thông tin vào context: tìm kiếm, nén lịch sử, bộ nhớ dài hạn.', en: 'Getting the right information into context: search, compaction, long-term memory.' },
+      slugs: ['agentic-search', 'tiered-memory', 'context-compaction', 'error-compaction'] },
+    { id: 'tools', c: 'var(--code)', name: { vi: 'Tool & hành động', en: 'Tools & actions' },
+      d: { vi: 'Thiết kế tool để model gọi đúng, tốn ít token và dễ kiểm soát.', en: 'Designing tools the model calls correctly, cheaply and under control.' },
+      slugs: ['typed-tool-contracts', 'workflow-consolidation', 'protocol-interop-mcp', 'progressive-tool-authoring', 'code-as-action'] },
+    { id: 'safety', c: 'var(--code)', name: { vi: 'Bảo mật & phê duyệt', en: 'Security & approvals' },
+      d: { vi: 'Giới hạn quyền, chặn input độc hại, dừng lại chờ người duyệt trước hành động rủi ro.', en: 'Limiting permissions, blocking hostile input, pausing for a human before risky actions.' },
+      slugs: ['break-lethal-trifecta', 'tool-authz-zero-trust', 'plan-then-execute-cfi', 'io-guardrails', 'delegated-identity', 'approval-interrupt'] },
+    { id: 'runtime', c: 'var(--code)', name: { vi: 'Vận hành & độ bền', en: 'Runtime & reliability' },
+      d: { vi: 'Giữ agent chạy ổn: lưu trạng thái, không chạy trùng, có fallback, kiểm soát chi phí và độ trễ.', en: 'Keeping agents running: saved state, no double effects, fallbacks, cost and latency.' },
+      slugs: ['decoupled-agent-harness', 'durable-execution', 'idempotent-effects', 'bounded-fallback', 'background-runs', 'latency-and-prompt-caching'] },
+    { id: 'eval', c: 'var(--data)', name: { vi: 'Đánh giá & giám sát', en: 'Evals & monitoring' },
+      d: { vi: 'Đo chất lượng trước khi phát hành, theo dõi bằng trace, biến lỗi thật thành test.', en: 'Measuring quality before release, tracing in production, turning real failures into tests.' },
+      slugs: ['multi-grader-eval-harness', 'judge-calibration', 'incident-regression', 'performance-regression', 'production-rollout', 'otel-agent-tracing'] },
+    { id: 'prompt', c: 'var(--user)', name: { vi: 'Prompt & output', en: 'Prompts & output' },
+      d: { vi: 'Đóng gói chỉ dẫn và định dạng output để model hiểu đúng việc.', en: 'Packaging instructions and shaping output so the model understands the job.' },
+      slugs: ['instruction-packaging', 'structured-responses'] },
+    { id: 'anti', c: 'var(--warn)', name: { vi: 'Anti-patterns', en: 'Anti-patterns' },
+      d: { vi: 'Những cách làm hay gặp nhưng gây lỗi, kèm pattern để sửa.', en: 'Common approaches that cause failures, with the patterns that fix them.' },
+      slugs: CARDS.filter(c => c.kind === 'anti').map(c => c.slug) }
+  ];
+  const GROUPS = TOPICS.map(g => ({ ...g, items: g.slugs.map(s => bySlug[s]).filter(Boolean) }));
+  const topicOf = c => GROUPS.find(g => g.items.includes(c)) || GROUPS[0];
+  const gname = g => g.name[lang];
+  {
+    const seen = GROUPS.flatMap(g => g.slugs);
+    const bad = CARDS.filter(c => seen.filter(s => s === c.slug).length !== 1).map(c => c.slug);
+    if (bad.length || seen.length !== CARDS.length) console.error('Topic map out of sync with cards:', bad, seen.length, CARDS.length);
+  }
+  // Reading order follows the topics, so prev/next stays inside a chapter.
+  const ORDER = GROUPS.flatMap(g => g.items);
+  const TICON = {
+    workflow: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2.5a3 3 0 0 0 3 3H14"/>',
+    multi: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.3a5 5 0 0 1 5.5 5"/>',
+    context: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
+    tools: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
+    safety: '<path d="M12 3l7.5 3v5.5c0 4.7-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.8-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>',
+    runtime: '<path d="M3 12h4l3-7.5 4 15 3-7.5h4"/>',
+    eval: '<path d="M4 20V11M10 20V5M16 20v-6M2.5 20h19"/>',
+    prompt: '<path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6M8 13.5h8M8 17h5"/>',
+    anti: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.4v.1"/>'
+  };
+  const ticon = (id, sz = 18) => `<svg class="ticon" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TICON[id]}</svg>`;
+  // Home map zones. A zone covers one or more topics; chips inside the harness pick one topic.
+  const ZONES = {
+    arch: ['workflow', 'multi'], harness: ['tools', 'context', 'safety', 'runtime'], eval: ['eval'], prompt: ['prompt'], anti: ['anti'],
+    tools: ['tools'], context: ['context'], safety: ['safety'], runtime: ['runtime']
+  };
+  const TOP_ZONES = ['arch', 'harness', 'eval', 'prompt', 'anti'];
 
   const LADDER = [
     { slug: null, n: { vi: 'Code thường', en: 'Plain code' }, d: { vi: 'Luật đã rõ, không cần LLM.', en: 'Known rules, no LLM needed.' } },
@@ -260,7 +309,7 @@
         <input id="sf" type="search" autocomplete="off" placeholder="${t('filterPh')}"></label>
       <nav aria-label="${t('menu')}">
         <a class="sn-top" href="#/">${t('overviewNav')}</a>
-        ${GROUPS.map(g => `<details class="sn-group" data-g="${g.id}" style="--c:${g.c}"><summary><i></i><span>${esc(g.name)}</span><small>${g.items.length}</small></summary>
+        ${GROUPS.map(g => `<details class="sn-group" data-g="${g.id}" style="--c:${g.c}"><summary>${ticon(g.id)}<span>${esc(gname(g))}</span><small>${g.items.length}</small></summary>
           <div class="sn-items">${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}" data-q="${esc(fold(c.name + ' ' + c.slug))}">${esc(nameOf(c))}</a>`).join('')}</div></details>`).join('')}
       </nav>`;
     // Groups stay closed; only the current page's group opens. A filter opens every group with a match.
@@ -337,29 +386,36 @@
     else window.scrollTo(0, 0);
   }
   /* Map (master) and panel (detail): a zone lists its patterns; a pattern expands into a preview. */
-  let zoneSel = 'agent-architecture';
+  let zoneSel = 'arch';
   function wireMap() {
     const map = $('.map-wrap svg');
     setPlaying(map, true);
     map.querySelectorAll('.zone').forEach(z => {
-      const pick = () => { zoneSel = z.dataset.zone; renderPanel(); };
+      // Chips sit inside the harness zone; stop the click so the harness does not take it.
+      const pick = ev => { ev.stopPropagation(); zoneSel = z.dataset.zone; renderPanel(); };
       z.addEventListener('click', pick);
-      z.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+      z.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(ev); } });
     });
     renderPanel();
   }
+  const zoneName = id => ZONES[id].length > 1 ? t('mapL')[id] : gname(GROUPS.find(g => g.id === ZONES[id][0]));
   function renderPanel() {
-    const g = GROUPS.find(x => x.id === zoneSel) || GROUPS[0];
-    document.querySelectorAll('.map-wrap .zone').forEach(z => z.classList.toggle('on', z.dataset.zone === g.id));
-    $('.map-wrap').dataset.sel = g.id;
-    $('#panel').style.setProperty('--c', g.c);
-    $('#panel').innerHTML = `
-      <div class="p-tabs" role="tablist">${GROUPS.map(x => `<button type="button" role="tab" data-zone="${x.id}" aria-selected="${x.id === g.id}" style="--c:${x.c}"><i></i>${esc(t('mapL')[{ 'agent-architecture': 'arch', 'agent-harness-engineering': 'harness', 'agent-evaluation': 'evalz', 'agent-prompt-design': 'prompt', anti: 'anti' }[x.id]])}</button>`).join('')}</div>
-      <h2><i></i>${esc(g.name)}</h2>
-      <p class="p-desc">${t('zoneD')[g.id]}</p>
-      <ul class="p-list">${g.items.map(c => `<li data-slug="${c.slug}">
+    const ids = ZONES[zoneSel], gs = ids.map(id => GROUPS.find(g => g.id === id)), one = gs.length === 1;
+    const top = TOP_ZONES.includes(zoneSel) ? zoneSel : 'harness';
+    document.querySelectorAll('.map-wrap .zone').forEach(z => {
+      z.classList.toggle('on', z.dataset.zone === zoneSel);
+      z.classList.toggle('ctx', z.dataset.zone !== zoneSel && !!z.querySelector(`.zone[data-zone="${zoneSel}"]`));
+    });
+    $('.map-wrap').dataset.sel = zoneSel;
+    $('#panel').style.setProperty('--c', gs[0].c);
+    const list = g => `<ul class="p-list">${g.items.map(c => `<li data-slug="${c.slug}">
         <button type="button" class="p-item" aria-expanded="false"><span>${esc(nameOf(c))}</span>${tierOf(c) ? `<small>${tierOf(c)}</small>` : ''}</button>
         <div class="p-more" hidden></div></li>`).join('')}</ul>`;
+    $('#panel').innerHTML = `
+      <div class="p-tabs" role="tablist">${TOP_ZONES.map(z => `<button type="button" role="tab" data-zone="${z}" aria-selected="${z === top}" style="--c:${GROUPS.find(g => g.id === ZONES[z][0]).c}"><i></i>${esc(zoneName(z))}</button>`).join('')}</div>
+      <h2>${one ? ticon(gs[0].id, 22) : '<i></i>'}${esc(zoneName(zoneSel))}</h2>
+      <p class="p-desc">${one ? gs[0].d[lang] : t('zoneD')[zoneSel]}</p>
+      <div class="p-scroll">${one ? list(gs[0]) : gs.map(g => `<h3 class="p-sub" style="--c:${g.c}">${ticon(g.id, 16)}${esc(gname(g))}</h3>${list(g)}`).join('')}</div>`;
     $('#panel').querySelectorAll('[role="tab"]').forEach(b => b.addEventListener('click', () => { zoneSel = b.dataset.zone; renderPanel(); }));
     $('#panel').querySelectorAll('.p-item').forEach(b => b.addEventListener('click', () => togglePreview(b)));
   }
@@ -401,16 +457,15 @@
       </div></a>`;
   }
   function renderGrid() {
-    const items = LIST.filter(matches);
+    const items = ORDER.filter(matches);
     const grid = $('#grid');
     $('#count').textContent = t('results')(items.length);
     if (!items.length) { grid.innerHTML = `<div class="empty">${t('empty')}</div>`; return; }
-    // Group into chapters when no skill filter is set.
     let html = '', i = 0;
-    const groups = state.skill === 'all' ? GROUPS.map(g => [g, g.items.filter(c => items.includes(c))]) : [[null, items]];
-    for (const [g, cs] of groups) {
+    for (const g of GROUPS) {
+      const cs = g.items.filter(c => items.includes(c));
       if (!cs.length) continue;
-      if (g) html += `<div class="group-title" style="--c:${g.c}"><h3><i></i>${esc(g.name)}</h3><span>${g.d[lang]}</span></div>`;
+      html += `<div class="group-title" style="--c:${g.c}"><h3>${ticon(g.id, 20)}${esc(gname(g))}</h3><span>${g.d[lang]}</span></div>`;
       html += cs.map(c => cardHTML(c, i++)).join('');
     }
     grid.innerHTML = html;
@@ -428,8 +483,8 @@
   let renderSeq = 0;
   function renderDetail(c) {
     const seq = ++renderSeq;
-    const e = ex(c), base = baseOf(c), sk = c.kind === 'anti' ? GROUPS[GROUPS.length - 1] : skillOf(c.skill);
-    const idx = LIST.indexOf(c), prev = LIST[idx - 1], next = LIST[idx + 1];
+    const e = ex(c), base = baseOf(c), sk = topicOf(c);
+    const idx = ORDER.indexOf(c), prev = ORDER[idx - 1], next = ORDER[idx + 1];
     const m = c.meta, sev = m.Severity, src = `${base}${c.slug}.md`;
 
     const relGroups = [[t('pairs'), list(m['Pairs with'])], [t('requires'), list(m.Requires)], [t('conflicts'), list(m['Conflicts with'])],
@@ -437,13 +492,13 @@
       .filter(g => g[1].length);
     const relHTML = relGroups.map(([lbl, slugs]) => `<div class="rl">${lbl}</div>${slugs.map(s => {
       const r = bySlug[s];
-      return `<a href="#/p/${s}" style="--c:${r.kind === 'anti' ? 'var(--warn)' : skillOf(r.skill).c}"><i></i>${esc(nameOf(r))}</a>`;
+      return `<a href="#/p/${s}" style="--c:${topicOf(r).c}"><i></i>${esc(nameOf(r))}</a>`;
     }).join('')}`).join('');
 
     $('#main').innerHTML = `<article class="detail">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">${t('home')}</a><span>/</span><a href="#/catalog">${esc(sk.name)}</a><span>/</span><span aria-current="page">${esc(nameOf(c))}</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">${t('home')}</a><span>/</span><a href="#/catalog">${esc(gname(sk))}</a><span>/</span><span aria-current="page">${esc(nameOf(c))}</span></nav>
       <header class="d-head">
-        <div class="meta"><span class="tag k-${c.kind}">${t('kLabel')[c.kind]}</span>${tierOf(c) ? `<span class="tag">${tierOf(c)}</span>` : ''}${c.role ? `<span class="tag">${esc(c.role)}</span>` : ''}${m.Domain && m.Domain !== c.role ? `<span class="tag">${esc(m.Domain)}</span>` : ''}${sev ? `<span class="tag ${sev === 'critical' ? 'sev-critical' : ''}">${t('sev')}: ${esc(sev)}</span>` : ''}${m.Maturity ? `<span class="tag">${esc(m.Maturity)}</span>` : ''}</div>
+        <div class="meta"><span class="tag k-${c.kind}">${t('kLabel')[c.kind]}</span><span class="tag" title="Skill">${esc(skillOf(c.skill).name)}</span>${tierOf(c) ? `<span class="tag">${tierOf(c)}</span>` : ''}${c.role ? `<span class="tag">${esc(c.role)}</span>` : ''}${m.Domain && m.Domain !== c.role ? `<span class="tag">${esc(m.Domain)}</span>` : ''}${sev ? `<span class="tag ${sev === 'critical' ? 'sev-critical' : ''}">${t('sev')}: ${esc(sev)}</span>` : ''}${m.Maturity ? `<span class="tag">${esc(m.Maturity)}</span>` : ''}</div>
         <h1>${esc(nameOf(c))}</h1>
         <p class="sum" id="sum">${lang === 'en' ? md(c.summary, base) : ''}</p>
         ${m.Aliases && m.Aliases !== 'none' ? `<div class="aka">${t('aka')}: ${esc(m.Aliases)}</div>` : ''}
