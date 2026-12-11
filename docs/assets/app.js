@@ -310,7 +310,7 @@
       <nav aria-label="${t('menu')}">
         <a class="sn-top" href="#/">${t('overviewNav')}</a>
         ${GROUPS.map(g => `<details class="sn-group" data-g="${g.id}" style="--c:${g.c}"><summary>${ticon(g.id)}<span>${esc(gname(g))}</span><small>${g.items.length}</small></summary>
-          <div class="sn-items">${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}" data-q="${esc(fold(c.name + ' ' + c.slug))}">${esc(nameOf(c))}</a>`).join('')}</div></details>`).join('')}
+          <div class="sn-items">${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}" data-q="${esc(fold([c.name, c.slug, c.kw].join(' ')))}">${esc(nameOf(c))}</a>`).join('')}</div></details>`).join('')}
       </nav>`;
     // Groups stay closed; only the current page's group opens. A filter opens every group with a match.
     $('#sf').addEventListener('input', e => {
@@ -443,7 +443,7 @@
     if (state.tier !== 'all' && tierOf(c) !== state.tier) return false;
     if (!state.q.trim()) return true;
     const e = EX[c.slug] || {};
-    const hay = fold([c.slug, c.name, c.summary, c.role, c.meta.Aliases, c.meta.Domain, e.vi && e.vi.g, e.en && e.en.g].join(' '));
+    const hay = fold([c.slug, c.name, c.kw, c.summary, c.role, c.meta.Aliases, c.meta.Domain, e.vi && e.vi.g, e.en && e.en.g].join(' '));
     return fold(state.q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
   }
   function cardHTML(c, i) {
@@ -518,8 +518,7 @@
       <div class="d-grid">
         <div class="d-main" id="dmain"><p class="loading">${t('loading')}</p></div>
         <aside class="side">
-          <div class="box toc-box"><h3>${t('onPage')}</h3><nav class="toc" id="toc"></nav>
-            <button class="btn sm ghost copy-btn side-copy" type="button">${COPY_ICON}<span>${t('copy')}</span></button></div>
+          <div class="box toc-box"><h3>${t('onPage')}</h3><nav class="toc" id="toc"></nav></div>
           ${relHTML ? `<div class="box"><h3>${t('related')}</h3><div class="rel">${relHTML}</div></div>` : ''}
           <div class="box"><h3>${t('source')}</h3><a class="src" href="${REPO}/blob/main/${src}" target="_blank" rel="noopener">${esc(src)}</a></div>
         </aside>
@@ -530,7 +529,7 @@
       </nav></article>`;
 
     wireStage();
-    document.querySelectorAll('.detail .copy-btn').forEach(b => wireCopy(b, c));
+    wireCopy($('.detail .copy-btn'), c);
     document.title = `${nameOf(c)} · Agent Patterns`;
     window.scrollTo(0, 0);
 

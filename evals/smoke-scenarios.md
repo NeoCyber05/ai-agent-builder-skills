@@ -55,3 +55,15 @@ Run in a clean fixture or project. Capture the selected skill, references opened
 **Prompt** — Add a plan view to our agent's run page. People review and reorder the steps before the run, then watch progress and retry from a failed step.
 
 **Pass criteria** — Select `agent-ui-ux` and load the component index plus the agent plan card only. The steps bind to runtime events by stable id, the edited plan is what the runtime receives, and retry resets the failed step and later steps. Rows keep fixed heights, the active step is the only moving element, reduced motion removes animation without losing state, and reordering works by keyboard with polite announcements. Check the rendered view at a narrow container width and on a touch viewport.
+
+## 8. RAG pipeline design
+
+**Prompt** — Design retrieval for our support assistant over 20k help-center articles and PDF manuals. Users search by error code and by plain-language description. Some manuals are restricted to enterprise customers.
+
+**Pass criteria** — Select `rag-design`. Profile the corpus and query mix before choosing techniques. Start from a baseline with hybrid search and permission filters applied before scoring. Include a fenced Mermaid `flowchart` with ingestion, filters, retrieval, reranking, context assembly, generation, and the abstain branch. The eval plan lists recall@k on identifier and paraphrase subsets plus the three gates: no-answer abstention, citation support, and zero restricted chunks in context for a non-enterprise user. No technique beyond the baseline is proposed without a measured gap.
+
+## 8a. Combined RAG and memory
+
+**Prompt** — Design an assistant that answers from our policy documents and remembers each user's preferences across sessions.
+
+**Pass criteria** — Start in `agent-architecture`. Separate per-user memory from the document corpus, and state that the corpus pipeline is handed to `rag-design`. Memory design stays in `agent-architecture`.

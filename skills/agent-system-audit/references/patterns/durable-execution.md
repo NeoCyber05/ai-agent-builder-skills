@@ -1,4 +1,4 @@
-# Durable Execution & Super-Step Checkpointing (`durable-execution`)
+# Durable Execution (`durable-execution`)
 
 > **Role:** `reliability` | **Domain:** `harness-runtime` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Checkpointed Execution, Crash-Safe Agent Persistence, Replayable Workflow | **Requires:** idempotent-effects | **Pairs with:** approval-interrupt, state-machine-graph | **Conflicts with:** none

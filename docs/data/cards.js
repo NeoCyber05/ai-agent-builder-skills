@@ -1,10 +1,11 @@
-// Card index (name, metadata, summary). Full text lives in docs/content/{en,vi}/<slug>.md.
+// Card index (name, kw = former names kept searchable, metadata, summary). Full text lives in docs/content/{en,vi}/<slug>.md.
 // content/en is a copy of skills/*/references; copy again when a card changes.
 window.CARDS = [
  {
   "slug": "context-starved-subagents",
   "kind": "anti",
-  "name": "Context-Starved Multi-Agent Decomposition",
+  "name": "Context-Starved Subagents",
+   "kw": "Context-Starved Multi-Agent Decomposition",
   "skill": "agent-architecture",
   "meta": {
    "Severity": "high",
@@ -21,7 +22,8 @@ window.CARDS = [
  {
   "slug": "cot-as-status",
   "kind": "anti",
-  "name": "Hidden CoT Spoofing & Ephemeral Approval UI",
+  "name": "CoT as Status & Chat-Based Approvals",
+   "kw": "Hidden CoT Spoofing & Ephemeral Approval UI",
   "skill": "agent-harness-engineering",
   "meta": {
    "Severity": "high",
@@ -56,7 +58,8 @@ window.CARDS = [
  {
   "slug": "mock-only-happy-path",
   "kind": "anti",
-  "name": "Mock-Only Happy-Path Evals & Uncalibrated Judges",
+  "name": "Happy-Path-Only Evals",
+   "kw": "Mock-Only Happy-Path Evals & Uncalibrated Judges",
   "skill": "agent-evaluation",
   "meta": {
    "Severity": "high",
@@ -73,7 +76,8 @@ window.CARDS = [
  {
   "slug": "prompt-only-guardrails",
   "kind": "anti",
-  "name": "Prompt-Only Authorization & Policy Limits",
+  "name": "Prompt-Only Guardrails",
+   "kw": "Prompt-Only Authorization & Policy Limits",
   "skill": "agent-harness-engineering",
   "meta": {
    "Severity": "critical",
@@ -90,7 +94,8 @@ window.CARDS = [
  {
   "slug": "raw-api-dump",
   "kind": "anti",
-  "name": "Raw Micro-API Wrapping & Unbounded Tool Dumps",
+  "name": "Raw API Wrappers as Tools",
+   "kw": "Raw Micro-API Wrapping & Unbounded Tool Dumps",
   "skill": "agent-architecture",
   "meta": {
    "Severity": "medium",
@@ -108,7 +113,8 @@ window.CARDS = [
  {
   "slug": "unbounded-loop",
   "kind": "anti",
-  "name": "Unbounded Loop & Missing Halt Semantics",
+  "name": "Unbounded Loop",
+   "kw": "Unbounded Loop & Missing Halt Semantics",
   "skill": "agent-harness-engineering",
   "meta": {
    "Severity": "critical",
@@ -125,7 +131,8 @@ window.CARDS = [
  {
   "slug": "unnecessary-agent",
   "kind": "anti",
-  "name": "Unnecessary Autonomous Agent",
+  "name": "Unnecessary Agent",
+   "kw": "Unnecessary Autonomous Agent",
   "skill": "agent-architecture",
   "meta": {
    "Severity": "high",
@@ -153,7 +160,8 @@ window.CARDS = [
  {
   "slug": "structured-responses",
   "kind": "guide",
-  "name": "Structured Final Responses",
+  "name": "Structured Responses",
+   "kw": "Structured Final Responses",
   "skill": "agent-prompt-design",
   "meta": {},
   "summary": "",
@@ -164,7 +172,8 @@ window.CARDS = [
  {
   "slug": "agentic-search",
   "kind": "pattern",
-  "name": "Agentic / Hybrid Retrieval & Citation Grounding",
+  "name": "Hybrid Retrieval with Citations",
+   "kw": "Agentic / Hybrid Retrieval & Citation Grounding",
   "skill": "agent-architecture",
   "meta": {
    "Role": "retrieval",
@@ -186,7 +195,8 @@ window.CARDS = [
  {
   "slug": "approval-interrupt",
   "kind": "pattern",
-  "name": "Interrupt-Driven Approval Gate",
+  "name": "Interrupt for Human Approval",
+   "kw": "Interrupt-Driven Approval Gate",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "hitl",
@@ -231,7 +241,8 @@ window.CARDS = [
  {
   "slug": "background-runs",
   "kind": "pattern",
-  "name": "Scheduled, Event-Driven, and Background Runs",
+  "name": "Background & Scheduled Runs",
+   "kw": "Scheduled, Event-Driven, and Background Runs",
   "skill": "agent-harness-engineering",
   "meta": {},
   "summary": "Deduplicate triggers, recover expired leases, detect silent job failure, and filter events before proactive action.",
@@ -244,7 +255,8 @@ window.CARDS = [
  {
   "slug": "bounded-fallback",
   "kind": "pattern",
-  "name": "Bounded Execution, Retries, and Failover",
+  "name": "Execution Limits & Fallback",
+   "kw": "Bounded Execution, Circuit Breakers & Graceful Degradation · Bounded Execution, Retries, and Failover",
   "skill": "agent-harness-engineering",
   "meta": {},
   "summary": "Enforce hard step, time, token, and repetition caps in deterministic code and return partial safe results on exhaustion.",
@@ -259,7 +271,8 @@ window.CARDS = [
  {
   "slug": "break-lethal-trifecta",
   "kind": "pattern",
-  "name": "Lethal Trifecta Mitigation & Least Agency",
+  "name": "Breaking the Lethal Trifecta",
+   "kw": "Lethal Trifecta Mitigation & Least Agency",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "security",
@@ -283,7 +296,8 @@ window.CARDS = [
  {
   "slug": "code-as-action",
   "kind": "pattern",
-  "name": "Code as Action (Programmatic Tool Calling)",
+  "name": "Code as Action",
+   "kw": "Code as Action (Programmatic Tool Calling)",
   "skill": "agent-harness-engineering",
   "meta": {},
   "summary": "Let the model write a sandboxed program that calls tools through the authorized bridge and returns only final results.",
@@ -296,7 +310,8 @@ window.CARDS = [
  {
   "slug": "context-compaction",
   "kind": "pattern",
-  "name": "Context Compaction and Tool-Result Clearing",
+  "name": "Context Compaction",
+   "kw": "Context Compaction & Tool-Result Clearing · Context Compaction and Tool-Result Clearing",
   "skill": "agent-harness-engineering",
   "meta": {},
   "summary": "Prune stale raw tool outputs first and apply structured summarization near context limits while preserving pinned invariants.",
@@ -345,7 +360,8 @@ window.CARDS = [
  {
   "slug": "durable-execution",
   "kind": "pattern",
-  "name": "Durable Execution & Super-Step Checkpointing",
+  "name": "Durable Execution",
+   "kw": "Durable Execution & Super-Step Checkpointing",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "reliability",
@@ -390,7 +406,8 @@ window.CARDS = [
  {
   "slug": "evaluator-optimizer",
   "kind": "pattern",
-  "name": "Evaluator-Optimizer (Maker-Checker Loop)",
+  "name": "Evaluator-Optimizer Loop",
+   "kw": "Evaluator-Optimizer (Maker-Checker Loop)",
   "skill": "agent-architecture",
   "meta": {
    "Role": "quality-refinement",
@@ -412,7 +429,8 @@ window.CARDS = [
  {
   "slug": "idempotent-effects",
   "kind": "pattern",
-  "name": "Idempotent Side Effects & Compensating Rollback",
+  "name": "Idempotent Side Effects",
+   "kw": "Idempotent Side Effects & Compensating Rollback",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "reliability",
@@ -435,7 +453,8 @@ window.CARDS = [
  {
   "slug": "incident-regression",
   "kind": "pattern",
-  "name": "Incident-Derived Regression Cases",
+  "name": "Regression Cases from Incidents",
+   "kw": "Incident-Derived Regression Cases",
   "skill": "agent-evaluation",
   "meta": {},
   "summary": "Turn observed failures into minimal, repeatable regression fixtures with negative controls.",
@@ -448,7 +467,8 @@ window.CARDS = [
  {
   "slug": "intent-routing",
   "kind": "pattern",
-  "name": "Intent & Complexity-Aware Routing",
+  "name": "Intent Routing",
+   "kw": "Intent & Complexity-Aware Routing",
   "skill": "agent-architecture",
   "meta": {
    "Role": "routing",
@@ -470,7 +490,8 @@ window.CARDS = [
  {
   "slug": "io-guardrails",
   "kind": "pattern",
-  "name": "Input and Output Guardrails",
+  "name": "Input & Output Guardrails",
+   "kw": "Input and Output Guardrails",
   "skill": "agent-harness-engineering",
   "meta": {},
   "summary": "Layer input, PII, untrusted-content, and output checks whose decisions policy code owns, separate from authorization.",
@@ -483,7 +504,8 @@ window.CARDS = [
  {
   "slug": "judge-calibration",
   "kind": "pattern",
-  "name": "Semantic Judge Calibration",
+  "name": "LLM Judge Calibration",
+   "kw": "Semantic Judge Calibration",
   "skill": "agent-evaluation",
   "meta": {},
   "summary": "Check agreement, ordering bias, and critical false passes before using model scores as a gate.",
@@ -496,7 +518,8 @@ window.CARDS = [
  {
   "slug": "latency-and-prompt-caching",
   "kind": "pattern",
-  "name": "Latency Budgets and Prompt Caching",
+  "name": "Latency & Prompt Caching",
+   "kw": "Latency Budgets and Prompt Caching",
   "skill": "agent-harness-engineering",
   "meta": {},
   "summary": "Diagnose the critical path, stabilize eligible prefixes, and measure cache reuse and tail latency.",
@@ -509,7 +532,8 @@ window.CARDS = [
  {
   "slug": "multi-agent-topologies",
   "kind": "pattern",
-  "name": "Multi-Agent Topology Selection",
+  "name": "Multi-Agent Topologies",
+   "kw": "Multi-Agent Topology Selection",
   "skill": "agent-architecture",
   "meta": {},
   "summary": "Choose orchestrator-workers, peer handoff, supervisor, debate, or blackboard by who owns control, and guard each in code.",
@@ -522,7 +546,8 @@ window.CARDS = [
  {
   "slug": "multi-grader-eval-harness",
   "kind": "pattern",
-  "name": "Multi-Grader Evaluation & Reliability Suite (pass@k / pass^k)",
+  "name": "Multi-Grader Eval Harness",
+   "kw": "Multi-Grader Evaluation & Reliability Suite (pass@k / pass^k)",
   "skill": "agent-evaluation",
   "meta": {
    "Role": "evaluation",
@@ -566,7 +591,8 @@ window.CARDS = [
  {
   "slug": "otel-agent-tracing",
   "kind": "pattern",
-  "name": "OpenTelemetry GenAI Span Tracing & Failure Tagging",
+  "name": "OpenTelemetry Agent Tracing",
+   "kw": "OpenTelemetry GenAI Span Tracing & Failure Tagging",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "observability",
@@ -590,7 +616,8 @@ window.CARDS = [
  {
   "slug": "parallelization",
   "kind": "pattern",
-  "name": "Parallelization (Sectioning & Voting)",
+  "name": "Parallelization",
+   "kw": "Parallelization (Sectioning & Voting)",
   "skill": "agent-architecture",
   "meta": {
    "Role": "control-flow",
@@ -625,7 +652,8 @@ window.CARDS = [
  {
   "slug": "plan-and-execute",
   "kind": "pattern",
-  "name": "Plan-and-Execute (Adaptive)",
+  "name": "Plan-and-Execute",
+   "kw": "Plan-and-Execute (Adaptive)",
   "skill": "agent-architecture",
   "meta": {
    "Role": "planning",
@@ -647,7 +675,8 @@ window.CARDS = [
  {
   "slug": "plan-then-execute-cfi",
   "kind": "pattern",
-  "name": "Plan-Then-Execute (Control Flow Integrity)",
+  "name": "Plan-Then-Execute (Locked Plan)",
+   "kw": "Plan-Then-Execute (Control Flow Integrity)",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "security",
@@ -671,7 +700,8 @@ window.CARDS = [
  {
   "slug": "production-rollout",
   "kind": "pattern",
-  "name": "Shadow, Canary, and Earned Autonomy",
+  "name": "Shadow & Canary Rollout",
+   "kw": "Shadow, Canary, and Earned Autonomy",
   "skill": "agent-evaluation",
   "meta": {},
   "summary": "Version policies, canary with predeclared rollback triggers, and promote agent autonomy per input class from shadow match rates.",
@@ -684,7 +714,8 @@ window.CARDS = [
  {
   "slug": "progressive-tool-authoring",
   "kind": "pattern",
-  "name": "Progressive Disclosure for Tool Authoring",
+  "name": "Progressive Tool Disclosure",
+   "kw": "Progressive Disclosure for Tool Authoring",
   "skill": "agent-harness-engineering",
   "meta": {},
   "summary": "Write catalog summaries, tool descriptions, targeted schemas, and compact results for eager or on-demand loading.",
@@ -719,7 +750,8 @@ window.CARDS = [
  {
   "slug": "protocol-interop-mcp",
   "kind": "pattern",
-  "name": "Standardized Protocol Interop (MCP & A2A)",
+  "name": "Protocol Interop (MCP & A2A)",
+   "kw": "Standardized Protocol Interop (MCP & A2A)",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "tool",
@@ -741,7 +773,8 @@ window.CARDS = [
  {
   "slug": "react-loop",
   "kind": "pattern",
-  "name": "ReAct (Reason-Act-Observe Loop)",
+  "name": "ReAct Loop",
+   "kw": "ReAct (Reason-Act-Observe Loop)",
   "skill": "agent-architecture",
   "meta": {
    "Role": "execution",
@@ -763,7 +796,8 @@ window.CARDS = [
  {
   "slug": "state-machine-graph",
   "kind": "pattern",
-  "name": "Explicit State-Machine Control Flow",
+  "name": "Explicit State Machine",
+   "kw": "Explicit State-Machine Control Flow",
   "skill": "agent-architecture",
   "meta": {
    "Role": "control-flow",
@@ -785,7 +819,8 @@ window.CARDS = [
  {
   "slug": "subagent-isolation",
   "kind": "pattern",
-  "name": "Subagent Context Isolation",
+  "name": "Subagent Isolation",
+   "kw": "Subagent Context Isolation",
   "skill": "agent-architecture",
   "meta": {
    "Role": "context",
@@ -807,7 +842,8 @@ window.CARDS = [
  {
   "slug": "tiered-memory",
   "kind": "pattern",
-  "name": "Tiered Memory & External Structured Notes",
+  "name": "Tiered Memory",
+   "kw": "Tiered Memory & External Structured Notes",
   "skill": "agent-architecture",
   "meta": {
    "Role": "memory",
@@ -829,7 +865,8 @@ window.CARDS = [
  {
   "slug": "tool-authz-zero-trust",
   "kind": "pattern",
-  "name": "Zero-Trust Tool AuthZ, Server Bounds & Sandboxing",
+  "name": "Zero-Trust Tool Access",
+   "kw": "Zero-Trust Tool AuthZ, Server Bounds & Sandboxing",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "security",
@@ -852,7 +889,8 @@ window.CARDS = [
  {
   "slug": "typed-tool-contracts",
   "kind": "pattern",
-  "name": "Schema-Validated Tool Contracts & Runtime DI",
+  "name": "Typed Tool Contracts",
+   "kw": "Schema-Validated Tool Contracts & Runtime DI",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "tool",
@@ -874,7 +912,8 @@ window.CARDS = [
  {
   "slug": "workflow-consolidation",
   "kind": "pattern",
-  "name": "Coarse-Grained Workflow Tools & Token-Efficient IO",
+  "name": "Task-Level Workflow Tools",
+   "kw": "Coarse-Grained Workflow Tools & Token-Efficient IO",
   "skill": "agent-harness-engineering",
   "meta": {
    "Role": "tool",

@@ -1,4 +1,4 @@
-# Incident-Derived Regression Cases
+# Regression Cases from Incidents
 
 Use when adding coverage for a recurring, costly, or consequential existing failure.
 

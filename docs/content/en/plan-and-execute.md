@@ -1,4 +1,4 @@
-# Plan-and-Execute (Adaptive) (`plan-and-execute`)
+# Plan-and-Execute (`plan-and-execute`)
 
 > **Role:** `planning` | **Domain:** `orchestration` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Planner-Executor with Replanning, Dynamic Task Decomposition | **Requires:** none | **Pairs with:** bounded-fallback, tiered-memory | **Conflicts with:** plan-then-execute-cfi

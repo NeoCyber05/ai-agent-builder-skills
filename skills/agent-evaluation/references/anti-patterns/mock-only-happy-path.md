@@ -1,4 +1,4 @@
-# Anti-Pattern: Mock-Only Happy-Path Evals & Uncalibrated Judges (`mock-only-happy-path`)
+# Anti-Pattern: Happy-Path-Only Evals (`mock-only-happy-path`)
 
 > **Severity:** `high` | **Domain:** `eval-observability` | **Standards:** Anthropic Demystifying Evals, tau-bench, MT-Bench Judge Biases
 > **Fix Patterns:** `multi-grader-eval-harness`, `otel-agent-tracing`

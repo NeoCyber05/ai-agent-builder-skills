@@ -64,3 +64,9 @@ Quick triage table mapping real production symptoms to the right skill and patte
 | Every tool call is dumped as raw JSON in the chat, or failed calls disappear and leave a wrong answer unexplained | `agent-ui-ux` | [Tool call card](skills/agent-ui-ux/references/components/tool-call-card.md) | — |
 | A multi-agent run is one interleaved log, so nobody can tell which sub-agent is stuck, waiting, or expensive | `agent-ui-ux` | [Agent tree, lanes, and handoffs](skills/agent-ui-ux/references/components/agent-tree.md), [trace waterfall](skills/agent-ui-ux/references/components/trace-waterfall.md) | — |
 | Agent UI components shift rows on every status tick, lose keyboard focus after a decision, or ignore reduced motion | `agent-ui-ux` | [Component spec standard](skills/agent-ui-ux/references/components/spec-standard.md) | — |
+| Exact identifiers (error codes, SKUs) return nothing from a vector-only retriever | `rag-design` | `hybrid-search` | — |
+| RAG answers cite passages that do not support the claim, or answer questions the corpus cannot answer | `rag-design` | `grounded-answers`, `corrective-retrieval` | — |
+| Retrieval searches the whole corpus and filters permissions afterwards; restricted text reaches answers | `rag-design` | `hybrid-search`, `document-ingestion` | `acl-post-filter` |
+| Deleted or edited documents still appear in answers; vectors from two embedding models share one index | `rag-design` | `document-ingestion` | `stale-index` |
+| Top-20 raw chunks stuffed into every prompt; answer ignores the relevant passage | `rag-design` | `reranking-and-compression` | `chunk-stuffing` |
+| GraphRAG, HyDE, and RAPTOR enabled with no baseline or per-technique eval | `rag-design` | `rag-baseline`, `retrieval-evaluation` | `technique-stacking` |

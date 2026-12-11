@@ -1,4 +1,4 @@
-# Structured Final Responses
+# Structured Responses
 
 Choose a response schema for the final data the application consumes. Choose tool calling when the model needs to request an operation. Keep those contracts separate.
 

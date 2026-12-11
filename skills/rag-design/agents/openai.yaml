@@ -1,0 +1,6 @@
+interface:
+  display_name: "RAG Design"
+  short_description: "Design, debug, and evaluate production retrieval pipelines."
+  default_prompt: "Use $rag-design to design our retrieval pipeline and the evals that prove each technique helps."
+policy:
+  allow_implicit_invocation: true

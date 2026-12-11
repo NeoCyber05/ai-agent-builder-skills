@@ -1,4 +1,4 @@
-# Agentic / Hybrid Retrieval & Citation Grounding (`agentic-search`)
+# Hybrid Retrieval with Citations (`agentic-search`)
 
 > **Role:** `retrieval` | **Domain:** `context-memory` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Just-in-Time Retrieval, Hybrid Search + Rerank, Evidence Grounding | **Requires:** none | **Pairs with:** augmented-llm, multi-grader-eval-harness | **Conflicts with:** none

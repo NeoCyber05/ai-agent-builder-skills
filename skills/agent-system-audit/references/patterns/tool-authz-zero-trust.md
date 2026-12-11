@@ -1,4 +1,4 @@
-# Zero-Trust Tool AuthZ, Server Bounds & Sandboxing (`tool-authz-zero-trust`)
+# Zero-Trust Tool Access (`tool-authz-zero-trust`)
 
 > **Role:** `security` | **Domain:** `security` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Zero-Trust MCP Security, Sandboxed Execution, Server-Side Policy Enforcement | **Requires:** none | **Pairs with:** typed-tool-contracts, break-lethal-trifecta | **Conflicts with:** none

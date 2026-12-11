@@ -6,7 +6,8 @@ A pattern-driven skill system that helps coding agents design, build, and evalua
 
 | Skill | Use it to |
 |---|---|
-| [Architecture](skills/agent-architecture/SKILL.md) | Choose a workflow or agent and design orchestration, retrieval, and memory. |
+| [Architecture](skills/agent-architecture/SKILL.md) | Choose a workflow or agent and design orchestration, model routing, and memory. |
+| [RAG design](skills/rag-design/SKILL.md) | Design, debug, and evaluate retrieval pipelines, from ingestion to grounded answers. |
 | [Prompt design](skills/agent-prompt-design/SKILL.md) | Write system instructions and define structured final responses. |
 | [Harness engineering](skills/agent-harness-engineering/SKILL.md) | Design tools with progressive disclosure and build reliable runtime controls. |
 | [Agent UI](skills/agent-ui-ux/SKILL.md) | Build streaming, approvals, reconnect, voice playback, and agent components such as tool calls, plans, traces, and inboxes. |
@@ -31,7 +32,7 @@ https://github.com/Neocyber05/ai-agent-builder-skills
 
 1. Fetch that repository and find the user-level skill directory my agent
    reads on this machine.
-2. Install the six folders from skills/, keeping each folder intact.
+2. Install the seven folders from skills/, keeping each folder intact.
    Preserve any existing copies with local changes and report them.
 3. Verify each installed folder has a SKILL.md at its root and report
    the install paths.

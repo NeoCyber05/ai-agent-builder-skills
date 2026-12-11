@@ -1,4 +1,4 @@
-# Scheduled, Event-Driven, and Background Runs
+# Background & Scheduled Runs
 
 Use when an agent job must survive browser disconnect, process restart, or delayed triggers, or when an always-on agent reacts to event streams without a prompt. Reuse the existing scheduler or queue for simple jobs. The background run still follows the [backend lifecycle](../contracts/runtime-backend.md) and [effect reconciliation](idempotent-effects.md) contracts.
 

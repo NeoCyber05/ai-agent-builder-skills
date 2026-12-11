@@ -1,4 +1,4 @@
-# Subagent Context Isolation (`subagent-isolation`)
+# Subagent Isolation (`subagent-isolation`)
 
 > **Role:** `context` | **Domain:** `context-memory` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Context Compression via Subagents, Clean-Window Delegation | **Requires:** none | **Pairs with:** orchestrator-workers | **Conflicts with:** none

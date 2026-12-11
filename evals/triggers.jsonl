@@ -1,7 +1,7 @@
 {"id": "trg-01", "query": "Design a production research agent that searches multiple sources and synthesizes cited reports.", "expected_skill": "agent-architecture", "type": "positive"}
 {"id": "trg-02", "query": "We want to classify customer emails into 5 fixed categories: billing, support, sales, legal, spam.", "expected_skill": "agent-architecture", "type": "positive"}
 {"id": "trg-03", "query": "Should we split our coding assistant into 4 subagents or keep a single loop with context compaction?", "expected_skill": "agent-architecture", "type": "positive"}
-{"id": "trg-04", "query": "How should we design hybrid retrieval and citation grounding for our internal policy assistant?", "expected_skill": "agent-architecture", "type": "positive"}
+{"id": "trg-04", "query": "How should we design hybrid retrieval and citation grounding for our internal policy assistant?", "expected_skill": "rag-design", "type": "positive"}
 {"id": "trg-05", "query": "Separate short-term conversation memory from long-term per-tenant user preferences in our design.", "expected_skill": "agent-architecture", "type": "positive"}
 {"id": "trg-06", "query": "Add durable checkpointing and clean cancellation support to our existing FastAPI agent.", "expected_skill": "agent-harness-engineering", "type": "positive"}
 {"id": "trg-07", "query": "Our agent got stuck calling search_docs 20 times in a row and crashed on max_tokens.", "expected_skill": "agent-harness-engineering", "type": "positive"}
@@ -68,3 +68,10 @@
 {"id": "neg-12", "query": "Add dark mode tokens to Tailwind config.", "expected_skill": null, "type": "negative"}
 {"id": "neg-13", "query": "Make the headers of our SQL export CSV shorter.", "expected_skill": null, "type": "negative"}
 {"id": "neg-14", "query": "Add a primary and ghost variant to the Button component in our marketing site's design system.", "expected_skill": null, "type": "negative"}
+{"id": "rag-01", "query": "Should we use GraphRAG for our product documentation chatbot?", "expected_skill": "rag-design", "type": "positive"}
+{"id": "rag-02", "query": "Our RAG assistant returns nothing when users search for error codes like E1043.", "expected_skill": "rag-design", "type": "positive"}
+{"id": "rag-03", "query": "Design the ingestion, chunking, and retrieval pipeline for a 50k-page PDF knowledge base.", "expected_skill": "rag-design", "type": "positive"}
+{"id": "rag-04", "query": "Would HyDE or RAPTOR help our internal search answer thematic questions?", "expected_skill": "rag-design", "type": "positive"}
+{"id": "rag-05", "query": "Our RAG bot cites sources that don't actually support its answers.", "expected_skill": "rag-design", "type": "positive"}
+{"id": "boundary-rag-01", "query": "Design an assistant with RAG over our docs and per-user long-term memory.", "expected_skill": "agent-architecture", "type": "boundary"}
+{"id": "boundary-rag-02", "query": "Audit our RAG service for permission leaks and report findings only.", "expected_skill": "agent-system-audit", "type": "boundary"}

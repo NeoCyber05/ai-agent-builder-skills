@@ -1,4 +1,4 @@
-# Lethal Trifecta Mitigation & Least Agency (`break-lethal-trifecta`)
+# Breaking the Lethal Trifecta (`break-lethal-trifecta`)
 
 > **Role:** `security` | **Domain:** `security` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Prompt-Injection Exfiltration Prevention, Trifecta Breaking, OWASP ASI Least Agency | **Requires:** none | **Pairs with:** tool-authz-zero-trust, approval-interrupt, plan-then-execute-cfi | **Conflicts with:** none

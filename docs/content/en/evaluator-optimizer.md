@@ -1,4 +1,4 @@
-# Evaluator-Optimizer (Maker-Checker Loop) (`evaluator-optimizer`)
+# Evaluator-Optimizer Loop (`evaluator-optimizer`)
 
 > **Role:** `quality-refinement` | **Domain:** `orchestration` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Generator-Critic Loop, Maker-Checker, Independent Iterative Refinement | **Requires:** none | **Pairs with:** bounded-fallback, multi-grader-eval-harness | **Conflicts with:** none

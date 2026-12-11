@@ -1,4 +1,4 @@
-# Plan-Then-Execute (Control Flow Integrity) (`plan-then-execute-cfi`)
+# Plan-Then-Execute (Locked Plan) (`plan-then-execute-cfi`)
 
 > **Role:** `security` | **Domain:** `security` | **Maturity:** `emerging` | **Min Tier:** `Tier 2`
 > **Aliases:** Fixed-Plan CFI, Untrusted-Data Control Flow Isolation | **Requires:** none | **Pairs with:** break-lethal-trifecta, approval-interrupt | **Conflicts with:** plan-and-execute

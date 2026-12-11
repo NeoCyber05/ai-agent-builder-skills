@@ -1,4 +1,4 @@
-# Explicit State-Machine Control Flow (`state-machine-graph`)
+# Explicit State Machine (`state-machine-graph`)
 
 > **Role:** `control-flow` | **Domain:** `orchestration` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Typed State Graph, Deterministic Agent Control Loop | **Requires:** none | **Pairs with:** durable-execution, approval-interrupt | **Conflicts with:** none

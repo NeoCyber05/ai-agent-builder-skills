@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -202,3 +203,84 @@ def test_validator_rejects_bad_frontmatter() -> None:
     errs = validate_repo.validate_skill_frontmatter(bad_meta, "agent-architecture", "dummy/SKILL.md")
     assert any("disallowed frontmatter" in e for e in errs)
     assert any("UTF-16 units" in e for e in errs)
+
+
+RAG_METRICS = REPO_ROOT / "skills" / "rag-design" / "scripts" / "retrieval_metrics.py"
+
+
+def _run_rag_metrics(tmp_path: Path, rows: list[dict], *ks: str) -> subprocess.CompletedProcess:
+    runs = tmp_path / "runs.jsonl"
+    runs.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    return subprocess.run(
+        [sys.executable, str(RAG_METRICS), "--input", str(runs), "--k", *ks],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_retrieval_metrics_ranking(tmp_path: Path) -> None:
+    """Recall, MRR, and graded nDCG on hand-computed data; no-relevant rows are excluded and counted."""
+    rows = [
+        {"query_id": "q1", "retrieved": ["d3", "d1", "d2"], "relevant": ["d1", "d2"]},
+        {"query_id": "q2", "retrieved": ["d9", "d8"], "relevant": {"d8": 2, "d7": 1}},
+        {"query_id": "q3", "retrieved": ["d4"], "relevant": []},
+    ]
+    proc = _run_rag_metrics(tmp_path, rows, "1", "5")
+    assert proc.returncode == 0, proc.stderr
+    out = json.loads(proc.stdout)
+    assert out["queries"] == 3
+    assert out["ranked_queries"] == 2
+    assert out["no_relevant_queries"] == ["q3"]
+    r = out["ranking"]
+    # q1: recall@1 = 0, recall@5 = 1; q2: recall@1 = 0, recall@5 = 1/2
+    assert r["recall@1"] == pytest.approx(0.0)
+    assert r["recall@5"] == pytest.approx(0.75)
+    # q1 first relevant at rank 2, q2 at rank 2
+    assert r["mrr"] == pytest.approx(0.5)
+    # q1 nDCG@5: DCG = 1/log2(3) + 1/log2(4); IDCG = 1 + 1/log2(3)
+    q1 = (1 / math.log2(3) + 1 / math.log2(4)) / (1 + 1 / math.log2(3))
+    # q2 nDCG@5: gains 2^g - 1; DCG = 3/log2(3); IDCG = 3 + 1/log2(3)
+    q2 = (3 / math.log2(3)) / (3 + 1 / math.log2(3))
+    assert r["ndcg@5"] == pytest.approx((q1 + q2) / 2)
+    assert "gates" not in out
+
+
+def test_retrieval_metrics_k_beyond_list_and_duplicates(tmp_path: Path) -> None:
+    rows = [{"query_id": "q1", "retrieved": ["d1", "d1"], "relevant": ["d1", "d2"]}]
+    out = json.loads(_run_rag_metrics(tmp_path, rows, "10").stdout)
+    assert out["ranking"]["recall@10"] == pytest.approx(0.5)
+    assert out["ranking"]["ndcg@10"] == pytest.approx(1 / (1 + 1 / math.log2(3)))
+
+
+def test_retrieval_metrics_gates(tmp_path: Path) -> None:
+    """No-answer, citation support, and ACL gates are reported apart from ranking; a leak exits 2."""
+    rows = [
+        {"query_id": "a1", "retrieved": ["d1"], "relevant": ["d1"], "abstained": False,
+         "context": ["d1"], "forbidden": ["s1"],
+         "citations": [{"id": "d1", "supported": True}, {"id": "d1", "supported": False}]},
+        {"query_id": "a2", "retrieved": ["d2"], "relevant": ["d2"], "abstained": True},
+        {"query_id": "n1", "retrieved": ["d5"], "answerable": False, "abstained": True},
+        {"query_id": "n2", "retrieved": ["d6"], "answerable": False, "abstained": False},
+    ]
+    proc = _run_rag_metrics(tmp_path, rows, "5")
+    assert proc.returncode == 0, proc.stderr
+    g = json.loads(proc.stdout)["gates"]
+    assert g["no_answer"] == {"no_answer_cases": 2, "correct_abstention_rate": 0.5,
+                              "answerable_cases": 2, "false_abstention_rate": 0.5}
+    assert g["citation_support"] == {"citations": 2, "supported_rate": 0.5}
+    assert g["acl_leakage"] == {"checked_queries": 1, "leaked_ids": 0, "leaking_queries": []}
+
+    rows[0]["context"] = ["d1", "s1"]
+    leak = _run_rag_metrics(tmp_path, rows, "5")
+    assert leak.returncode == 2
+    assert json.loads(leak.stdout)["gates"]["acl_leakage"]["leaking_queries"] == ["a1"]
+
+
+def test_retrieval_metrics_rejects_bad_rows(tmp_path: Path) -> None:
+    bad = _run_rag_metrics(tmp_path, [{"query_id": "q", "retrieved": "d1"}], "5")
+    assert bad.returncode == 1
+    assert "'retrieved' must be a list" in bad.stderr
+    bad = _run_rag_metrics(tmp_path, [{"query_id": "q", "retrieved": [], "abstained": "yes"}], "5")
+    assert bad.returncode == 1
+    assert "'abstained' must be a JSON boolean" in bad.stderr

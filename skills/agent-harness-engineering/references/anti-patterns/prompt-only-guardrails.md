@@ -1,4 +1,4 @@
-# Anti-Pattern: Prompt-Only Authorization & Policy Limits (`prompt-only-guardrails`)
+# Anti-Pattern: Prompt-Only Guardrails (`prompt-only-guardrails`)
 
 > **Severity:** `critical` | **Domain:** `security` | **Standards:** OWASP ASI02, OWASP ASI03, MCP Security Best Practices
 > **Fix Patterns:** `tool-authz-zero-trust`, `typed-tool-contracts`, `approval-interrupt`

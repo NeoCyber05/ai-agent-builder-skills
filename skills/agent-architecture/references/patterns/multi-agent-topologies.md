@@ -1,4 +1,4 @@
-# Multi-Agent Topology Selection
+# Multi-Agent Topologies
 
 Use when one agent with good tools, or [orchestrator-workers](orchestrator-workers.md), does not fit the task. Every extra agent adds context transfer, coordination failures, and cost. Name the problem the topology solves and compare it with a single-agent baseline on the same cases.
 

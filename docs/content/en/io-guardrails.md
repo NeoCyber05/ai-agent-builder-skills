@@ -1,4 +1,4 @@
-# Input and Output Guardrails
+# Input & Output Guardrails
 
 Use for any agent that receives untrusted input or sends output to customers or other systems. Prompt instructions are requests the model may not follow. Guardrails enforce policy in code around the model. They limit damage but do not replace authorization in the [tool contract](../contracts/harness-tools.md) or the structural cuts in [trifecta mitigation](break-lethal-trifecta.md).
 

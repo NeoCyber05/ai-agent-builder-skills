@@ -1,4 +1,4 @@
-# Coarse-Grained Workflow Tools & Token-Efficient IO (`workflow-consolidation`)
+# Task-Level Workflow Tools (`workflow-consolidation`)
 
 > **Role:** `tool` | **Domain:** `tools` | **Maturity:** `established` | **Min Tier:** `Tier 0`
 > **Aliases:** Task-Aligned Tool Design, Semantic Tool Outputs | **Requires:** none | **Pairs with:** typed-tool-contracts, react-loop | **Conflicts with:** none

@@ -1,4 +1,4 @@
-# Anti-Pattern: Raw Micro-API Wrapping & Unbounded Tool Dumps (`raw-api-dump`)
+# Anti-Pattern: Raw API Wrappers as Tools (`raw-api-dump`)
 
 > **Severity:** `medium` | **Domain:** `tools` | **Standards:** Anthropic Writing Effective Tools
 > **Fix Patterns:** `workflow-consolidation`, `typed-tool-contracts`

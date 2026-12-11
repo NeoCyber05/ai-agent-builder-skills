@@ -1,4 +1,4 @@
-# Anti-Pattern: Context-Starved Multi-Agent Decomposition (`context-starved-subagents`)
+# Anti-Pattern: Context-Starved Subagents (`context-starved-subagents`)
 
 > **Severity:** `high` | **Domain:** `orchestration` | **Standards:** Cognition Don't Build Multi-Agents, MAST FC1-FC2
 > **Fix Patterns:** `react-loop`, `orchestrator-workers`, `subagent-isolation`, `context-compaction`

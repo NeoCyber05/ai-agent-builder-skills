@@ -1,4 +1,4 @@
-# Context Compaction and Tool-Result Clearing
+# Context Compaction
 
 Use when long runs exhaust their effective input budget or old observations obscure active constraints. Own compaction in the harness projection. Keep durable state and raw evidence in their authorized stores.
 

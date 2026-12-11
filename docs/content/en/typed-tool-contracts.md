@@ -1,4 +1,4 @@
-# Schema-Validated Tool Contracts & Runtime DI (`typed-tool-contracts`)
+# Typed Tool Contracts (`typed-tool-contracts`)
 
 > **Role:** `tool` | **Domain:** `tools` | **Maturity:** `established` | **Min Tier:** `Tier 0`
 > **Aliases:** Strict Tool Schemas, Dependency-Injected Tool Context | **Requires:** none | **Pairs with:** workflow-consolidation, tool-authz-zero-trust | **Conflicts with:** none

@@ -1,4 +1,4 @@
-# Idempotent Side Effects & Compensating Rollback (`idempotent-effects`)
+# Idempotent Side Effects (`idempotent-effects`)
 
 > **Role:** `reliability` | **Domain:** `harness-runtime` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Idempotency Keys, Safe Tool Retries, Compensating Transactions | **Requires:** none | **Pairs with:** durable-execution, typed-tool-contracts | **Conflicts with:** none

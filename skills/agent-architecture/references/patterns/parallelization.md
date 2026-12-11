@@ -1,4 +1,4 @@
-# Parallelization (Sectioning & Voting) (`parallelization`)
+# Parallelization (`parallelization`)
 
 > **Role:** `control-flow` | **Domain:** `orchestration` | **Maturity:** `established` | **Min Tier:** `Tier 0`
 > **Aliases:** Concurrent Subtasks, Multi-Sample Voting | **Requires:** none | **Pairs with:** bounded-fallback, subagent-isolation | **Conflicts with:** none

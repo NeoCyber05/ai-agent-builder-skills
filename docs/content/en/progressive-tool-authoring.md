@@ -1,4 +1,4 @@
-# Progressive Disclosure for Tool Authoring
+# Progressive Tool Disclosure
 
 Use this when writing tools that the agent system will expose to its model. Inspect the existing provider adapter and catalog first. Reuse one clear tool for an existing action. Group tools by task or resource when their catalog starts crowding the request. A small, frequently used tool set can load eagerly.
 

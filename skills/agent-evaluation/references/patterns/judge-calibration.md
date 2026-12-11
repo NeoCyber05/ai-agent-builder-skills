@@ -1,4 +1,4 @@
-# Semantic Judge Calibration
+# LLM Judge Calibration
 
 Use when a release or comparison relies on a model judgment that deterministic checks cannot perform.
 

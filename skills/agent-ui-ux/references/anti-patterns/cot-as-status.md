@@ -1,4 +1,4 @@
-# Anti-Pattern: Hidden CoT Spoofing & Ephemeral Approval UI (`cot-as-status`)
+# Anti-Pattern: CoT as Status & Chat-Based Approvals (`cot-as-status`)
 
 > **Severity:** `high` | **Domain:** `hitl-ui` | **Standards:** AG-UI Interrupts, Microsoft HAX Guidelines, OWASP ASI09
 > **Fix Patterns:** `otel-agent-tracing`, `approval-interrupt`

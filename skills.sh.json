@@ -7,6 +7,7 @@
       "name": "Architecture, Prompts & Evaluation",
       "skills": [
         "agent-architecture",
+        "rag-design",
         "agent-prompt-design",
         "agent-evaluation"
       ]
@@ -23,7 +24,7 @@
   "skills": [
     {
       "name": "agent-architecture",
-      "description": "Use when starting a new AI agent or AI workflow, or when an existing system needs a substantial change to its architecture, orchestration, model routing, RAG, memory, or capability boundaries. Tool authoring, runtime controls, audit-only findings, client UX, and benchmarks have separate workflows.",
+      "description": "Use when starting a new AI agent or AI workflow, or when an existing system needs a substantial change to its architecture, orchestration, model routing, memory, or capability boundaries, including whether it needs retrieval. RAG pipeline design, tool authoring, runtime controls, audit-only findings, client UX, and benchmarks have separate workflows.",
       "path": "skills/agent-architecture",
       "version": "0.1.0"
     },
@@ -56,6 +57,12 @@
       "description": "Design or implement the client experience for an AI agent. Use for streamed answers, tool call and progress views, approval and permission UI, multi-agent, trace, and context views, reconnect, generative UI, and voice playback. The server owns durable state, approval enforcement, and execution.",
       "path": "skills/agent-ui-ux",
       "version": "0.2.0"
+    },
+    {
+      "name": "rag-design",
+      "description": "Design, extend, or debug a RAG pipeline: ingestion, chunking, indexing, hybrid search, query rewriting, reranking, grounded answers, and retrieval evals. Use when a user names a RAG technique (GraphRAG, HyDE, RAPTOR, CRAG…) or reports missing, wrong, or unsupported retrieved answers. Agent memory and topology stay with agent-architecture.",
+      "path": "skills/rag-design",
+      "version": "0.1.0"
     }
   ],
   "paths": [

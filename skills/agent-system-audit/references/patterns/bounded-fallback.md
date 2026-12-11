@@ -1,4 +1,4 @@
-# Bounded Execution, Retries, and Failover
+# Execution Limits & Fallback
 
 Use for agent loops and multi-step runs that can repeat tool calls, stall, or exhaust the shared budget.
 

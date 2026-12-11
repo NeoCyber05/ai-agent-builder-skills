@@ -1,4 +1,4 @@
-# Anti-Pattern: Unbounded Loop & Missing Halt Semantics (`unbounded-loop`)
+# Anti-Pattern: Unbounded Loop (`unbounded-loop`)
 
 > **Severity:** `critical` | **Domain:** `harness-runtime` | **Standards:** MAST FM-1.3, MAST FM-1.5, OWASP ASI08
 > **Fix Patterns:** `bounded-fallback`, `error-compaction`, `state-machine-graph`

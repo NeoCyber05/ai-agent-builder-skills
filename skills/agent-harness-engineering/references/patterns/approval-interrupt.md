@@ -1,4 +1,4 @@
-# Interrupt-Driven Approval Gate (`approval-interrupt`)
+# Interrupt for Human Approval (`approval-interrupt`)
 
 > **Role:** `hitl` | **Domain:** `hitl-ui` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Durable HITL Interrupt, Breakpoint Between Selection and Execution | **Requires:** none | **Pairs with:** durable-execution, idempotent-effects | **Conflicts with:** none

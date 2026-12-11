@@ -1,4 +1,4 @@
-# Intent & Complexity-Aware Routing (`intent-routing`)
+# Intent Routing (`intent-routing`)
 
 > **Role:** `routing` | **Domain:** `orchestration` | **Maturity:** `established` | **Min Tier:** `Tier 0`
 > **Aliases:** Semantic Router, Model Tiering Dispatch, Risk-Tiered Routing | **Requires:** none | **Pairs with:** augmented-llm, typed-tool-contracts | **Conflicts with:** none

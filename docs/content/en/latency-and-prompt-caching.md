@@ -1,4 +1,4 @@
-# Latency Budgets and Prompt Caching
+# Latency & Prompt Caching
 
 Use when changing a slow or costly agent path or investigating low provider prefix-cache reuse.
 

@@ -1,4 +1,4 @@
-# Shadow, Canary, and Earned Autonomy
+# Shadow & Canary Rollout
 
 Use when a change to a prompt, model, tool policy, routing rule, memory policy, or evaluator threshold can alter production behavior, or when an agent is about to take over work that people or an existing system do today. Pass the offline regression suite first.
 

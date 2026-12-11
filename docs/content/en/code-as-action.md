@@ -1,4 +1,4 @@
-# Code as Action (Programmatic Tool Calling)
+# Code as Action
 
 Use when a task loops over many items, joins results from several tools, or needs exact filtering and math over large intermediate data. The model writes a short program against typed tool functions. The program runs in a sandbox, and only its printed result returns to the model's context.
 

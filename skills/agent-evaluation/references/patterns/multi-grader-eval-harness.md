@@ -1,4 +1,4 @@
-# Multi-Grader Evaluation & Reliability Suite (pass@k / pass^k) (`multi-grader-eval-harness`)
+# Multi-Grader Eval Harness (`multi-grader-eval-harness`)
 
 > **Role:** `evaluation` | **Domain:** `eval-observability` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Outcome-First Agent Evals, Capability vs Regression Evals, Calibrated LLM Judge | **Requires:** none | **Pairs with:** otel-agent-tracing, evaluator-optimizer | **Conflicts with:** none

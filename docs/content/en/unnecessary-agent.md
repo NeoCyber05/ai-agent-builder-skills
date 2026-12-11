@@ -1,4 +1,4 @@
-# Anti-Pattern: Unnecessary Autonomous Agent (`unnecessary-agent`)
+# Anti-Pattern: Unnecessary Agent (`unnecessary-agent`)
 
 > **Severity:** `high` | **Domain:** `orchestration` | **Standards:** Anthropic Building Effective Agents
 > **Fix Patterns:** `augmented-llm`, `prompt-chaining`, `intent-routing`

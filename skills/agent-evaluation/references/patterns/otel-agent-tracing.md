@@ -1,4 +1,4 @@
-# OpenTelemetry GenAI Span Tracing & Failure Tagging (`otel-agent-tracing`)
+# OpenTelemetry Agent Tracing (`otel-agent-tracing`)
 
 > **Role:** `observability` | **Domain:** `eval-observability` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** OTel Agent Telemetry, Distributed Agent Trace Correlation, MAST Failure Tagging | **Requires:** none | **Pairs with:** multi-grader-eval-harness, decoupled-agent-harness | **Conflicts with:** none

@@ -16,6 +16,7 @@
       "strict": false,
       "skills": [
         "./skills/agent-architecture",
+        "./skills/rag-design",
         "./skills/agent-harness-engineering",
         "./skills/agent-prompt-design",
         "./skills/agent-ui-ux"
@@ -44,7 +45,8 @@
         "./skills/agent-harness-engineering",
         "./skills/agent-prompt-design",
         "./skills/agent-system-audit",
-        "./skills/agent-ui-ux"
+        "./skills/agent-ui-ux",
+        "./skills/rag-design"
       ]
     }
   ]

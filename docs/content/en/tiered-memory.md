@@ -1,4 +1,4 @@
-# Tiered Memory & External Structured Notes (`tiered-memory`)
+# Tiered Memory (`tiered-memory`)
 
 > **Role:** `memory` | **Domain:** `context-memory` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** Working-Episodic-Semantic Memory, Scratchpad Persistence, LangGraph Store Separation | **Requires:** none | **Pairs with:** durable-execution, context-compaction | **Conflicts with:** none

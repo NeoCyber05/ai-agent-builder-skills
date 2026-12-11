@@ -1,4 +1,4 @@
-# ReAct (Reason-Act-Observe Loop) (`react-loop`)
+# ReAct Loop (`react-loop`)
 
 > **Role:** `execution` | **Domain:** `orchestration` | **Maturity:** `established` | **Min Tier:** `Tier 0`
 > **Aliases:** Tool-Calling Agent Loop, Dynamic Single-Agent Loop | **Requires:** bounded-fallback | **Pairs with:** decoupled-agent-harness, error-compaction, workflow-consolidation | **Conflicts with:** none

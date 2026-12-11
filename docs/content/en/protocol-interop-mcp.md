@@ -1,4 +1,4 @@
-# Standardized Protocol Interop (MCP & A2A) (`protocol-interop-mcp`)
+# Protocol Interop (MCP & A2A) (`protocol-interop-mcp`)
 
 > **Role:** `tool` | **Domain:** `tools` | **Maturity:** `established` | **Min Tier:** `Tier 1`
 > **Aliases:** MCP Tool Server Integration, Standardized Agent Protocol | **Requires:** none | **Pairs with:** tool-authz-zero-trust, typed-tool-contracts | **Conflicts with:** none
