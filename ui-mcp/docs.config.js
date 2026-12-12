@@ -117,6 +117,8 @@ export default defineConfig({
           const file = id.match(
             /(\/(?:examples|vendor\/affectui)\/[^?]+\.[jt]sx)(\?raw)?$/,
           )
+          if (file && /\/agent-step-inspector\.jsx$/.test(file[1]))
+            return file[2] ? 'source-step-inspector' : 'demo-step-inspector'
           if (file && groups.has(file[1]))
             return (file[2] ? 'source-' : 'demo-') + groups.get(file[1])
           if (id.includes('/node_modules/'))
