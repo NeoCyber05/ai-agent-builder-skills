@@ -19,8 +19,6 @@
       sPatterns: 'pattern', sAnti: 'anti-pattern', sGuides: 'hướng dẫn',
       lg: ['LLM', 'Code', 'Dữ liệu', 'Đầu vào', 'Rủi ro'],
       searchPh: 'Tìm pattern…', library: 'Thư viện', openMap: 'Mở sơ đồ', sSkills: 'skill',
-      heroTitle: 'Xây AI agent theo pattern đã kiểm chứng',
-      heroLede: 'Bảy skill cho coding agent cùng thư viện 300+ mẫu UI có MCP server. Cài một lệnh, dùng ngay trong Claude Code, Codex hoặc Gemini CLI.',
       ctaInstall: 'Cài đặt', ctaCatalog: 'Xem danh mục',
       install: 'Cài đặt', shell: 'Hệ điều hành',
       skillsTitle: 'Skills pattern', skillsDesc: 'Bảy skill về kiến trúc, RAG, prompt, harness, UI, audit và đánh giá. Agent tự nạp skill khi cần.',
@@ -69,8 +67,6 @@
       sPatterns: 'patterns', sAnti: 'anti-patterns', sGuides: 'guides',
       lg: ['LLM', 'Code', 'Data', 'Input', 'Risk'],
       searchPh: 'Search patterns…', library: 'Library', openMap: 'Open map', sSkills: 'skills',
-      heroTitle: 'Build AI agents on proven patterns',
-      heroLede: 'Seven skills for coding agents and a library of 300+ UI examples with an MCP server. One command to install, ready in Claude Code, Codex or Gemini CLI.',
       ctaInstall: 'Install', ctaCatalog: 'Browse catalog',
       install: 'Install', shell: 'Operating system',
       skillsTitle: 'Pattern skills', skillsDesc: 'Seven skills covering architecture, RAG, prompts, harness, UI, audits and evals. Agents load a skill when the task needs it.',
@@ -446,16 +442,10 @@
     CARDS.forEach(c => counts[c.kind]++);
     const anti = { id: 'anti-patterns', name: 'Anti-patterns', color: '#efd783',
       vi: `${counts.anti} lỗi thiết kế thường gặp và cách khắc phục.`, en: `${counts.anti} common design mistakes and how to fix them.` };
-    const stats = [['pattern', 'sPatterns'], ['anti', 'sAnti'], ['guide', 'sGuides']];
     $('#main').innerHTML = `
       <header class="intro">
         <div class="intro-copy">
-          <div class="eyebrow">AI Agent Builder Skills · MIT</div>
-          <h1>${t('heroTitle')}</h1>
-          <p class="lede">${t('heroLede')}</p>
-          <div class="stats"><span>${SKILLS.length} ${t('sSkills')}</span>
-            ${stats.map(([kind, key]) => `<a href="#/catalog?kind=${kind}">${counts[kind]} ${t(key)}</a>`).join('')}
-          </div>
+          <h1>AI Agent Builder Skills</h1>
           <div class="hero-cta">
             <a class="btn primary" href="#install" data-anchor="install">${t('ctaInstall')}</a>
             <a class="btn hero-ghost" href="#/catalog">${t('ctaCatalog')}${arrow}</a>
