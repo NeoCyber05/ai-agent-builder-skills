@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Patterns · Bản xem trước</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101119;color:#e9edf8;font:15px "Segoe UI",sans-serif}nav{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px 6px;position:sticky;top:0;background:#101119}button,a{display:inline-flex;align-items:center;gap:9px;border:1px solid #3c3e4a;color:#e5e7ef;font:inherit;padding:9px 15px;background:transparent;border-radius:9px;cursor:pointer;text-decoration:none}button[aria-pressed=true]{color:var(--c);background:color-mix(in srgb,var(--c) 11%,transparent);border-color:var(--c)}button:before{content:"";border-radius:50%;width:10px;height:10px;background:var(--c)}a{border-color:transparent;color:#bbc3d6}img{display:block;margin:auto;width:min(100%,1440px,calc((100vh - 80px)*1.44));height:auto;box-shadow:0 0 0 1px #ffffff15}main a{padding:0;display:block}button:hover,button:focus-visible,a:hover{border-color:#eee}@media(max-width:710px){nav{gap:4px}button,a{font-size:13px;padding:8px;gap:4px}button:before{display:none}img{width:100%}}
+</style>
+<nav aria-label="Bản thiết kế">
+<button style="--c:#69e6da" data-file="01-thuy-trieu">01 · Thủy triều</button>
+<button style="--c:#b3d9ae" data-file="02-doi-tra">02 · Đồi trà</button>
+<button style="--c:#aeb6ce" data-file="03-chang-vang">03 · Chạng vạng</button>
+<button style="--c:#62e5d8" data-file="04-trang-xanh">04 · Trăng xanh</button>
+<button style="--c:#62e5d8" data-file="05-trang-xanh-luoi">05 · Trăng xanh · Lưới</button>
+<button style="--c:#62e5d8" data-file="06-agent-builder" aria-pressed="true">06 · Agent Builder</button>
+<a id="open" href="06-agent-builder.svg" target="_blank">Mở SVG ↗</a>
+<a href="logo-agent-builder.svg" target="_blank">Logo ↗</a>
+<a href="banner-agent-builder.svg" target="_blank">README ↗</a>
+</nav>
+<main><a href="06-agent-builder.svg" target="_blank"><img src="06-agent-builder.svg" alt="Agent Builder" width="1440" height="1000"></a></main>
+<script>
+const choices = Array.from(document.querySelectorAll('button'))
+let index = 0
+function show(n) {
+  index = (n + choices.length) % choices.length
+  const item = choices[index], img = document.querySelector('img')
+  choices.forEach(el => el.setAttribute('aria-pressed', el === item))
+  img.alt = item.textContent
+  img.src = item.dataset.file + '.svg'
+  document.querySelectorAll('#open, main a').forEach(el => el.href = img.src)
+}
+choices.forEach((el, i) => el.onclick = () => show(i))
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') show(index + 1)
+  if (e.key === 'ArrowLeft') show(index - 1)
+  if (/^[1-9]$/.test(e.key) && Number(e.key) <= choices.length) show(Number(e.key) - 1)
+})
+show(choices.length - 1)
+</script>
+</html>

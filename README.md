@@ -1,4 +1,4 @@
-![AI Agent Builder Skills logo](assets/banner.svg)
+![AI Agent Builder Skills — agent connected to seven skills](assets/banner.svg)
 
 # AI Agent Builder Skills
 

@@ -69,69 +69,6 @@
 
   A._fallback = () => svg(box(220, 140, 200, 80, 'Pattern', 'code'), 'Pattern');
 
-  /* ---------- Home map: one clickable zone per pattern group ---------- */
-  // L: localized labels. Zone ids match GROUPS in app.js.
-  A._map = L => {
-    const T = 7;
-    const zone = (id, tone, label, body) => `<g class="zone" data-zone="${id}" style="color:var(--${tone})" tabindex="0" role="button" aria-label="${label}">${body}</g>`;
-    const card = (x, y, w, h, tone, rx = 14) => `<g class="n ${tone}"><rect class="zbg" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/></g>`;
-    const head = (x, y, label, tone) => `<text class="cap l t-${tone}" x="${x}" y="${y}">${label.toUpperCase()}</text>`;
-    const ICON = {
-      tools: '<path d="M10.2 2a3.6 3.6 0 0 0-3.4 4.9L2.5 11.2a1.5 1.5 0 0 0 2.1 2.1l4.3-4.3A3.6 3.6 0 0 0 13.8 5.6l-2.1 2.1-2-.4-.4-2z"/>',
-      runtime: '<path d="M2 12.5a6 6 0 0 1 12 0"/><path d="M8 12.5l3-4"/>',
-      safety: '<path d="M8 1.5l5.5 2.2v4c0 3.4-2.3 5.9-5.5 6.8-3.2-.9-5.5-3.4-5.5-6.8v-4z"/><path d="M5.6 8l1.6 1.6 3.2-3.2"/>',
-      context: '<ellipse cx="8" cy="3.5" rx="5.5" ry="2"/><path d="M2.5 3.5v9c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2v-9M2.5 8c0 1.1 2.5 2 5.5 2s5.5-.9 5.5-2"/>'
-    };
-    // Each chip is its own zone (one topic) nested inside the harness zone.
-    const chip = (cx, cy, id, l) => zone(id, 'code', l, `<rect x="${cx - 54}" y="${cy - 15}" width="108" height="30" rx="15" class="chip zbg"/>` +
-      `<g transform="translate(${cx - 44} ${cy - 8})" fill="none" class="stroke-code" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[id]}</g>` +
-      `<text class="mono l" x="${cx - 22}" y="${cy + 1}">${l}</text>`);
-    let b = '';
-
-    // User.
-    b += person(44, 200, '', 'mute') + tx(44, 240, L.user, 'sb');
-    // Prompt design.
-    b += zone('prompt', 'user', L.prompt, card(92, 124, 132, 150, 'user') + head(106, 146, L.prompt, 'user') +
-      `<rect x="126" y="180" width="64" height="76" rx="6" class="chip stroke-user"/><path d="M178 180v12h12" fill="none" class="stroke-user" stroke-width="1.4"/>` +
-      lines(136, 202, 44, 4, 12, 'fill-user'));
-    // Harness ring with its controls.
-    b += zone('harness', 'code', L.harness, card(262, 30, 300, 316, 'code', 26) + head(284, 54, L.harness, 'code') +
-      chip(330, 86, 'tools', L.tools) + chip(494, 86, 'context', L.context) + chip(330, 314, 'safety', L.safety) + chip(494, 314, 'runtime', L.runtime));
-    // Architecture: how model calls are arranged. One call fans out to two in parallel,
-    // they merge, and the result can loop back for another pass.
-    const callBox = (x, y, w, h) => `<g class="n llm"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/></g>${tx(x + w / 2, y + h / 2 + 1, 'LLM', 'mono')}`;
-    const toB = 'M366 200C381 200 381 166 396 166', toC = 'M366 200C381 200 381 234 396 234';
-    const fromB = 'M448 166C462 166 462 200 476 200', fromC = 'M448 234C462 234 462 200 476 200';
-    const loop = 'M496 216C496 278 340 278 340 216';
-    b += zone('arch', 'llm', L.arch, card(296, 114, 232, 178, 'llm', 16) + head(312, 134, L.arch, 'llm') +
-      [toB, toC, fromB, fromC].map(d => e(d, 'llm', false)).join('') + e(loop, 'llm', true) +
-      callBox(314, 184, 52, 32) + callBox(396, 152, 52, 28) + callBox(396, 220, 52, 28) + callBox(476, 184, 40, 32).replace('>LLM<', '>✓<') +
-      pk(`${toB}H448${fromB.slice(fromB.indexOf('C'))}`, T, .2, .34, 'llm', 4) + pk(`${toC}H448${fromC.slice(fromC.indexOf('C'))}`, T, .2, .34, 'llm', 4) +
-      pk(loop, T, .35, .44, 'llm', 4));
-    // Evaluation.
-    const bars = [[628, 30], [652, 52], [676, 40], [700, 62]];
-    b += zone('eval', 'data', L.evalz, card(600, 124, 134, 150, 'data') + head(614, 146, L.evalz, 'data') +
-      `<path d="M616 256h104" class="stroke-mute" stroke-width="1.4"/>` +
-      // Bars rest at a third of their height, then rise when the trace arrives.
-      bars.map(([x, h], i) => { const lo = Math.round(h / 3), kt = `0;${(.55 + i * .05).toFixed(2)};${(.72 + i * .05).toFixed(2)};1`;
-        return `<rect x="${x - 7}" y="${256 - lo}" width="14" height="${lo}" rx="3" class="fill-data"><animate attributeName="height" dur="${T}s" repeatCount="indefinite" values="${lo};${lo};${h};${h}" keyTimes="${kt}"/><animate attributeName="y" dur="${T}s" repeatCount="indefinite" values="${256 - lo};${256 - lo};${256 - h};${256 - h}" keyTimes="${kt}"/></rect>`; }).join('') +
-      K.win(ok(716, 146, .8), T, .9, .99));
-    // RAG: the document store that feeds the harness's context.
-    b += zone('rag', 'data', L.rag, card(600, 24, 134, 84, 'data') + head(614, 46, L.rag, 'data') +
-      `<g class="stroke-data" fill="none" stroke-width="1.6"><ellipse cx="646" cy="64" rx="20" ry="5"/><path d="M626 64v26c0 2.8 9 5 20 5s20-2.2 20-5V64M626 77c0 2.8 9 5 20 5s20-2.2 20-5"/></g>` +
-      lines(678, 66, 40, 3, 10, 'fill-data'));
-    b += e('M598 86H550', 'data', true) + pk('M598 86H550', T, .12, .22, 'data', 4);
-    // Anti-patterns: risks that hit the harness from below.
-    b += zone('anti', 'warn', L.anti, card(92, 368, 642, 46, 'warn', 12) +
-      `<g transform="translate(116 391)"><path d="M0-10L10 8H-10z" class="fill-warn"/><path d="M0-3.5v5M0 4.6v.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>` +
-      `<text class="cap l t-warn" x="136" y="392">${L.anti.toUpperCase()}</text>` +
-      [340, 412, 484].map((x, i) => `<path d="M${x} 366V350" class="stroke-warn" stroke-width="1.6" stroke-dasharray="3 4" opacity=".7"/><circle cx="${x}" cy="350" r="3" class="fill-warn pulse" style="animation-delay:${i * .4}s"/>`).join(''));
-    // Flow: user to prompt to model, then trace out to evaluation.
-    b += e('M70 200H90', '', false) + e('M224 200H260', 'user', true) + e('M562 200H598', 'data', true);
-    b += pk('M70 200H92', T, 0, .06, 'user', 4.5) + pk('M224 200H314', T, .08, .19, 'user', 4.5) + pk('M516 200H598', T, .46, .58, 'data', 4.5);
-    return svg(b, L.aria, 760, 430);
-  };
-
   /* ================= Architecture ================= */
   A['augmented-llm'] = () => {
     const T = 7;

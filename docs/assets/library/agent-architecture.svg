@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -6 236 105" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M63 47H91M91 47Q101 47 101 31Q101 16 112 16H150M91 47H150M91 47Q101 47 101 62Q101 78 112 78H150" stroke="#78a6c4" stroke-width="1.6" fill="none" />
+  <rect x="24" y="30" width="39" height="34" rx="6" fill="#10263a" stroke="#62e5d8" opacity="1" />
+  <g transform="translate(33 36.5) scale(0.875)" stroke="#62e5d8" stroke-width="1.7" fill="none">
+    <rect x="8.5" y="2" width="7" height="6" rx="1.5" />
+    <rect x="2" y="16" width="7" height="6" rx="1.5" />
+    <rect x="15" y="16" width="7" height="6" rx="1.5" />
+    <path d="M12 8v4M5.5 16v-4h13v4" />
+  </g>
+  <rect x="150" y="5" width="52" height="22" rx="6" fill="#10263a" stroke="#62e5d8" opacity="1" />
+  <circle cx="161" cy="16" r="2.6" fill="#62e5d8" opacity="1" stroke="none" />
+  <rect x="169" y="14.5" width="23" height="3" rx="1.5" fill="#62e5d8" stroke="none" opacity="0.88" />
+  <rect x="150" y="36" width="52" height="22" rx="6" fill="#10263a" stroke="#62e5d8" opacity="1" />
+  <circle cx="161" cy="47" r="2.6" fill="#62e5d8" opacity="1" stroke="none" />
+  <rect x="169" y="45.5" width="19" height="3" rx="1.5" fill="#62e5d8" stroke="none" opacity="0.88" />
+  <rect x="150" y="67" width="52" height="22" rx="6" fill="#10263a" stroke="#62e5d8" opacity="1" />
+  <circle cx="161" cy="78" r="2.6" fill="#62e5d8" opacity="1" stroke="none" />
+  <rect x="169" y="76.5" width="15" height="3" rx="1.5" fill="#62e5d8" stroke="none" opacity="0.88" />
+  <circle cx="91" cy="47" r="3" fill="#62e5d8" opacity="1" stroke="none" />
+</svg>

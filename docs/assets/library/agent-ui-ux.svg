@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -6 236 105" stroke-linejoin="round" stroke-linecap="round">
+  <rect x="33" y="10" width="146" height="74" rx="6" fill="#10263a" stroke="#8ab9ff" opacity="1" />
+  <path d="M33 25H179" stroke="#78a6c4" stroke-width="1.6" fill="none" />
+  <circle cx="44" cy="18" r="2" fill="#8ab9ff" opacity="1" stroke="none" />
+  <circle cx="52" cy="18" r="2" fill="#8ab9ff" opacity="1" stroke="none" />
+  <circle cx="60" cy="18" r="2" fill="#8ab9ff" opacity="1" stroke="none" />
+  <rect x="52" y="34" width="79" height="15" rx="6" fill="#295179" stroke="none" opacity="1" />
+  <rect x="61" y="40" width="57" height="3" rx="1.5" fill="#8ab9ff" stroke="none" opacity="0.88" />
+  <rect x="82" y="57" width="83" height="15" rx="6" fill="#1a4c55" stroke="none" opacity="1" />
+  <path d="M92 64h39" stroke="#62e5d8" stroke-width="3" fill="none" />
+  <circle cx="144" cy="64" r="1.5" fill="#62e5d8" opacity="1" stroke="none" />
+  <circle cx="150" cy="64" r="1.5" fill="#62e5d8" opacity="1" stroke="none" />
+  <circle cx="156" cy="64" r="1.5" fill="#62e5d8" opacity="1" stroke="none" />
+  <rect x="157" y="30" width="43" height="34" rx="10" fill="#13334b" stroke="#62e5d8" opacity="1" />
+  <g transform="translate(166.5 35.5) scale(0.9583333333333334)" stroke="#62e5d8" stroke-width="2.3" fill="none">
+    <path d="m5 12 4 4 10-10" />
+  </g>
+</svg>

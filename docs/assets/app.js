@@ -3,9 +3,6 @@
   const REPO = 'https://github.com/Neocyber05/ai-agent-builder-skills';
   const CARDS = window.CARDS, EX = window.EXPLAIN, ART = window.ART;
   const bySlug = Object.fromEntries(CARDS.map(c => [c.slug, c]));
-  // Catalog order = key order of EXPLAIN; any card without an entry goes last.
-  const LIST = Object.keys(EX).filter(s => bySlug[s]).map(s => bySlug[s])
-    .concat(CARDS.filter(c => !EX[c.slug]));
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fold = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
@@ -15,27 +12,16 @@
   const I = {
     vi: {
       skip: 'Bỏ qua tới nội dung', menu: 'Mục lục',
-      footNote: 'Nội dung lấy từ các card trong <code>skills/*/references</code>.',
-      introTitle: 'Agent Patterns',
-      introLead: 'Tra cứu các pattern trong bộ AI Agent Builder Skills. Bấm vào từng phần của sơ đồ để xem pattern thuộc phần đó, mở một pattern để đọc nhanh, rồi vào trang chi tiết khi cần.',
-      mapL: { user: 'Người dùng', prompt: 'Prompt', harness: 'Harness', tools: 'tool', context: 'bộ nhớ', safety: 'bảo mật', runtime: 'vận hành', rag: 'RAG', arch: 'Kiến trúc', evalz: 'Đánh giá', anti: 'Anti-patterns', aria: 'Sơ đồ hệ thống agent, mỗi phần là một nhóm pattern' },
-      zoneD: {
-        arch: 'Cách sắp xếp các lần gọi model: một lần gọi, chuỗi bước, vòng lặp hay nhiều agent. Bắt đầu từ đây để chọn hình dạng cho hệ thống.',
-        harness: 'Lớp code bọc quanh model: tool, bộ nhớ, bảo mật, vận hành. Model đề xuất, harness quyết định. Bấm từng chip để xem riêng một chủ đề.'
-      },
-      viewDetail: 'Xem chi tiết', expandAll: 'Mở tất cả', collapseAll: 'Thu gọn', focusHint: 'Bấm một màu để làm nổi phần đó trong hình',
+      topics: 'Chủ đề', catTitle: 'Danh mục', mapTitle: 'Sơ đồ hệ thống', designs: 'Các kiểu kiến trúc',
+      mapL: { prompt: 'Prompt', harness: 'Harness', tools: 'Công cụ', context: 'Bộ nhớ', safety: 'Bảo mật', runtime: 'Vận hành', rag: 'RAG', arch: 'Kiến trúc', eval: 'Đánh giá', anti: 'Anti-patterns' },
+      viewDetail: 'Xem chi tiết', expandAll: 'Mở tất cả', collapseAll: 'Thu gọn', focusHint: 'Thành phần sơ đồ',
       sPatterns: 'pattern', sAnti: 'anti-pattern', sGuides: 'hướng dẫn',
-      legendTitle: 'Cách đọc hình',
-      lg: [['LLM đề xuất', 'Model suy luận, chọn tool, viết nháp.'], ['Code kiểm soát', 'Harness kiểm tra, giới hạn, ghi log.'], ['Dữ liệu', 'Tài liệu, kết quả tool, bộ nhớ.'], ['Con người & đầu vào', 'Yêu cầu, prompt, người duyệt.'], ['Rủi ro', 'Lỗi, tấn công, chi phí vượt mức.']],
-      ladderEyebrow: 'Bắt đầu từ đâu', ladderTitle: 'Chọn mức tự chủ thấp nhất mà vẫn làm được việc',
-      ladderLead: 'Càng sang phải, model càng được tự quyết nhiều hơn, đổi lại tốn tiền hơn, chậm hơn và khó kiểm soát hơn. Chỉ sang bậc tiếp theo khi bậc hiện tại không đủ.',
-      axisLow: 'Ít tự chủ, rẻ, dễ đoán', axisHigh: 'Nhiều tự chủ, đắt, khó kiểm soát',
-      catEyebrow: 'Danh mục', catTitle: 'Tất cả pattern', searchPh: 'Tìm pattern, ví dụ: retry, duyệt, bộ nhớ, MCP…',
-      filterPh: 'Lọc nhanh…',
-      all: 'Tất cả', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Hướng dẫn', skill: 'skill', kind: 'loại',
-      results: n => `${n} kết quả`, empty: 'Không có pattern nào khớp. Thử từ khoá khác hoặc bỏ bớt bộ lọc.',
-      home: 'Trang chủ', overviewNav: 'Tổng quan', gist: 'Hiểu nhanh', analogy: 'Ví dụ đời thường', apply: 'Áp dụng thế nào',
-      useAvoid: 'Khi nào dùng, khi nào tránh', use: 'Dùng khi', avoid: 'Tránh khi', symptoms: 'Dấu hiệu nhận biết',
+      lg: ['LLM', 'Code', 'Dữ liệu', 'Đầu vào', 'Rủi ro'],
+      searchPh: 'Tìm pattern…', library: 'Thư viện', openMap: 'Mở sơ đồ', sSkills: 'skill',
+      all: 'Tất cả', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Hướng dẫn', skill: 'Skill', kind: 'Loại',
+      results: n => `${n} kết quả`, empty: 'Không tìm thấy kết quả.',
+      home: 'Trang chủ', overviewNav: 'Tổng quan', gist: 'Tóm tắt', analogy: 'Ví dụ', apply: 'Cách triển khai',
+      useAvoid: 'Điều kiện sử dụng', use: 'Dùng khi', avoid: 'Tránh khi', symptoms: 'Dấu hiệu nhận biết',
       split: 'Chia trách nhiệm', llmProp: 'LLM đề xuất', codeEnf: 'Code kiểm soát',
       deep: 'Nội dung đầy đủ', overview: 'Tổng quan', loading: 'Đang tải nội dung…',
       loadFail: 'Không tải được nội dung card. Nếu bạn mở file trực tiếp, hãy chạy một web server (ví dụ <code>python -m http.server</code> trong thư mục <code>docs</code>).',
@@ -53,25 +39,14 @@
     },
     en: {
       skip: 'Skip to content', menu: 'Contents',
-      footNote: 'Content comes from the cards in <code>skills/*/references</code>.',
-      introTitle: 'Agent Patterns',
-      introLead: 'A reference for the patterns in AI Agent Builder Skills. Click a part of the map to see its patterns, open one for a quick read, and go to its page when you need more.',
-      mapL: { user: 'User', prompt: 'Prompt', harness: 'Harness', tools: 'tools', context: 'memory', safety: 'security', runtime: 'runtime', rag: 'RAG', arch: 'Architecture', evalz: 'Evaluation', anti: 'Anti-patterns', aria: 'Agent system map, each part is a pattern group' },
-      zoneD: {
-        arch: 'How model calls are arranged: one call, a chain, a loop, or several agents. Start here to choose the shape of the system.',
-        harness: 'The code around the model: tools, memory, security, runtime. The model proposes, the harness decides. Click a chip to see one topic.'
-      },
-      viewDetail: 'View details', expandAll: 'Expand all', collapseAll: 'Collapse all', focusHint: 'Click a color to highlight that part of the picture',
+      topics: 'Topics', catTitle: 'Catalog', mapTitle: 'System map', designs: 'Architecture types',
+      mapL: { prompt: 'Prompt', harness: 'Harness', tools: 'Tools', context: 'Memory', safety: 'Security', runtime: 'Runtime', rag: 'RAG', arch: 'Architecture', eval: 'Evaluation', anti: 'Anti-patterns' },
+      viewDetail: 'View details', expandAll: 'Expand all', collapseAll: 'Collapse all', focusHint: 'Diagram elements',
       sPatterns: 'patterns', sAnti: 'anti-patterns', sGuides: 'guides',
-      legendTitle: 'Reading the pictures',
-      lg: [['LLM proposes', 'Reasoning, tool choice, drafts.'], ['Code enforces', 'Harness checks, limits, records.'], ['Data', 'Documents, tool results, memory.'], ['People & input', 'Requests, prompts, approvers.'], ['Risk', 'Failures, attacks, runaway cost.']],
-      ladderEyebrow: 'Start here', ladderTitle: 'Pick the lowest level of autonomy that gets the job done',
-      ladderLead: 'Further right, the model decides more on its own, and costs more, runs slower and is harder to control. Move up only when the current rung is not enough.',
-      axisLow: 'Less autonomy, cheap, predictable', axisHigh: 'More autonomy, costly, harder to control',
-      catEyebrow: 'Catalog', catTitle: 'Every pattern', searchPh: 'Search patterns, e.g. retry, approval, memory, MCP…',
-      filterPh: 'Quick filter…',
-      all: 'All', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Guide', skill: 'skill', kind: 'kind',
-      results: n => `${n} result${n === 1 ? '' : 's'}`, empty: 'No pattern matches. Try another keyword or clear a filter.',
+      lg: ['LLM', 'Code', 'Data', 'Input', 'Risk'],
+      searchPh: 'Search patterns…', library: 'Library', openMap: 'Open map', sSkills: 'skills',
+      all: 'All', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Guide', skill: 'Skill', kind: 'Type',
+      results: n => `${n} result${n === 1 ? '' : 's'}`, empty: 'No results found.',
       home: 'Home', overviewNav: 'Overview', gist: 'The gist', analogy: 'Everyday analogy', apply: 'How to apply it',
       useAvoid: 'When to use it, when to avoid it', use: 'Use when', avoid: 'Avoid when', symptoms: 'Symptoms',
       split: 'Responsibility split', llmProp: 'LLM proposes', codeEnf: 'Code enforces',
@@ -94,46 +69,46 @@
   const t = k => I[lang][k];
 
   const SKILLS = [
-    { id: 'agent-architecture', c: 'var(--llm)', name: 'Architecture', d: { vi: 'Chọn workflow hay agent; điều phối, truy xuất, bộ nhớ.', en: 'Workflow or agent; orchestration, retrieval and memory.' } },
-    { id: 'agent-harness-engineering', c: 'var(--code)', name: 'Harness engineering', d: { vi: 'Tool, giới hạn vòng lặp, duyệt, bảo mật, tracing.', en: 'Tools, bounded loops, approvals, security and tracing.' } },
-    { id: 'agent-evaluation', c: 'var(--data)', name: 'Evaluation', d: { vi: 'Đo độ thành công, độ ổn định, độ trễ và chi phí.', en: 'Measure success, consistency, latency and cost.' } },
-    { id: 'agent-prompt-design', c: 'var(--user)', name: 'Prompt design', d: { vi: 'Đóng gói chỉ dẫn, output có cấu trúc.', en: 'Instruction packaging, structured output.' } },
-    { id: 'agent-system-audit', c: 'var(--warn)', name: 'System audit', d: { vi: 'Rà soát bảo mật và độ tin cậy.', en: 'Security and reliability review.' } },
-    { id: 'rag-design', c: 'var(--data)', name: 'RAG design', d: { vi: 'Thiết kế, gỡ lỗi và đánh giá pipeline truy xuất.', en: 'Design, debug and evaluate retrieval pipelines.' } }
+    { id: 'agent-architecture', name: 'Architecture', color: '#62e5d8',
+      vi: 'Điều phối tác vụ, chọn model và tổ chức bộ nhớ.', en: 'Orchestrate tasks, route model calls and organize memory.' },
+    { id: 'rag-design', name: 'RAG Design', color: '#74d9ff',
+      vi: 'Truy xuất tài liệu, xếp hạng và trích dẫn nguồn.', en: 'Retrieve documents, rank results and cite sources.' },
+    { id: 'agent-prompt-design', name: 'Prompt Design', color: '#8ab9ff',
+      vi: 'Chỉ dẫn hệ thống và định dạng đầu ra.', en: 'Define system instructions and structured responses.' },
+    { id: 'agent-harness-engineering', name: 'Harness Engineering', color: '#64ddaf',
+      vi: 'Gọi công cụ, giới hạn số bước và xử lý lỗi.', en: 'Manage tool calls, step limits and error recovery.' },
+    { id: 'agent-ui-ux', name: 'Agent UI', color: '#8ab9ff',
+      vi: 'Hiển thị tiến trình, kết quả và yêu cầu phê duyệt.', en: 'Show progress, results and approval requests.' },
+    { id: 'agent-system-audit', name: 'System Audit', color: '#62e5d8',
+      vi: 'Kiểm tra phân quyền và độ tin cậy của hệ thống.', en: 'Review permissions and system reliability.' },
+    { id: 'agent-evaluation', name: 'Evaluation', color: '#74d9ff',
+      vi: 'Đo tỷ lệ thành công, độ trễ và chi phí.', en: 'Measure success rate, latency and cost.' }
   ];
+  // Agent UI has a component guide but no cards in the pattern index yet.
+  const catalogSkills = SKILLS.filter(s => CARDS.some(c => c.skills.includes(s.id)));
   const skillOf = id => SKILLS.find(s => s.id === id) || SKILLS[0];
   // Reader-facing chapters by topic. Skills group cards by package; readers browse by problem.
   // Every card must sit in exactly one topic (checked below).
   const TOPICS = [
     { id: 'workflow', c: 'var(--llm)', name: { vi: 'Workflow & điều phối', en: 'Workflows' },
-      d: { vi: 'Sắp xếp các lần gọi model: một lần gọi, chuỗi bước, rẽ nhánh, chạy song song, vòng lặp.', en: 'Arranging model calls: one call, chains, routing, parallel runs, loops.' },
       slugs: ['augmented-llm', 'prompt-chaining', 'intent-routing', 'clarify-before-acting', 'parallelization', 'state-machine-graph', 'react-loop', 'plan-and-execute', 'evaluator-optimizer', 'test-time-compute'] },
     { id: 'multi', c: 'var(--llm)', name: { vi: 'Multi-agent', en: 'Multi-agent' },
-      d: { vi: 'Khi nào nên tách thành nhiều agent, và các agent chia việc, chia context ra sao.', en: 'When to split work across agents, and how they share tasks and context.' },
       slugs: ['orchestrator-workers', 'multi-agent-topologies', 'subagent-isolation'] },
     { id: 'context', c: 'var(--code)', name: { vi: 'Context & bộ nhớ', en: 'Context & memory' },
-      d: { vi: 'Giữ context gọn và đúng: nén lịch sử, bộ nhớ dài hạn, học từ các lượt chạy cũ.', en: 'Keeping context lean and right: compaction, long-term memory, learning from past runs.' },
       slugs: ['tiered-memory', 'context-compaction', 'error-compaction', 'self-improvement-loop'] },
     { id: 'rag', c: 'var(--data)', name: { vi: 'RAG & truy xuất', en: 'RAG & retrieval' },
-      d: { vi: 'Dựng pipeline tìm tài liệu cho model: nạp và chia tài liệu, tìm kiếm, xếp hạng, trả lời có nguồn, và đo từng bước.', en: 'Building the pipeline that finds documents for the model: ingest and chunk, search, rank, answer with sources, and measure each step.' },
       slugs: ['rag-baseline', 'document-ingestion', 'chunking-strategy', 'contextual-chunks', 'summary-tree-index', 'knowledge-graph-retrieval', 'multimodal-retrieval', 'query-transformation', 'hybrid-search', 'codebase-retrieval', 'agentic-search', 'adaptive-retrieval', 'reranking-and-compression', 'corrective-retrieval', 'grounded-answers', 'retrieval-evaluation'] },
-    { id: 'tools', c: 'var(--code)', name: { vi: 'Tool & hành động', en: 'Tools & actions' },
-      d: { vi: 'Thiết kế tool để model gọi đúng, tốn ít token và dễ kiểm soát.', en: 'Designing tools the model calls correctly, cheaply and under control.' },
+    { id: 'tools', c: 'var(--code)', name: { vi: 'Công cụ & hành động', en: 'Tools & actions' },
       slugs: ['typed-tool-contracts', 'workflow-consolidation', 'protocol-interop-mcp', 'progressive-tool-authoring', 'code-as-action', 'computer-use'] },
     { id: 'safety', c: 'var(--code)', name: { vi: 'Bảo mật & phê duyệt', en: 'Security & approvals' },
-      d: { vi: 'Giới hạn quyền, chặn input độc hại, dừng lại chờ người duyệt trước hành động rủi ro.', en: 'Limiting permissions, blocking hostile input, pausing for a human before risky actions.' },
       slugs: ['break-lethal-trifecta', 'tool-authz-zero-trust', 'plan-then-execute-cfi', 'io-guardrails', 'delegated-identity', 'approval-interrupt'] },
-    { id: 'runtime', c: 'var(--code)', name: { vi: 'Vận hành & độ bền', en: 'Runtime & reliability' },
-      d: { vi: 'Giữ agent chạy ổn: lưu trạng thái, không chạy trùng, có fallback, kiểm soát chi phí và độ trễ.', en: 'Keeping agents running: saved state, no double effects, fallbacks, cost and latency.' },
+    { id: 'runtime', c: 'var(--code)', name: { vi: 'Vận hành', en: 'Runtime & reliability' },
       slugs: ['decoupled-agent-harness', 'durable-execution', 'idempotent-effects', 'bounded-fallback', 'background-runs', 'latency-and-prompt-caching'] },
     { id: 'eval', c: 'var(--data)', name: { vi: 'Đánh giá & giám sát', en: 'Evals & monitoring' },
-      d: { vi: 'Đo chất lượng trước khi phát hành, theo dõi bằng trace, biến lỗi thật thành test.', en: 'Measuring quality before release, tracing in production, turning real failures into tests.' },
       slugs: ['multi-grader-eval-harness', 'judge-calibration', 'simulated-user-eval', 'incident-regression', 'performance-regression', 'production-rollout', 'otel-agent-tracing'] },
     { id: 'prompt', c: 'var(--user)', name: { vi: 'Prompt & output', en: 'Prompts & output' },
-      d: { vi: 'Đóng gói chỉ dẫn và định dạng output để model hiểu đúng việc.', en: 'Packaging instructions and shaping output so the model understands the job.' },
       slugs: ['instruction-packaging', 'structured-responses'] },
     { id: 'anti', c: 'var(--warn)', name: { vi: 'Anti-patterns', en: 'Anti-patterns' },
-      d: { vi: 'Những cách làm hay gặp nhưng gây lỗi, kèm pattern để sửa.', en: 'Common approaches that cause failures, with the patterns that fix them.' },
       slugs: CARDS.filter(c => c.kind === 'anti').map(c => c.slug) }
   ];
   const GROUPS = TOPICS.map(g => ({ ...g, items: g.slugs.map(s => bySlug[s]).filter(Boolean) }));
@@ -147,6 +122,13 @@
   // Reading order follows the topics, so prev/next stays inside a chapter.
   const ORDER = GROUPS.flatMap(g => g.items);
   const TICON = {
+    home: '<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>',
+    catalog: '<path d="M4 4v16M8 4v16M13 7v13M16 4l5 15"/>',
+    arch: '<path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+    harness: '<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M8 12h.1M12 12h.1M16 12h.1"/>',
+    guide: '<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
+    pause: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+    play: '<path d="M6 4v16l13-8z" fill="currentColor"/>',
     workflow: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2.5a3 3 0 0 0 3 3H14"/>',
     multi: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.3a5 5 0 0 1 5.5 5"/>',
     context: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
@@ -159,22 +141,20 @@
     anti: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.4v.1"/>'
   };
   const ticon = (id, sz = 18) => `<svg class="ticon" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TICON[id]}</svg>`;
-  // Home map zones. A zone covers one or more topics; chips inside the harness pick one topic.
+  // A map button selects one or more topics.
   const ZONES = {
     arch: ['workflow', 'multi'], harness: ['tools', 'context', 'safety', 'runtime'], rag: ['rag'], eval: ['eval'], prompt: ['prompt'], anti: ['anti'],
     tools: ['tools'], context: ['context'], safety: ['safety'], runtime: ['runtime']
   };
-  const TOP_ZONES = ['arch', 'harness', 'rag', 'eval', 'prompt', 'anti'];
-
-  const LADDER = [
-    { slug: null, n: { vi: 'Code thường', en: 'Plain code' }, d: { vi: 'Luật đã rõ, không cần LLM.', en: 'Known rules, no LLM needed.' } },
-    { slug: 'augmented-llm', short: 'Augmented LLM', d: { vi: 'Một lần gọi có context và schema.', en: 'One call with context and schema.' } },
-    { slug: 'prompt-chaining', short: 'Prompt chaining', d: { vi: 'Các bước cố định, có kiểm tra.', en: 'Fixed steps with checks.' } },
-    { slug: 'intent-routing', short: 'Intent routing', d: { vi: 'Nhiều loại request khác nhau.', en: 'Distinct request types.' } },
-    { slug: 'parallelization', short: 'Parallelization', d: { vi: 'Việc con độc lập, chạy song song.', en: 'Independent subtasks.' } },
-    { slug: 'state-machine-graph', short: 'State graph', d: { vi: 'Rẽ nhánh, retry, tạm dừng.', en: 'Branches, retries, pauses.' } },
-    { slug: 'react-loop', short: 'ReAct loop', d: { vi: 'Bước sau phụ thuộc kết quả tool.', en: 'Next step depends on tools.' } },
-    { slug: 'orchestrator-workers', short: 'Orchestrator-workers', d: { vi: 'Việc rộng, nhiều nguồn độc lập.', en: 'Broad, multi-source work.' } }
+  const DESIGNS = [
+    [null, 'Code', 'Quy tắc cố định', 'Fixed rules'],
+    ['augmented-llm', 'Augmented LLM', 'Một lần gọi model', 'One model call'],
+    ['prompt-chaining', 'Prompt Chaining', 'Các bước nối tiếp', 'Sequential steps'],
+    ['intent-routing', 'Intent Routing', 'Phân luồng theo yêu cầu', 'Route by intent'],
+    ['parallelization', 'Parallelization', 'Nhiều tác vụ độc lập', 'Independent tasks'],
+    ['state-machine-graph', 'State Graph', 'Chuyển trạng thái', 'State transitions'],
+    ['react-loop', 'ReAct Loop', 'Lặp theo kết quả từ tool', 'Loop on tool results'],
+    ['orchestrator-workers', 'Orchestrator-Workers', 'Phân việc cho các agent', 'Delegate to agents']
   ];
 
   /* ---------- Helpers ---------- */
@@ -186,7 +166,7 @@
   const baseOf = c => `skills/${c.skill}/references/${kindDir(c)}`;
   const tierOf = c => c.tier || (c.meta['Min Tier'] || '').replace('Tier ', 'T') || '';
   const list = v => (v || '').split(',').map(s => s.trim()).filter(s => bySlug[s]);
-  const plain = s => String(s).replace(/\*\*|`/g, '');
+  const brief = c => EX[c.slug]?.brief?.[lang] || c.summary;
 
   function resolvePath(base, rel) {
     const out = base.split('/').filter(Boolean);
@@ -307,30 +287,19 @@
   /* ---------- Side navigation ---------- */
   function renderSide() {
     $('#sidenav').innerHTML = `
-      <label class="side-filter"><span class="sr">${t('filterPh')}</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input id="sf" type="search" autocomplete="off" placeholder="${t('filterPh')}"></label>
       <nav aria-label="${t('menu')}">
-        <a class="sn-top" href="#/">${t('overviewNav')}</a>
-        ${GROUPS.map(g => `<details class="sn-group" data-g="${g.id}" style="--c:${g.c}"><summary>${ticon(g.id)}<span>${esc(gname(g))}</span><small>${g.items.length}</small></summary>
-          <div class="sn-items">${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}" data-q="${esc(fold([c.name, c.slug, c.kw].join(' ')))}">${esc(nameOf(c))}</a>`).join('')}</div></details>`).join('')}
+        <a class="sn-top" href="#/">${ticon('home')}${t('overviewNav')}</a>
+        <a class="sn-top" href="#/catalog">${ticon('catalog')}${t('catTitle')}<small>${CARDS.length}</small></a>
+        <div class="sn-title">${t('topics')}</div>
+        ${GROUPS.map(g => `<details class="sn-group" data-g="${g.id}" style="--c:${g.c}"><summary>${ticon(g.id)}<span>${esc(gname(g))}</span></summary>
+          <div class="sn-items">${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}">${esc(nameOf(c))}</a>`).join('')}</div></details>`).join('')}
       </nav>`;
-    // Groups stay closed; only the current page's group opens. A filter opens every group with a match.
-    $('#sf').addEventListener('input', e => {
-      const q = fold(e.target.value.trim());
-      document.querySelectorAll('#sidenav [data-q]').forEach(a => { a.hidden = q && !a.dataset.q.includes(q); });
-      document.querySelectorAll('#sidenav .sn-group').forEach(g => {
-        g.hidden = !g.querySelector('[data-q]:not([hidden])');
-        if (q) g.open = !g.hidden;
-      });
-      if (!q) syncSide();
-    });
     syncSide();
   }
   function syncSide() {
     const m = location.hash.match(/^#\/p\/([\w-]+)/);
     document.querySelectorAll('#sidenav a').forEach(a => a.removeAttribute('aria-current'));
-    const cur = m ? $(`#sidenav [data-slug="${m[1]}"]`) : $('#sidenav .sn-top');
+    const cur = m ? $(`#sidenav [data-slug="${m[1]}"]`) : $(location.hash.startsWith('#/catalog') ? '.sn-top[href="#/catalog"]' : '.sn-top');
     const grp = m && cur ? cur.closest('.sn-group') : null;
     document.querySelectorAll('#sidenav .sn-group').forEach(g => { g.open = g === grp; });
     if (cur) { cur.setAttribute('aria-current', 'page'); if (m) cur.scrollIntoView({ block: 'nearest' }); }
@@ -339,98 +308,136 @@
   /* ---------- Home ---------- */
   const state = { q: '', skill: 'all', kind: 'all' };
 
-  function renderHome(anchor) {
+  const arrow = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>';
+
+  function libraryCard(entry) {
+    const anti = entry.id === 'anti-patterns';
+    const source = `${REPO}/blob/main/${anti ? 'FAILURES.md' : `skills/${entry.id}/SKILL.md`}`;
+    const href = anti ? '#/catalog?kind=anti' : `#/catalog?skill=${entry.id}`;
+    const indexed = anti || catalogSkills.includes(entry);
+    const external = `href="${source}" target="_blank" rel="noopener"`;
+    return `<article class="library-card" style="--tone:${entry.color}">
+      <img src="assets/library/${entry.id}.svg" alt="" width="236" height="105">
+      <h3><a class="library-link" ${indexed ? `href="${href}"` : external}>${entry.name}</a></h3>
+      ${indexed ? `<a class="library-source" ${external} title="${t('source')} · ${entry.name}" aria-label="${t('source')} · ${entry.name}">${arrow}</a>` : `<span class="library-source">${arrow}</span>`}
+      <p>${entry[lang]}</p>
+    </article>`;
+  }
+
+  function renderHome() {
     const counts = { pattern: 0, anti: 0, guide: 0 };
     CARDS.forEach(c => counts[c.kind]++);
-    const L = t('lg'), tones = ['var(--llm)', 'var(--code)', 'var(--data)', 'var(--user)', 'var(--warn)'];
+    const anti = { id: 'anti-patterns', name: 'Anti-patterns', color: '#efd783',
+      vi: `${counts.anti} lỗi thiết kế thường gặp và cách khắc phục.`, en: `${counts.anti} common design mistakes and how to fix them.` };
+    const stats = [['pattern', 'sPatterns'], ['anti', 'sAnti'], ['guide', 'sGuides']];
     $('#main').innerHTML = `
-      <section class="intro">
-        <h1>${t('introTitle')}</h1>
-        <p>${t('introLead')}</p>
-        <div class="stats"><span><b>${counts.pattern}</b> ${t('sPatterns')}</span><span><b>${counts.anti}</b> ${t('sAnti')}</span><span><b>${counts.guide}</b> ${t('sGuides')}</span></div>
-        <div class="explorer">
-          <div class="map-wrap">${ART._map(t('mapL'))}</div>
-          <div class="panel" id="panel" aria-live="polite"></div>
+      <header class="intro">
+        <div class="intro-copy">
+          <div class="eyebrow">AI Agent Builder Skills</div>
+          <h1>${t('overviewNav')}</h1>
+          <div class="stats"><span>${SKILLS.length} ${t('sSkills')}</span>
+            ${stats.map(([kind, key]) => `<a href="#/catalog?kind=${kind}">${counts[kind]} ${t(key)}</a>`).join('')}
+          </div>
         </div>
-        <div class="legend" aria-label="${t('legendTitle')}"><span class="lbl">${t('legendTitle')}</span>${L.map((x, i) => `<span class="lg" style="--c:${tones[i]}" title="${esc(x[1])}"><i></i><b>${x[0]}</b><small>${x[1]}</small></span>`).join('')}</div>
-      </section>
+      </header>
+      <section class="library">
+        <div class="library-head"><h2>${t('library')}</h2>
+          <a href="#/map">${ticon('arch', 20)}${t('openMap')}${arrow}</a>
+        </div>
+        <div class="library-grid">${[...SKILLS, anti].map(libraryCard).join('')}</div>
+      </section>`;
+    window.scrollTo(0, 0);
+  }
 
+  function renderMap(anchor) {
+    document.title = `${t('mapTitle')} · Agent Patterns`;
+    $('#main').innerHTML = `
+      <div class="map-head"><a href="#/">← ${t('overviewNav')}</a><h1>${t('mapTitle')}</h1></div>
+      <section class="explorer">
+        <div class="map-wrap">
+          <div class="map-bar"><button type="button" class="btn-icon" id="map-play"></button></div>
+          ${ART.map(t('mapL'), ticon)}
+        </div>
+        <div class="panel" id="panel"></div>
+      </section>
       <section class="section" id="start">
-        <div class="section-head"><div class="eyebrow">${t('ladderEyebrow')}</div><h2>${t('ladderTitle')}</h2><p>${t('ladderLead')}</p></div>
-        <div class="ladder">${LADDER.map((r, i) => {
-          const c = r.slug && bySlug[r.slug];
-          const col = `color-mix(in srgb, var(--data) ${100 - i * 13}%, var(--warn))`;
-          const inner = `<span class="n">0${i}</span><b>${c ? r.short : r.n[lang]}</b><span>${r.d[lang]}</span>`;
-          return c ? `<a class="rung" style="--h:${i};--c:${col}" href="#/p/${r.slug}">${inner}</a>` : `<div class="rung" style="--h:${i};--c:${col}">${inner}</div>`;
+        <h2>${t('designs')}</h2>
+        <div class="designs">${DESIGNS.map(([slug, name, vi, en], i) => {
+          const label = `${ART.flow(i)}<b>${name}</b><span>${lang === 'vi' ? vi : en}</span>`;
+          return slug ? `<a href="#/p/${slug}">${label}</a>` : `<div>${label}</div>`;
         }).join('')}</div>
-        <div class="ladder-axis"><span>← ${t('axisLow')}</span><span>${t('axisHigh')} →</span></div>
-      </section>
+      </section>`;
+    wireMap();
+    if (anchor) document.getElementById(anchor)?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }
 
+  function renderCatalog() {
+    document.title = `${t('catTitle')} · Agent Patterns`;
+    $('#main').innerHTML = `
       <section class="section" id="catalog">
-        <div class="section-head"><div class="eyebrow">${t('catEyebrow')}</div><h2>${t('catTitle')}</h2></div>
+        <h1>${t('catTitle')}</h1>
         <div class="filters">
-          <label class="search"><span class="sr">${t('searchPh')}</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <input id="q" type="search" autocomplete="off" placeholder="${t('searchPh')}" value="${esc(state.q)}"><kbd>/</kbd></label>
-          <div class="chips" role="group" aria-label="${t('skill')}"><span class="lbl">${t('skill')}</span>${chip('skill', 'all', t('all'))}${SKILLS.map(s => chip('skill', s.id, s.name)).join('')}</div>
+          <div class="chips" role="group" aria-label="${t('skill')}"><span class="lbl">${t('skill')}</span>${chip('skill', 'all', t('all'))}${catalogSkills.map(s => chip('skill', s.id, s.name)).join('')}</div>
           <div class="chips" role="group" aria-label="${t('kind')}"><span class="lbl">${t('kind')}</span>${chip('kind', 'all', t('all'))}${chip('kind', 'pattern', t('kPattern'))}${chip('kind', 'anti', t('kAnti'))}${chip('kind', 'guide', t('kGuide'))}
             <span class="result-count" id="count" aria-live="polite"></span></div>
         </div>
         <div class="grid" id="grid"></div>
       </section>`;
-    $('#q').addEventListener('input', e => { state.q = e.target.value; renderGrid(); });
     $('#main').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
-      state[b.dataset.f] = b.dataset.v; syncChips(); renderGrid();
+      state[b.dataset.f] = b.dataset.v; syncChips(); updateCatalog();
     }));
     renderGrid();
-    wireMap();
-    if (anchor) requestAnimationFrame(() => document.getElementById(anchor)?.scrollIntoView());
-    else window.scrollTo(0, 0);
+    window.scrollTo(0, 0);
   }
-  /* Map (master) and panel (detail): a zone lists its patterns; a pattern expands into a preview. */
+
   let zoneSel = 'arch';
   function wireMap() {
-    const map = $('.map-wrap svg');
-    setPlaying(map, true);
-    map.querySelectorAll('.zone').forEach(z => {
-      // Chips sit inside the harness zone; stop the click so the harness does not take it.
-      const pick = ev => { ev.stopPropagation(); zoneSel = z.dataset.zone; renderPanel(); };
-      z.addEventListener('click', pick);
-      z.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(ev); } });
-    });
+    const map = $('.map-wrap'), play = $('#map-play');
+    const animate = on => {
+      map.classList.toggle('paused', !on);
+      play.innerHTML = ticon(on ? 'pause' : 'play', 16);
+      play.title = t(on ? 'pause' : 'play');
+      play.setAttribute('aria-label', play.title);
+    };
+    animate(!reduce.matches);
+    play.addEventListener('click', () => animate(map.classList.contains('paused')));
+    map.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => {
+      zoneSel = b.dataset.zone;
+      renderPanel();
+      const panel = $('#panel');
+      if (panel.getBoundingClientRect().top > window.innerHeight - 150) panel.scrollIntoView({ block: 'nearest' });
+    }));
     renderPanel();
   }
-  const zoneName = id => ZONES[id].length > 1 ? t('mapL')[id] : gname(GROUPS.find(g => g.id === ZONES[id][0]));
   function renderPanel() {
-    const ids = ZONES[zoneSel], gs = ids.map(id => GROUPS.find(g => g.id === id)), one = gs.length === 1;
-    const top = TOP_ZONES.includes(zoneSel) ? zoneSel : 'harness';
-    document.querySelectorAll('.map-wrap .zone').forEach(z => {
-      z.classList.toggle('on', z.dataset.zone === zoneSel);
-      z.classList.toggle('ctx', z.dataset.zone !== zoneSel && !!z.querySelector(`.zone[data-zone="${zoneSel}"]`));
+    const gs = ZONES[zoneSel].map(id => GROUPS.find(g => g.id === id));
+    const count = gs.flatMap(g => g.items).length;
+    const title = gs.length > 1 ? t('mapL')[zoneSel] : gname(gs[0]);
+    document.querySelectorAll('.map-wrap [data-zone]').forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.zone === zoneSel);
     });
-    $('.map-wrap').dataset.sel = zoneSel;
     $('#panel').style.setProperty('--c', gs[0].c);
     const list = g => `<ul class="p-list">${g.items.map(c => `<li data-slug="${c.slug}">
         <button type="button" class="p-item" aria-expanded="false"><span>${esc(nameOf(c))}</span>${tierOf(c) ? `<small>${tierOf(c)}</small>` : ''}</button>
         <div class="p-more" hidden></div></li>`).join('')}</ul>`;
     $('#panel').innerHTML = `
-      <div class="p-tabs" role="tablist">${TOP_ZONES.map(z => `<button type="button" role="tab" data-zone="${z}" aria-selected="${z === top}" style="--c:${GROUPS.find(g => g.id === ZONES[z][0]).c}"><i></i>${esc(zoneName(z))}</button>`).join('')}</div>
-      <h2>${one ? ticon(gs[0].id, 22) : '<i></i>'}${esc(zoneName(zoneSel))}</h2>
-      <p class="p-desc">${one ? gs[0].d[lang] : t('zoneD')[zoneSel]}</p>
-      <div class="p-scroll">${one ? list(gs[0]) : gs.map(g => `<h3 class="p-sub" style="--c:${g.c}">${ticon(g.id, 16)}${esc(gname(g))}</h3>${list(g)}`).join('')}</div>`;
-    $('#panel').querySelectorAll('[role="tab"]').forEach(b => b.addEventListener('click', () => { zoneSel = b.dataset.zone; renderPanel(); }));
+      <h2>${ticon(zoneSel, 20)}${esc(title)}<small>${count}</small></h2>
+      <div class="p-scroll">${gs.length === 1 ? list(gs[0]) : gs.map(g => `<h3 class="p-sub">${esc(gname(g))}</h3>${list(g)}`).join('')}</div>`;
     $('#panel').querySelectorAll('.p-item').forEach(b => b.addEventListener('click', () => togglePreview(b)));
+    if (document.activeElement.matches('[data-zone]')) announce(title + ', ' + t('results')(count));
   }
   function togglePreview(btn) {
     const li = btn.parentElement, open = btn.getAttribute('aria-expanded') === 'true';
     $('#panel').querySelectorAll('.p-item[aria-expanded="true"]').forEach(o => { o.setAttribute('aria-expanded', 'false'); o.nextElementSibling.hidden = true; });
     if (open) return;
-    const c = bySlug[li.dataset.slug], e = ex(c), more = btn.nextElementSibling;
-    more.innerHTML = `<p>${md(e ? e.g : c.summary)}</p>
+    const c = bySlug[li.dataset.slug], more = btn.nextElementSibling;
+    more.innerHTML = `<p>${esc(brief(c))}</p>
       <div class="p-acts"><a class="btn sm" href="#/p/${c.slug}">${t('viewDetail')} →</a>
       <button type="button" class="btn sm ghost copy-btn">${COPY_ICON}<span>${t('copy')}</span></button></div>`;
     btn.setAttribute('aria-expanded', 'true'); more.hidden = false;
     wireCopy(more.querySelector('.copy-btn'), c);
+    li.scrollIntoView({ block: 'nearest' });
   }
 
   function chip(f, v, label) {
@@ -439,22 +446,39 @@
   function syncChips() {
     document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', state[b.dataset.f] === b.dataset.v));
   }
+  // Keep catalog links shareable without adding a history entry per keystroke.
+  function updateCatalog() {
+    const params = new URLSearchParams();
+    if (state.skill !== 'all') params.set('skill', state.skill);
+    if (state.kind !== 'all') params.set('kind', state.kind);
+    if (state.q) params.set('q', state.q);
+    const hash = params.size ? `#/catalog?${params}` : '#/catalog';
+    if ($('#catalog')) {
+      history.replaceState(null, '', hash);
+      renderGrid();
+      window.scrollTo(0, 0);
+    } else {
+      history.pushState(null, '', hash);
+      route();
+    }
+  }
+
   function matches(c) {
     if (state.skill !== 'all' && !c.skills.includes(state.skill)) return false;
     if (state.kind !== 'all' && c.kind !== state.kind) return false;
     if (!state.q.trim()) return true;
     const e = EX[c.slug] || {};
-    const hay = fold([c.slug, c.name, c.kw, c.summary, c.role, c.meta.Aliases, c.meta.Domain, e.vi && e.vi.g, e.en && e.en.g].join(' '));
+    const hay = fold([c.slug, c.name, c.kw, c.summary, c.role, c.meta.Aliases, c.meta.Domain, e.brief?.vi, e.brief?.en, e.vi?.g, e.en?.g].join(' '));
     return fold(state.q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
   }
-  function cardHTML(c, i) {
-    const e = ex(c), sev = c.meta.Severity;
-    return `<a class="card ${c.kind}" href="#/p/${c.slug}" style="--i:${i}">
+  function cardHTML(c) {
+    const sev = c.meta.Severity;
+    return `<a class="card ${c.kind}" href="#/p/${c.slug}">
       <div class="thumb">${art(c.slug)}</div>
       <div class="body">
         <div class="meta"><span class="tag k-${c.kind}">${t('kLabel')[c.kind]}</span>${tierOf(c) ? `<span class="tag">${tierOf(c)}</span>` : ''}${sev ? `<span class="tag ${sev === 'critical' ? 'sev-critical' : ''}">${esc(sev)}</span>` : ''}${c.role ? `<span class="tag">${esc(c.role)}</span>` : ''}</div>
         <h3>${esc(nameOf(c))}</h3>
-        <p>${esc(plain(e ? e.g : c.summary))}</p>
+        <p>${esc(brief(c))}</p>
       </div></a>`;
   }
   function renderGrid() {
@@ -462,12 +486,12 @@
     const grid = $('#grid');
     $('#count').textContent = t('results')(items.length);
     if (!items.length) { grid.innerHTML = `<div class="empty">${t('empty')}</div>`; return; }
-    let html = '', i = 0;
+    let html = '';
     for (const g of GROUPS) {
       const cs = g.items.filter(c => items.includes(c));
       if (!cs.length) continue;
-      html += `<div class="group-title" style="--c:${g.c}"><h3>${ticon(g.id, 20)}${esc(gname(g))}</h3><span>${g.d[lang]}</span></div>`;
-      html += cs.map(c => cardHTML(c, i++)).join('');
+      html += `<div class="group-title" style="--c:${g.c}"><h2>${ticon(g.id, 20)}${esc(gname(g))}</h2><span>${cs.length}</span></div>`;
+      html += cs.map(cardHTML).join('');
     }
     grid.innerHTML = html;
     grid.querySelectorAll('.card').forEach(a => {
@@ -483,7 +507,7 @@
   /* ---------- Detail ---------- */
   let renderSeq = 0;
   function renderDetail(c) {
-    const seq = ++renderSeq;
+    const seq = renderSeq;
     const e = ex(c), base = baseOf(c), sk = topicOf(c);
     const idx = ORDER.indexOf(c), prev = ORDER[idx - 1], next = ORDER[idx + 1];
     const m = c.meta, sev = m.Severity, src = `${base}${c.slug}.md`;
@@ -512,7 +536,7 @@
         <figcaption class="stage-bar">
           <button class="ctrl" type="button" id="pp"></button>
           <button class="ctrl" type="button" id="rp"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('replay')}</button>
-          <span class="key" role="group" aria-label="${t('focusHint')}" title="${t('focusHint')}">${t('lg').map((x, i) => `<button type="button" aria-pressed="false" data-tone="${TONES[i]}"><i style="--c:var(--${TONES[i]})"></i>${x[0]}</button>`).join('')}</span>
+          <span class="key" role="group" aria-label="${t('focusHint')}" title="${t('focusHint')}">${t('lg').map((x, i) => `<button type="button" aria-pressed="false" data-tone="${TONES[i]}"><i style="--c:var(--${TONES[i]})"></i>${x}</button>`).join('')}</span>
         </figcaption>
       </figure>
       <div class="d-grid">
@@ -639,50 +663,71 @@
     document.body.classList.remove('nav-open');
     $('#menu').setAttribute('aria-expanded', 'false');
     syncSide();
-    const h = location.hash.slice(1) || '/';
+    const [h, query] = (location.hash.slice(1) || '/').split('?');
+    const params = new URLSearchParams(h === '/catalog' ? query : '');
+    state.skill = catalogSkills.find(s => s.id === params.get('skill'))?.id || 'all';
+    state.kind = ['pattern', 'anti', 'guide'].includes(params.get('kind')) ? params.get('kind') : 'all';
+    state.q = params.get('q') || '';
+    if ($('#q').value !== state.q) $('#q').value = state.q;
     const m = h.match(/^\/p\/([\w-]+)/);
-    document.querySelectorAll('.nav a').forEach(a => a.removeAttribute('aria-current'));
+    renderSeq++;
     if (m) {
       if (bySlug[m[1]]) renderDetail(bySlug[m[1]]);
       else $('#main').innerHTML = `<div class="section"><div class="empty">${t('notFound')} <a href="#/">${t('home')}</a></div></div>`;
       return;
     }
     document.title = 'Agent Patterns · AI Agent Builder Skills';
-    const anchor = { '/start': 'start', '/catalog': 'catalog' }[h];
-    const navA = anchor && document.querySelector(`.nav a[href="#${h}"]`);
-    if (navA) navA.setAttribute('aria-current', 'page');
-    // Re-render home only when coming from another view; otherwise just scroll.
-    if ($('#catalog')) { anchor ? document.getElementById(anchor).scrollIntoView() : window.scrollTo(0, 0); }
-    else renderHome(anchor);
+    if (h === '/catalog') renderCatalog();
+    else if (h === '/map' || h === '/start') renderMap(h === '/start' ? 'start' : null);
+    else renderHome();
   }
   function applyLang() {
     document.documentElement.lang = lang;
-    $('#lang').textContent = lang === 'vi' ? 'EN' : 'VI';
+    $('#q').placeholder = t('searchPh');
+    $('#menu').setAttribute('aria-label', t('menu'));
+    $('#lang span').textContent = lang === 'vi' ? 'EN' : 'VI';
     $('#lang').setAttribute('aria-label', lang === 'vi' ? 'Switch to English' : 'Chuyển sang tiếng Việt');
     document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.dataset.i18n); });
     renderSide();
   }
   $('#lang').addEventListener('click', () => {
     lang = lang === 'vi' ? 'en' : 'vi'; localStorage.setItem('lang', lang); applyLang();
-    const y = window.scrollY; $('#main').innerHTML = ''; route(); window.scrollTo(0, y);
+    const y = window.scrollY; route(); window.scrollTo(0, y);
   });
   $('#theme').addEventListener('click', () => {
     const th = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = th; localStorage.setItem('theme', th);
   });
+  $('#q').addEventListener('input', e => {
+    state.q = e.target.value;
+    updateCatalog();
+  });
   $('#menu').addEventListener('click', () => {
     const open = document.body.classList.toggle('nav-open');
     $('#menu').setAttribute('aria-expanded', String(open));
-    if (open) $('#sf').focus();
+    if (open) $('.sn-top').focus();
   });
   $('#scrim').addEventListener('click', () => { document.body.classList.remove('nav-open'); $('#menu').setAttribute('aria-expanded', 'false'); });
   document.addEventListener('keydown', e => {
-    const q = $('#q') || $('#sf');
-    if (e.key === '/' && document.activeElement !== q && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
+    if (e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      if (document.body.classList.contains('nav-open')) $('#menu').click();
+      const q = $('#q');
+      q.focus();
+    }
     if (e.key === 'Escape') {
       if (document.body.classList.contains('nav-open')) { document.body.classList.remove('nav-open'); $('#menu').setAttribute('aria-expanded', 'false'); }
-      else if ($('#q') && document.activeElement === $('#q')) { $('#q').value = ''; state.q = ''; renderGrid(); }
+      else if (document.activeElement === $('#q') && state.q) {
+        e.preventDefault();
+        $('#q').value = state.q = '';
+        updateCatalog();
+      }
     }
+  });
+  // A second click on the active route produces no hashchange.
+  $('#sidenav').addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (a && a.hash === location.hash) route();
   });
   window.addEventListener('hashchange', route);
   applyLang();
