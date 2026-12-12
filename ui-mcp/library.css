@@ -567,7 +567,7 @@
     width: 920px;
   }
   /* Wide layouts fill the card width and crop from the bottom, so they read larger. */
-  .mini:is([data-section='screens'], [data-section='blocks']) .scene {
+  .mini:is([data-section='screens'], [data-section='blocks'], [data-tall]) .scene {
     top: 2%;
     transform-origin: 50% 0;
     transform: translateX(-50%) scale(var(--scale, 0.3));
@@ -892,4 +892,33 @@
 /* Popovers sit in the top layer yet inherit the preview zoom, which scales their fixed position away from the trigger. */
 .full [popover] {
   zoom: calc(1 / var(--preview-zoom, var(--auto-zoom, 1)));
+}
+.demoTarget {
+  min-width: 260px;
+  padding: 12px;
+  border: 1px dashed var(--line2, var(--border2));
+  border-radius: 12px;
+}
+.demoTarget small {
+  opacity: 0.65;
+}
+.demoHover {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+.demoHover small {
+  opacity: 0.65;
+}
+/* Popovers drawn in place inside a thumbnail (see Preview.jsx). */
+.mini [popover][data-inplace] {
+  position: static !important;
+  inset: auto !important;
+  margin: 8px 0 0 !important;
+  animation: none !important;
+}
+.mini :has(> [popover][data-inplace]) {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
 }

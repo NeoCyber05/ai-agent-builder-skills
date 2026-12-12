@@ -108,7 +108,7 @@ export default function BrowserSession() {
             </div>
             <div className={'box field' + hot('address')}>
               <small>Ship to</small>
-              {step >= 1 ? 'Mira Park, 14 Rua Augusta, Lisbon' : ''}
+              {step >= 1 ? 'Mira Park, 210 King St W, Toronto' : ''}
               {step === 1 && mode === 'agent' && <span className="caret" />}
             </div>
             <div className={'box field' + hot('delivery')}>
@@ -210,16 +210,15 @@ const styles = /* css */ `.local-browser-session {
     Arial,
     sans-serif;
   letter-spacing: -0.015em;
-  color: #ececef;
-  color-scheme: dark;
+  color: light-dark(#18181b, #ececef);
   text-align: left;
-  --line: #333338;
-  --shade: #2a2a2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --orange: #ffb347;
-  --pink: #f472b6;
+  --line: light-dark(#e2e2e6, #333338);
+  --shade: light-dark(#ececef, #2a2a2e);
+  --gray: light-dark(#6b6b73, #a0a0a6);
+  --blue: light-dark(#0b6bcb, #57b3ff);
+  --green: light-dark(#16884a, #64d991);
+  --orange: light-dark(#b35f00, #ffb347);
+  --pink: light-dark(#c2357f, #f472b6);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   --move: cubic-bezier(0.77, 0, 0.175, 1);
   * {
@@ -227,8 +226,8 @@ const styles = /* css */ `.local-browser-session {
     min-width: 0;
   }
   .surface {
-    background: #19191b;
-    border: 1px solid #29292d;
+    background: light-dark(#ffffff, #19191b);
+    border: 1px solid light-dark(#e2e2e6, #29292d);
     border-radius: 1em;
     padding: 0.9em;
     display: grid;
@@ -281,18 +280,18 @@ const styles = /* css */ `.local-browser-session {
   }
   .ghost {
     padding: 0.45em 0.65em;
-    color: #c9c9ce;
+    color: light-dark(#3f3f46, #c9c9ce);
   }
   .cta {
     padding: 0.45em 0.85em;
-    background: #f2f2f3;
-    color: #151518;
+    background: light-dark(#18181b, #f2f2f3);
+    color: light-dark(#f1f1f3, #151518);
     font-weight: 600;
   }
   @media (hover: hover) and (pointer: fine) {
     .ghost:hover {
-      background: #ffffff0f;
-      color: white;
+      background: light-dark(#0000000a, #ffffff0f);
+      color: light-dark(#18181b, white);
     }
   }
   .pill {
@@ -335,7 +334,7 @@ const styles = /* css */ `.local-browser-session {
   .url {
     padding: 0.35em 0.7em;
     border-radius: 0.5em;
-    background: #111113;
+    background: light-dark(#f1f1f3, #111113);
     color: var(--gray);
     font-size: 0.88em;
     overflow: hidden;
@@ -347,13 +346,15 @@ const styles = /* css */ `.local-browser-session {
     gap: 0.8em;
   }
   .page {
+    /* A light web page in both themes: keep its own colors. */
+    color-scheme: dark;
     position: relative;
     display: grid;
     gap: 0.6em;
     padding: 0.9em;
     border-radius: 0.7em;
-    background: #f4f4f6;
-    color: #1b1b1f;
+    background: light-dark(#18181b, #f4f4f6);
+    color: light-dark(#f6f6f7, #1b1b1f);
     border: 2px solid transparent;
     transition: border-color 0.2s ease;
   }
@@ -368,10 +369,10 @@ const styles = /* css */ `.local-browser-session {
   }
   .page small {
     display: block;
-    color: #6b6b73;
+    color: light-dark(#9d9da5, #6b6b73);
   }
   .page .box {
-    border: 1px solid #d9d9de;
+    border: 1px solid light-dark(#3f3f46, #d9d9de);
     background: white;
     border-radius: 0.45em;
     padding: 0.35em 0.6em;
@@ -383,9 +384,9 @@ const styles = /* css */ `.local-browser-session {
     min-height: 3.1em;
   }
   .page .buy {
-    background: #1b1b1f;
-    color: white;
-    border-color: #1b1b1f;
+    background: light-dark(#f6f6f7, #1b1b1f);
+    color: light-dark(#18181b, white);
+    border-color: light-dark(#f6f6f7, #1b1b1f);
   }
   .page .hot {
     border-color: var(--blue);
@@ -397,7 +398,7 @@ const styles = /* css */ `.local-browser-session {
     height: 1em;
     margin-left: 1px;
     vertical-align: -0.15em;
-    background: #1b1b1f;
+    background: light-dark(#f6f6f7, #1b1b1f);
     animation: browser-session-blink 1s steps(2) infinite;
   }
   .cursor {
@@ -440,11 +441,11 @@ const styles = /* css */ `.local-browser-session {
       color 0.2s ease;
   }
   .steps .active {
-    background: #ffffff0d;
-    color: white;
+    background: light-dark(#0000000a, #ffffff0d);
+    color: light-dark(#18181b, white);
   }
   .steps .done {
-    color: #c9c9ce;
+    color: light-dark(#3f3f46, #c9c9ce);
   }
   .dot {
     display: grid;
@@ -458,7 +459,7 @@ const styles = /* css */ `.local-browser-session {
   }
   .done .dot {
     background: var(--green);
-    color: #0f2a1a;
+    color: light-dark(#e3f6ea, #0f2a1a);
   }
   .active .dot {
     background: var(--blue);
@@ -473,7 +474,7 @@ const styles = /* css */ `.local-browser-session {
   }
   .ask-box b {
     display: block;
-    color: #ececef;
+    color: light-dark(#18181b, #ececef);
   }
   .note {
     color: var(--orange);

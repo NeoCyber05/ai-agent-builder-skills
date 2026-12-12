@@ -254,14 +254,13 @@ const styles = /* css */ `.local-artifact-panel {
     Arial,
     sans-serif;
   letter-spacing: -0.015em;
-  color: #ececef;
-  color-scheme: dark;
+  color: light-dark(#18181b, #ececef);
   text-align: left;
-  --line: #333338;
-  --shade: #2a2a2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --violet: #b282ff;
+  --line: light-dark(#e2e2e6, #333338);
+  --shade: light-dark(#ececef, #2a2a2e);
+  --gray: light-dark(#6b6b73, #a0a0a6);
+  --blue: light-dark(#0b6bcb, #57b3ff);
+  --violet: light-dark(#6b3fd1, #b282ff);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   * {
     box-sizing: border-box;
@@ -270,8 +269,8 @@ const styles = /* css */ `.local-artifact-panel {
   .surface {
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    background: #19191b;
-    border: 1px solid #29292d;
+    background: light-dark(#ffffff, #19191b);
+    border: 1px solid light-dark(#e2e2e6, #29292d);
     border-radius: 1em;
     overflow: hidden;
   }
@@ -350,7 +349,7 @@ const styles = /* css */ `.local-artifact-panel {
     background: var(--shade);
   }
   .agent {
-    color: #d6d6da;
+    color: light-dark(#3f3f46, #d6d6da);
   }
   .shimmer {
     color: var(--gray);
@@ -360,7 +359,7 @@ const styles = /* css */ `.local-artifact-panel {
     justify-self: start;
     padding: 0.4em 0.65em;
     border: 1px solid var(--line);
-    background: #1f1f22;
+    background: light-dark(#f6f6f7, #1f1f22);
   }
   .chip[aria-pressed="true"] {
     border-color: var(--violet);
@@ -369,7 +368,7 @@ const styles = /* css */ `.local-artifact-panel {
   .composer {
     padding: 0.4em 0.4em 0.4em 0.6em;
     border-radius: 0.8em;
-    background: #1f1f22;
+    background: light-dark(#f6f6f7, #1f1f22);
     border: 1px solid var(--line);
   }
   .suggest {
@@ -382,13 +381,13 @@ const styles = /* css */ `.local-artifact-panel {
     place-items: center;
     width: 2em;
     height: 2em;
-    background: #f2f2f3;
-    color: #151518;
+    background: light-dark(#18181b, #f2f2f3);
+    color: light-dark(#f1f1f3, #151518);
   }
   .artifact {
     display: flex;
     flex-direction: column;
-    background: #151517;
+    background: light-dark(#f1f1f3, #151517);
   }
   .head,
   .foot {
@@ -412,19 +411,19 @@ const styles = /* css */ `.local-artifact-panel {
     font-size: 0.9em;
   }
   .seg [aria-pressed="true"] {
-    background: #3a3a40;
-    color: white;
+    background: light-dark(#dcdce0, #3a3a40);
+    color: light-dark(#18181b, white);
   }
   .ghost {
     padding: 0.4em 0.55em;
-    color: #c9c9ce;
+    color: light-dark(#3f3f46, #c9c9ce);
   }
   @media (hover: hover) and (pointer: fine) {
     .ghost:hover:enabled,
     .chip:hover,
     .suggest:hover:enabled {
-      background-color: #ffffff0f;
-      color: white;
+      background-color: light-dark(#0000000a, #ffffff0f);
+      color: light-dark(#18181b, white);
     }
   }
   .stage {
@@ -434,28 +433,30 @@ const styles = /* css */ `.local-artifact-panel {
     padding: 1.4em;
     min-height: 19em;
     background:
-      radial-gradient(#ffffff0d 1px, transparent 1.2px) 0 0 / 14px 14px,
-      #151517;
+      radial-gradient(light-dark(#0000000a, #ffffff0d) 1px, transparent 1.2px) 0 0 / 14px 14px,
+      light-dark(#f1f1f3, #151517);
   }
   .code {
     justify-self: stretch;
     margin: 0;
     padding: 1em;
     border-radius: 0.7em;
-    background: #0f0f11;
+    background: light-dark(#f1f1f3, #0f0f11);
     border: 1px solid var(--line);
     color: #c7d2fe;
     font: 0.86em/1.7 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     white-space: pre-wrap;
   }
   .plan {
+    /* The generated card keeps its own colors in both themes. */
+    color-scheme: dark;
     width: min(100%, 17em);
     display: grid;
     gap: 0.7em;
     padding: 1.1em;
     border-radius: 0.9em;
     background: #f7f7f9;
-    color: #1b1b1f;
+    color: light-dark(#f6f6f7, #1b1b1f);
     border: 2px solid transparent;
   }
   .plan.accent {
@@ -480,12 +481,12 @@ const styles = /* css */ `.local-artifact-panel {
   .switch button {
     justify-content: center;
     padding: 0.3em;
-    color: #55555d;
+    color: light-dark(#a1a1aa, #55555d);
     font-size: 0.9em;
   }
   .switch [aria-pressed="true"] {
     background: white;
-    color: #1b1b1f;
+    color: light-dark(#f6f6f7, #1b1b1f);
     box-shadow: 0 1px 2px #0002;
   }
   .price {
@@ -496,7 +497,7 @@ const styles = /* css */ `.local-artifact-panel {
   .price small {
     font-size: 0.42em;
     font-weight: 500;
-    color: #6b6b73;
+    color: light-dark(#9d9da5, #6b6b73);
     letter-spacing: 0;
   }
   .plan ul {
@@ -518,8 +519,8 @@ const styles = /* css */ `.local-artifact-panel {
     padding: 0.55em;
     border-radius: 0.55em;
     text-align: center;
-    background: #1b1b1f;
-    color: white;
+    background: light-dark(#f6f6f7, #1b1b1f);
+    color: light-dark(#18181b, white);
     font-weight: 600;
   }
   .accent .buy {

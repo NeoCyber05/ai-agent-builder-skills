@@ -207,12 +207,11 @@ const styles = /* css */ `.local-writing {
     Arial,
     sans-serif;
   letter-spacing: -0.01em;
-  color: #ececef;
-  color-scheme: dark;
+  color: light-dark(#18181b, #ececef);
   text-align: left;
-  --line: #2f2f34;
-  --gray: #9d9da5;
-  --accent: #5fc9b5;
+  --line: light-dark(#e2e2e6, #2f2f34);
+  --gray: light-dark(#6b6b73, #9d9da5);
+  --accent: light-dark(#0e8f79, #5fc9b5);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   * {
     box-sizing: border-box;
@@ -221,12 +220,12 @@ const styles = /* css */ `.local-writing {
   .surface {
     position: relative;
     display: grid;
-    border: 1px solid #2b2b30;
+    border: 1px solid light-dark(#ececef, #2b2b30);
     border-radius: 16px;
     overflow: hidden;
     background:
       radial-gradient(120% 60% at 50% 120%, #5fc9b51f, transparent 70%),
-      #18181a;
+      light-dark(#ffffff, #18181a);
   }
   p {
     margin: 0;
@@ -280,7 +279,7 @@ const styles = /* css */ `.local-writing {
     width: 30px;
     height: 30px;
     border-radius: 9px;
-    color: #0d1f1c;
+    color: light-dark(#ffffff, #0d1f1c);
     background: var(--accent);
   }
   .doc {
@@ -318,7 +317,7 @@ const styles = /* css */ `.local-writing {
     padding: 8px 10px;
     border-radius: 9px;
     text-align: left;
-    color: #d4d4d9;
+    color: light-dark(#3f3f46, #d4d4d9);
   }
   .ideas svg {
     color: var(--accent);
@@ -328,7 +327,7 @@ const styles = /* css */ `.local-writing {
     max-width: 85%;
     padding: 7px 11px;
     border-radius: 12px 12px 4px 12px;
-    background: #2a2a2f;
+    background: light-dark(#efeff1, #2a2a2f);
   }
   .reply {
     display: grid;
@@ -336,7 +335,7 @@ const styles = /* css */ `.local-writing {
     padding: 12px;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: #1e1e21;
+    background: light-dark(#f6f6f7, #1e1e21);
   }
   .caret {
     display: inline-block;
@@ -363,7 +362,7 @@ const styles = /* css */ `.local-writing {
     font-size: 13px;
   }
   .tools .insert {
-    color: #0d1f1c;
+    color: light-dark(#ffffff, #0d1f1c);
     background: var(--accent);
     font-weight: 500;
   }
@@ -378,7 +377,7 @@ const styles = /* css */ `.local-writing {
     padding: 5px 5px 5px 12px;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: #121214;
+    background: light-dark(#f1f1f3, #121214);
     transition: border-color 0.2s ease;
   }
   form.listening {
@@ -392,7 +391,7 @@ const styles = /* css */ `.local-writing {
     outline: 0;
   }
   form:focus-within {
-    border-color: #45454c;
+    border-color: light-dark(#c9c9cf, #45454c);
   }
   .mic,
   .send {
@@ -408,13 +407,13 @@ const styles = /* css */ `.local-writing {
     background: #5fc9b51f;
   }
   .send {
-    color: #0d1f1c;
-    background: #ececef;
+    color: light-dark(#ffffff, #0d1f1c);
+    background: light-dark(#18181b, #ececef);
   }
   .send:disabled {
     cursor: default;
-    color: #6a6a72;
-    background: #26262a;
+    color: light-dark(#a1a1aa, #6a6a72);
+    background: light-dark(#ececef, #26262a);
   }
   @keyframes blink {
     to {
@@ -425,8 +424,8 @@ const styles = /* css */ `.local-writing {
     .ideas button:hover,
     .tools button:not(.insert):hover,
     .mic:hover {
-      background: #ffffff0d;
-      color: #ececef;
+      background: light-dark(#0000000a, #ffffff0d);
+      color: light-dark(#18181b, #ececef);
     }
   }
   @media (prefers-reduced-motion: reduce) {

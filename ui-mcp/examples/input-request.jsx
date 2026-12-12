@@ -97,7 +97,7 @@ export default function InputRequest() {
           <div className="fill">
             <b id="input-request-title">Travel agent needs 3 details</b>
             <p id="input-request-why" className="fade">
-              To book your Lisbon flight I need a few things that aren’t in your
+              To book your Tokyo flight I need a few things that aren’t in your
               profile.
             </p>
           </div>
@@ -206,23 +206,22 @@ const styles = /* css */ `.local-input-request {
     Arial,
     sans-serif;
   letter-spacing: -0.015em;
-  color: #ececef;
-  color-scheme: dark;
+  color: light-dark(#18181b, #ececef);
   text-align: left;
-  --line: #333338;
-  --shade: #2a2a2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --red: #f37077;
+  --line: light-dark(#e2e2e6, #333338);
+  --shade: light-dark(#ececef, #2a2a2e);
+  --gray: light-dark(#6b6b73, #a0a0a6);
+  --blue: light-dark(#0b6bcb, #57b3ff);
+  --green: light-dark(#16884a, #64d991);
+  --red: light-dark(#cf2f3c, #f37077);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   * {
     box-sizing: border-box;
     min-width: 0;
   }
   .surface {
-    background: #19191b;
-    border: 1px solid #29292d;
+    background: light-dark(#ffffff, #19191b);
+    border: 1px solid light-dark(#e2e2e6, #29292d);
     border-radius: 1em;
     padding: 1.1em;
     display: grid;
@@ -334,7 +333,7 @@ const styles = /* css */ `.local-input-request {
   }
   .money input {
     flex: 1;
-    color: #ececef;
+    color: light-dark(#18181b, #ececef);
   }
   .money input:focus-visible {
     outline: none;
@@ -379,8 +378,8 @@ const styles = /* css */ `.local-input-request {
       color 0.18s ease;
   }
   .segments input:checked + span {
-    background: #3a3a40;
-    color: white;
+    background: light-dark(#dcdce0, #3a3a40);
+    color: light-dark(#18181b, white);
   }
   .segments input:focus-visible + span {
     outline: 2px solid var(--blue);
@@ -391,8 +390,8 @@ const styles = /* css */ `.local-input-request {
     flex-wrap: wrap;
   }
   .cta {
-    background: #f2f2f3;
-    color: #151518;
+    background: light-dark(#18181b, #f2f2f3);
+    color: light-dark(#f1f1f3, #151518);
     font-weight: 600;
     padding: 0.55em 1em;
   }
@@ -401,13 +400,13 @@ const styles = /* css */ `.local-input-request {
     align-items: center;
     gap: 0.4em;
     padding: 0.55em 0.8em;
-    color: #c9c9ce;
+    color: light-dark(#3f3f46, #c9c9ce);
   }
   @media (hover: hover) and (pointer: fine) {
     .ghost:hover,
     .icon:hover {
-      background: #ffffff0f;
-      color: white;
+      background: light-dark(#0000000a, #ffffff0f);
+      color: light-dark(#18181b, white);
     }
   }
   .mark {
@@ -421,7 +420,7 @@ const styles = /* css */ `.local-input-request {
     color: var(--gray);
   }
   .mark.accept {
-    color: #0f2a1a;
+    color: light-dark(#e3f6ea, #0f2a1a);
     background: var(--green);
   }
   .chips {
@@ -439,7 +438,7 @@ const styles = /* css */ `.local-input-request {
     display: block;
     padding: 0.6em 0.75em;
     border-radius: 0.55em;
-    background: #111113;
+    background: light-dark(#f1f1f3, #111113);
     border: 1px solid var(--line);
     color: var(--gray);
     font: 0.8em/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;

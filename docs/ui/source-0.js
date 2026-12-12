@@ -192,20 +192,19 @@ const styles = /* css */ \`.local-ai-answer {
     Arial,
     sans-serif;
   letter-spacing: -0.01em;
-  color: #ececef;
-  color-scheme: dark;
+  color: light-dark(#18181b, #ececef);
   text-align: left;
-  --line: #303035;
-  --gray: #9d9da5;
-  --blue: #6cb6ff;
+  --line: light-dark(#e2e2e6, #303035);
+  --gray: light-dark(#6b6b73, #9d9da5);
+  --blue: light-dark(#0b6bcb, #6cb6ff);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   * {
     box-sizing: border-box;
     min-width: 0;
   }
   .surface {
-    background: #19191b;
-    border: 1px solid #29292d;
+    background: light-dark(#ffffff, #19191b);
+    border: 1px solid light-dark(#e2e2e6, #29292d);
     border-radius: 16px;
     padding: 20px;
     display: grid;
@@ -259,7 +258,7 @@ const styles = /* css */ \`.local-ai-answer {
     padding: 10px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #1f1f22;
+    background: light-dark(#f6f6f7, #1f1f22);
   }
   .ref:active {
     transform: scale(0.985);
@@ -309,7 +308,7 @@ const styles = /* css */ \`.local-ai-answer {
     color: var(--blue);
   }
   .body {
-    color: #dcdce0;
+    color: light-dark(#3f3f46, #dcdce0);
   }
   .cite {
     display: inline-grid;
@@ -319,7 +318,7 @@ const styles = /* css */ \`.local-ai-answer {
     margin: 0 1px 0 3px;
     padding: 0 4px;
     border-radius: 5px;
-    background: #2b2b30;
+    background: light-dark(#ececef, #2b2b30);
     color: var(--gray);
     font-size: 11px;
     font-weight: 600;
@@ -341,7 +340,7 @@ const styles = /* css */ \`.local-ai-answer {
     gap: 10px;
     padding: 8px 10px;
     border-radius: 8px;
-    background: #1f1f22;
+    background: light-dark(#f6f6f7, #1f1f22);
   }
   .points b {
     font-weight: 500;
@@ -374,19 +373,19 @@ const styles = /* css */ \`.local-ai-answer {
     gap: 8px;
     padding: 6px 8px;
     border-radius: 8px;
-    color: #c9c9ce;
+    color: light-dark(#3f3f46, #c9c9ce);
   }
   .follow svg {
     color: var(--gray);
   }
   @media (hover: hover) and (pointer: fine) {
     .ref:hover {
-      border-color: #45454c;
+      border-color: light-dark(#c9c9cf, #45454c);
     }
     .actions button:hover,
     .follow button:hover {
-      background: #ffffff0d;
-      color: #ececef;
+      background: light-dark(#0000000a, #ffffff0d);
+      color: light-dark(#18181b, #ececef);
     }
   }
 }\`
@@ -725,7 +724,7 @@ export default function InputRequest() {
           <div className="fill">
             <b id="input-request-title">Travel agent needs 3 details</b>
             <p id="input-request-why" className="fade">
-              To book your Lisbon flight I need a few things that aren’t in your
+              To book your Tokyo flight I need a few things that aren’t in your
               profile.
             </p>
           </div>
@@ -834,23 +833,22 @@ const styles = /* css */ \`.local-input-request {
     Arial,
     sans-serif;
   letter-spacing: -0.015em;
-  color: #ececef;
-  color-scheme: dark;
+  color: light-dark(#18181b, #ececef);
   text-align: left;
-  --line: #333338;
-  --shade: #2a2a2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --red: #f37077;
+  --line: light-dark(#e2e2e6, #333338);
+  --shade: light-dark(#ececef, #2a2a2e);
+  --gray: light-dark(#6b6b73, #a0a0a6);
+  --blue: light-dark(#0b6bcb, #57b3ff);
+  --green: light-dark(#16884a, #64d991);
+  --red: light-dark(#cf2f3c, #f37077);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   * {
     box-sizing: border-box;
     min-width: 0;
   }
   .surface {
-    background: #19191b;
-    border: 1px solid #29292d;
+    background: light-dark(#ffffff, #19191b);
+    border: 1px solid light-dark(#e2e2e6, #29292d);
     border-radius: 1em;
     padding: 1.1em;
     display: grid;
@@ -962,7 +960,7 @@ const styles = /* css */ \`.local-input-request {
   }
   .money input {
     flex: 1;
-    color: #ececef;
+    color: light-dark(#18181b, #ececef);
   }
   .money input:focus-visible {
     outline: none;
@@ -1007,8 +1005,8 @@ const styles = /* css */ \`.local-input-request {
       color 0.18s ease;
   }
   .segments input:checked + span {
-    background: #3a3a40;
-    color: white;
+    background: light-dark(#dcdce0, #3a3a40);
+    color: light-dark(#18181b, white);
   }
   .segments input:focus-visible + span {
     outline: 2px solid var(--blue);
@@ -1019,8 +1017,8 @@ const styles = /* css */ \`.local-input-request {
     flex-wrap: wrap;
   }
   .cta {
-    background: #f2f2f3;
-    color: #151518;
+    background: light-dark(#18181b, #f2f2f3);
+    color: light-dark(#f1f1f3, #151518);
     font-weight: 600;
     padding: 0.55em 1em;
   }
@@ -1029,13 +1027,13 @@ const styles = /* css */ \`.local-input-request {
     align-items: center;
     gap: 0.4em;
     padding: 0.55em 0.8em;
-    color: #c9c9ce;
+    color: light-dark(#3f3f46, #c9c9ce);
   }
   @media (hover: hover) and (pointer: fine) {
     .ghost:hover,
     .icon:hover {
-      background: #ffffff0f;
-      color: white;
+      background: light-dark(#0000000a, #ffffff0f);
+      color: light-dark(#18181b, white);
     }
   }
   .mark {
@@ -1049,7 +1047,7 @@ const styles = /* css */ \`.local-input-request {
     color: var(--gray);
   }
   .mark.accept {
-    color: #0f2a1a;
+    color: light-dark(#e3f6ea, #0f2a1a);
     background: var(--green);
   }
   .chips {
@@ -1067,7 +1065,7 @@ const styles = /* css */ \`.local-input-request {
     display: block;
     padding: 0.6em 0.75em;
     border-radius: 0.55em;
-    background: #111113;
+    background: light-dark(#f1f1f3, #111113);
     border: 1px solid var(--line);
     color: var(--gray);
     font: 0.8em/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -1112,45 +1110,45 @@ import { Check, ChevronDown, RotateCcw, X } from 'lucide-react'
 const sources = [
   [
     'Slack',
-    '#team-offsite',
-    '12 people confirmed. The team prefers a walkable neighbourhood.',
+    '#growth',
+    'Signups fell 18% in the 48 hours after Tuesday’s release.',
   ],
   [
     'X',
-    '@lisbonguide',
-    'Start the morning walk at the Miradouro de Santa Luzia.',
+    '@acme_status',
+    'Several users say the Google sign-in button does nothing.',
   ],
   [
     'Notion',
-    'Offsite plan',
-    '14–16 May · Two nights, shared houses and a team dinner.',
+    'Release 4.12',
+    'The new sign-up form shipped on Tuesday at 16:00 UTC.',
   ],
   [
     'Wikipedia',
-    'Lisbon',
-    'Alfama sits between São Jorge Castle and the river.',
+    'OAuth 2.0',
+    'The redirect URI must match the one registered with the provider.',
   ],
   [
     'Maps',
-    'Alfama',
-    'The meeting point is an 8-minute walk from the waterfront.',
+    'Signups by region',
+    'The drop is steepest in Germany, France and Spain.',
   ],
   [
     'Calendar',
-    'Team dates',
-    'Everyone is free on Friday afternoon for the workshop.',
+    'Release calendar',
+    'No other change went out between Monday and Thursday.',
   ],
   [
     'Mail',
-    'Group rates',
-    'Two neighbouring apartments are available for the group.',
+    'Support inbox',
+    '23 tickets mention the Google button since Tuesday.',
   ],
 ]
 const steps = [
-  'Reading 7 sources about the trip',
-  'Comparing Alfama and Bairro Alto',
-  'Checking dates against the team calendar',
-  'Putting together two options',
+  'Reading 7 sources about the signup drop',
+  'Comparing traffic before and after release 4.12',
+  'Matching support tickets to the sign-in error',
+  'Putting together a likely cause',
 ]
 
 function Mark({ name }) {
@@ -1624,24 +1622,23 @@ const styles = /* css */ \`.local-tool-confirm {
     Arial,
     sans-serif;
   letter-spacing: -0.015em;
-  color: #ececef;
-  color-scheme: dark;
+  color: light-dark(#18181b, #ececef);
   text-align: left;
-  --line: #333338;
-  --shade: #2a2a2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --orange: #ffb347;
-  --red: #f37077;
+  --line: light-dark(#e2e2e6, #333338);
+  --shade: light-dark(#ececef, #2a2a2e);
+  --gray: light-dark(#6b6b73, #a0a0a6);
+  --blue: light-dark(#0b6bcb, #57b3ff);
+  --green: light-dark(#16884a, #64d991);
+  --orange: light-dark(#b35f00, #ffb347);
+  --red: light-dark(#cf2f3c, #f37077);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   * {
     box-sizing: border-box;
     min-width: 0;
   }
   .surface {
-    background: #19191b;
-    border: 1px solid #29292d;
+    background: light-dark(#ffffff, #19191b);
+    border: 1px solid light-dark(#e2e2e6, #29292d);
     border-radius: 1em;
     padding: 1.1em;
     display: grid;
@@ -1716,7 +1713,7 @@ const styles = /* css */ \`.local-tool-confirm {
   .say {
     display: flex;
     gap: 0.65em;
-    color: #d6d6da;
+    color: light-dark(#3f3f46, #d6d6da);
   }
   .dot {
     flex: none;
@@ -1732,7 +1729,7 @@ const styles = /* css */ \`.local-tool-confirm {
     padding: 0.95em;
     display: grid;
     gap: 0.55em;
-    background: color-mix(in srgb, var(--orange) 4%, #1d1d20);
+    background: color-mix(in srgb, var(--orange) 4%, light-dark(#f6f6f7, #1d1d20));
   }
   .chip {
     font-size: 0.8em;
@@ -1753,7 +1750,7 @@ const styles = /* css */ \`.local-tool-confirm {
     margin: 0.1em 0 0;
     padding: 0.7em 0.8em;
     border-radius: 0.55em;
-    background: #111113;
+    background: light-dark(#f1f1f3, #111113);
     border: 1px solid var(--line);
     white-space: pre-wrap;
     font-size: 0.92em;
@@ -1771,7 +1768,7 @@ const styles = /* css */ \`.local-tool-confirm {
     align-items: center;
     gap: 0.6em;
     padding: 0.5em 0.6em;
-    color: #c9c9ce;
+    color: light-dark(#3f3f46, #c9c9ce);
   }
   .choice .caret {
     width: 0.6em;
@@ -1780,8 +1777,8 @@ const styles = /* css */ \`.local-tool-confirm {
     transition: opacity 0.15s ease;
   }
   .choice[aria-current="true"] {
-    background: #ffffff0f;
-    color: white;
+    background: light-dark(#0000000a, #ffffff0f);
+    color: light-dark(#18181b, white);
   }
   .choice[aria-current="true"] .caret {
     opacity: 1;
@@ -1789,8 +1786,8 @@ const styles = /* css */ \`.local-tool-confirm {
   @media (hover: hover) and (pointer: fine) {
     .choice:hover,
     .ghost:hover {
-      background: #ffffff0f;
-      color: white;
+      background: light-dark(#0000000a, #ffffff0f);
+      color: light-dark(#18181b, white);
     }
   }
   .note input {
@@ -1803,8 +1800,8 @@ const styles = /* css */ \`.local-tool-confirm {
     display: inline-flex;
     align-items: center;
     gap: 0.4em;
-    background: #f2f2f3;
-    color: #151518;
+    background: light-dark(#18181b, #f2f2f3);
+    color: light-dark(#f1f1f3, #151518);
     font-weight: 600;
     padding: 0.55em 0.85em;
   }
@@ -1820,7 +1817,7 @@ const styles = /* css */ \`.local-tool-confirm {
     padding: 0.6em 0.75em;
     border: 1px solid var(--line);
     border-radius: 0.7em;
-    background: #1d1d20;
+    background: light-dark(#f6f6f7, #1d1d20);
     margin-bottom: 0.9em;
   }
   .hint {
@@ -2070,12 +2067,11 @@ const styles = /* css */ \`.local-writing {
     Arial,
     sans-serif;
   letter-spacing: -0.01em;
-  color: #ececef;
-  color-scheme: dark;
+  color: light-dark(#18181b, #ececef);
   text-align: left;
-  --line: #2f2f34;
-  --gray: #9d9da5;
-  --accent: #5fc9b5;
+  --line: light-dark(#e2e2e6, #2f2f34);
+  --gray: light-dark(#6b6b73, #9d9da5);
+  --accent: light-dark(#0e8f79, #5fc9b5);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   * {
     box-sizing: border-box;
@@ -2084,12 +2080,12 @@ const styles = /* css */ \`.local-writing {
   .surface {
     position: relative;
     display: grid;
-    border: 1px solid #2b2b30;
+    border: 1px solid light-dark(#ececef, #2b2b30);
     border-radius: 16px;
     overflow: hidden;
     background:
       radial-gradient(120% 60% at 50% 120%, #5fc9b51f, transparent 70%),
-      #18181a;
+      light-dark(#ffffff, #18181a);
   }
   p {
     margin: 0;
@@ -2143,7 +2139,7 @@ const styles = /* css */ \`.local-writing {
     width: 30px;
     height: 30px;
     border-radius: 9px;
-    color: #0d1f1c;
+    color: light-dark(#ffffff, #0d1f1c);
     background: var(--accent);
   }
   .doc {
@@ -2181,7 +2177,7 @@ const styles = /* css */ \`.local-writing {
     padding: 8px 10px;
     border-radius: 9px;
     text-align: left;
-    color: #d4d4d9;
+    color: light-dark(#3f3f46, #d4d4d9);
   }
   .ideas svg {
     color: var(--accent);
@@ -2191,7 +2187,7 @@ const styles = /* css */ \`.local-writing {
     max-width: 85%;
     padding: 7px 11px;
     border-radius: 12px 12px 4px 12px;
-    background: #2a2a2f;
+    background: light-dark(#efeff1, #2a2a2f);
   }
   .reply {
     display: grid;
@@ -2199,7 +2195,7 @@ const styles = /* css */ \`.local-writing {
     padding: 12px;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: #1e1e21;
+    background: light-dark(#f6f6f7, #1e1e21);
   }
   .caret {
     display: inline-block;
@@ -2226,7 +2222,7 @@ const styles = /* css */ \`.local-writing {
     font-size: 13px;
   }
   .tools .insert {
-    color: #0d1f1c;
+    color: light-dark(#ffffff, #0d1f1c);
     background: var(--accent);
     font-weight: 500;
   }
@@ -2241,7 +2237,7 @@ const styles = /* css */ \`.local-writing {
     padding: 5px 5px 5px 12px;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: #121214;
+    background: light-dark(#f1f1f3, #121214);
     transition: border-color 0.2s ease;
   }
   form.listening {
@@ -2255,7 +2251,7 @@ const styles = /* css */ \`.local-writing {
     outline: 0;
   }
   form:focus-within {
-    border-color: #45454c;
+    border-color: light-dark(#c9c9cf, #45454c);
   }
   .mic,
   .send {
@@ -2271,13 +2267,13 @@ const styles = /* css */ \`.local-writing {
     background: #5fc9b51f;
   }
   .send {
-    color: #0d1f1c;
-    background: #ececef;
+    color: light-dark(#ffffff, #0d1f1c);
+    background: light-dark(#18181b, #ececef);
   }
   .send:disabled {
     cursor: default;
-    color: #6a6a72;
-    background: #26262a;
+    color: light-dark(#a1a1aa, #6a6a72);
+    background: light-dark(#ececef, #26262a);
   }
   @keyframes blink {
     to {
@@ -2288,8 +2284,8 @@ const styles = /* css */ \`.local-writing {
     .ideas button:hover,
     .tools button:not(.insert):hover,
     .mic:hover {
-      background: #ffffff0d;
-      color: #ececef;
+      background: light-dark(#0000000a, #ffffff0d);
+      color: light-dark(#18181b, #ececef);
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -1308,12 +1308,12 @@ function usePlayback(start, total, ms = 1000) {
 }
 export default function RunControls() {
   const [text, edit] = useState(''),
-    [queue, save] = useState('Add a packing list for March weather'),
+    [queue, save] = useState('Add a short FAQ at the end'),
     [mode, set] = useState(1),
     [steer, send] = useState(''),
     [ask, toggle] = useState(true)
   const words =
-    'Day 1 — Alfama and Graça. Start at the Miradouro da Senhora do Monte before the crowds, then walk down through Graça to a late lunch at a tasca near the Feira da Ladra. Day 2 — Belém for pastries and the waterfront. Day 3 — Take a train to Sintra for the gardens.'.split(
+    'Subject — Meet the new dashboard. Hi team, starting Monday every run, its cost and anything waiting on your review live on one page. Open it from the sidebar, pin the views you use most and tell us what is missing in #feedback. Thanks for testing the beta with us.'.split(
       ' ',
     )
   const [step, advance, reset] = usePlayback(33, words.length, 340)
@@ -1329,12 +1329,12 @@ export default function RunControls() {
         }}
       >
         <div className="tile end" style={{ maxWidth: '80%', marginBottom: 15 }}>
-          Plan four days in Lisbon in March – good food, one day trip, nothing
-          too touristy.
+          Draft the launch email for the new dashboard – friendly, under 120
+          words, no jargon.
         </div>
         <div className="row">
           <span className="mark">⠿</span>
-          <b>Trip planner</b>
+          <b>Launch writer</b>
           <span className="mute">
             {step === words.length
               ? 'Done'

@@ -53,6 +53,15 @@ export const source = async (i, style) => {
   )
 }
 
+// Thumbnails are scaled cards: a popover in the top layer would escape them, so it is drawn in place there.
+if (typeof HTMLElement !== 'undefined' && HTMLElement.prototype.showPopover) {
+  const show = HTMLElement.prototype.showPopover
+  HTMLElement.prototype.showPopover = function (...args) {
+    if (!this.closest('.mini')) return show.apply(this, args)
+    this.setAttribute('data-inplace', '')
+    if (getComputedStyle(this).display === 'none') this.style.display = 'block'
+  }
+}
 const team = ['Mira Park', 'Sam Ly', 'Ivy Tran', 'Yu Lin', 'Alex Reed']
 const tasks = [
   'Sync invoices to billing',
@@ -116,7 +125,10 @@ const tabs = ['All', 'Active', 'Paused'].map((label) => ({
 function Demo({ id, m, mini, look = 'clean' }) {
   const [page, setPage] = useState(2),
     [open, setOpen] = useState(false),
-    [menuOpen, setMenuOpen] = useState(false)
+    [menuOpen, setMenuOpen] = useState(false),
+    [shown, setShown] = useState(true)
+  // Overlays start open so the preview shows them; thumbnails can't be closed.
+  const overlay = { open: mini || shown, onOpenChange: setShown }
   const anchor = useRef(null)
   // Open the menu once the preview has settled, so it lines up with its trigger.
   useEffect(() => {
@@ -304,8 +316,13 @@ function Demo({ id, m, mini, look = 'clean' }) {
       )
     case 'context-menu':
       return (
-        <Component items={tabs}>
-          <button className="demoButton">Right-click for options</button>
+        <Component items={menu(!open, () => setOpen(!open))}>
+          <div className="demoList demoTarget">
+            <small>Right-click a run</small>
+            {tasks.slice(0, 4).map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </div>
         </Component>
       )
     case 'decision-inbox':
@@ -388,7 +405,17 @@ function Demo({ id, m, mini, look = 'clean' }) {
       )
     case 'hover-card':
       return (
-        <Component content="Collects sources for your report">
+        <Component
+          {...overlay}
+          width={260}
+          content={
+            <div className="demoHover">
+              <b>Research agent</b>
+              <span>Collects sources and drafts the weekly brief.</span>
+              <small>128 sources · last run 2 hours ago</small>
+            </div>
+          }
+        >
           <button className="demoButton">Research agent</button>
         </Component>
       )
@@ -449,14 +476,28 @@ function Demo({ id, m, mini, look = 'clean' }) {
     case 'popover':
       return (
         <div>
-          {button('View details')}
+          {button('View details', () => setShown(!shown))}
           <Component
-            open={open}
-            onClose={() => setOpen(false)}
+            open={mini || shown}
+            onClose={() => setShown(false)}
             anchor={anchor}
             title="Last sync"
+            description="Completed 8 minutes ago"
           >
-            Completed 8 minutes ago
+            <div className="demoStats">
+              <span>
+                <b>1,204</b>
+                <small>Files</small>
+              </span>
+              <span>
+                <b>14</b>
+                <small>Updated</small>
+              </span>
+              <span>
+                <b>0</b>
+                <small>Errors</small>
+              </span>
+            </div>
           </Component>
         </div>
       )
@@ -566,15 +607,22 @@ function Demo({ id, m, mini, look = 'clean' }) {
         <div style={{ width: '100%' }}>
           <Component
             name="search_documents"
+            summary="Found 3 documents"
             status="success"
-            input={{ query: 'Project roadmap' }}
-            output="Found 3 results"
+            duration={840}
+            args={{ query: 'Q3 roadmap', limit: 3 }}
+            result={[
+              { title: 'Q3 roadmap', updated: 'Oct 2' },
+              { title: 'Launch checklist', updated: 'Sep 28' },
+              { title: 'Pricing notes', updated: 'Sep 21' },
+            ]}
+            defaultOpen
           />
         </div>
       )
     case 'tooltip':
       return (
-        <Component content="Copy link">
+        <Component content="Copy link" {...overlay}>
           <button className="demoButton">
             <Copy size={18} />
           </button>
@@ -587,6 +635,18 @@ function Demo({ id, m, mini, look = 'clean' }) {
           defaultExpanded={['root']}
         />
       )
+    case 'number-input':
+      return <Component label="Max retries" defaultValue={3} min={0} max={10} />
+    case 'date-picker':
+      return (
+        <Component
+          label="Run on"
+          defaultValue={new Date(2026, 11, 14)}
+          defaultOpen
+        />
+      )
+    case 'color-picker':
+      return <Component defaultValue="#0190FE" {...overlay} />
     case 'logo-marquee':
       return (
         <div style={{ width: 460 }}>
@@ -770,7 +830,13 @@ export function Preview({ item, style, mini = false }) {
       if (!width || !height) return
       // Screens zoom past the card edge and crop from the top left so text stays
       // legible; blocks fill the width and crop at the bottom; the rest fit whole.
-      const zoom = { screens: 1.25, blocks: 0.96 }[item.section]
+      // Content so tall that fitting it whole would make it unreadable is read like a block:
+      // fit the width, crop the bottom.
+      const tall =
+        item.section === 'components' &&
+        (target.clientHeight * 0.9) / height < 0.45
+      target.toggleAttribute('data-tall', tall)
+      const zoom = { screens: 1.25, blocks: 0.96 }[item.section] || (tall && 0.9)
       const scale = zoom
         ? Math.min(1, (target.clientWidth * zoom) / width)
         : Math.min(
@@ -783,8 +849,17 @@ export function Preview({ item, style, mini = false }) {
     const observer = new ResizeObserver(fit)
     observer.observe(target)
     observer.observe(content)
+    // The sample keeps its width, so watch the demo too: text that grows after load would overflow.
+    const added = new MutationObserver(() => {
+      for (const child of content.children) observer.observe(child)
+    })
+    added.observe(content, { childList: true })
+    for (const child of content.children) observer.observe(child)
     fit()
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      added.disconnect()
+    }
   }, [mini, visible, item.id, style])
   const View = demos[path(item, style)]
   return (

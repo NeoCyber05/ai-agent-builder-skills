@@ -5,45 +5,45 @@ import { Check, ChevronDown, RotateCcw, X } from 'lucide-react'
 const sources = [
   [
     'Slack',
-    '#team-offsite',
-    '12 people confirmed. The team prefers a walkable neighbourhood.',
+    '#growth',
+    'Signups fell 18% in the 48 hours after Tuesday’s release.',
   ],
   [
     'X',
-    '@lisbonguide',
-    'Start the morning walk at the Miradouro de Santa Luzia.',
+    '@acme_status',
+    'Several users say the Google sign-in button does nothing.',
   ],
   [
     'Notion',
-    'Offsite plan',
-    '14–16 May · Two nights, shared houses and a team dinner.',
+    'Release 4.12',
+    'The new sign-up form shipped on Tuesday at 16:00 UTC.',
   ],
   [
     'Wikipedia',
-    'Lisbon',
-    'Alfama sits between São Jorge Castle and the river.',
+    'OAuth 2.0',
+    'The redirect URI must match the one registered with the provider.',
   ],
   [
     'Maps',
-    'Alfama',
-    'The meeting point is an 8-minute walk from the waterfront.',
+    'Signups by region',
+    'The drop is steepest in Germany, France and Spain.',
   ],
   [
     'Calendar',
-    'Team dates',
-    'Everyone is free on Friday afternoon for the workshop.',
+    'Release calendar',
+    'No other change went out between Monday and Thursday.',
   ],
   [
     'Mail',
-    'Group rates',
-    'Two neighbouring apartments are available for the group.',
+    'Support inbox',
+    '23 tickets mention the Google button since Tuesday.',
   ],
 ]
 const steps = [
-  'Reading 7 sources about the trip',
-  'Comparing Alfama and Bairro Alto',
-  'Checking dates against the team calendar',
-  'Putting together two options',
+  'Reading 7 sources about the signup drop',
+  'Comparing traffic before and after release 4.12',
+  'Matching support tickets to the sign-in error',
+  'Putting together a likely cause',
 ]
 
 function Mark({ name }) {

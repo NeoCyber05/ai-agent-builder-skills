@@ -192,20 +192,19 @@ const styles = /* css */ `.local-ai-answer {
     Arial,
     sans-serif;
   letter-spacing: -0.01em;
-  color: #ececef;
-  color-scheme: dark;
+  color: light-dark(#18181b, #ececef);
   text-align: left;
-  --line: #303035;
-  --gray: #9d9da5;
-  --blue: #6cb6ff;
+  --line: light-dark(#e2e2e6, #303035);
+  --gray: light-dark(#6b6b73, #9d9da5);
+  --blue: light-dark(#0b6bcb, #6cb6ff);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   * {
     box-sizing: border-box;
     min-width: 0;
   }
   .surface {
-    background: #19191b;
-    border: 1px solid #29292d;
+    background: light-dark(#ffffff, #19191b);
+    border: 1px solid light-dark(#e2e2e6, #29292d);
     border-radius: 16px;
     padding: 20px;
     display: grid;
@@ -259,7 +258,7 @@ const styles = /* css */ `.local-ai-answer {
     padding: 10px;
     border: 1px solid var(--line);
     border-radius: 10px;
-    background: #1f1f22;
+    background: light-dark(#f6f6f7, #1f1f22);
   }
   .ref:active {
     transform: scale(0.985);
@@ -309,7 +308,7 @@ const styles = /* css */ `.local-ai-answer {
     color: var(--blue);
   }
   .body {
-    color: #dcdce0;
+    color: light-dark(#3f3f46, #dcdce0);
   }
   .cite {
     display: inline-grid;
@@ -319,7 +318,7 @@ const styles = /* css */ `.local-ai-answer {
     margin: 0 1px 0 3px;
     padding: 0 4px;
     border-radius: 5px;
-    background: #2b2b30;
+    background: light-dark(#ececef, #2b2b30);
     color: var(--gray);
     font-size: 11px;
     font-weight: 600;
@@ -341,7 +340,7 @@ const styles = /* css */ `.local-ai-answer {
     gap: 10px;
     padding: 8px 10px;
     border-radius: 8px;
-    background: #1f1f22;
+    background: light-dark(#f6f6f7, #1f1f22);
   }
   .points b {
     font-weight: 500;
@@ -374,19 +373,19 @@ const styles = /* css */ `.local-ai-answer {
     gap: 8px;
     padding: 6px 8px;
     border-radius: 8px;
-    color: #c9c9ce;
+    color: light-dark(#3f3f46, #c9c9ce);
   }
   .follow svg {
     color: var(--gray);
   }
   @media (hover: hover) and (pointer: fine) {
     .ref:hover {
-      border-color: #45454c;
+      border-color: light-dark(#c9c9cf, #45454c);
     }
     .actions button:hover,
     .follow button:hover {
-      background: #ffffff0d;
-      color: #ececef;
+      background: light-dark(#0000000a, #ffffff0d);
+      color: light-dark(#18181b, #ececef);
     }
   }
 }`

@@ -100,7 +100,7 @@ def check_navigation(page, base):
     page.locator('.ts-more').click()
     expect(page.locator('.ts-chip[aria-pressed]')).to_have_count(7)
     page.locator('.ts-chip').first.click()
-    expect(page.locator('.ts-note')).to_contain_text('12 people')
+    expect(page.locator('.ts-note')).to_contain_text('Signups fell 18%')
     page.locator('.ts-toggle').click()
     expect(page.locator('.ts-history')).to_be_hidden()
     page.locator('.ts-toggle').click()
