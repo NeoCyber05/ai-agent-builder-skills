@@ -21,7 +21,7 @@ First-stage retrievers score fast and coarsely. The model reads best from a few 
 
 ## Core Mechanism & Responsibility Split
 
-Retrieve a wide candidate set (for example 50–100), rerank with a cross-encoder or a model reranker, and keep a small top-k (for example 3–8) sized to the context budget. Contextual compression then keeps only the sentences relevant to the query, by extraction or by summarization, as in RECOMP.
+Retrieve a wide candidate set (for example 50–100), rerank with a cross-encoder or a model reranker, and keep a small top-k (for example 3–8) sized to the context budget. Contextual compression then keeps only the sentences relevant to the query, by extraction or by summarization with a prompted model.
 
 - **LLM Proposes:** Relevance scores (model reranker) or compressed passage text.
 - **Deterministic Code Enforces:** Candidate count, final top-k, the token budget, a relevance floor below which passages are dropped, and the source chunk id carried through reranking and compression.
@@ -53,5 +53,4 @@ Retrieve a wide candidate set (for example 50–100), rerank with a cross-encode
 ## References
 
 - https://arxiv.org/abs/1901.04085
-- https://arxiv.org/abs/2310.04408
 - https://arxiv.org/abs/2307.03172

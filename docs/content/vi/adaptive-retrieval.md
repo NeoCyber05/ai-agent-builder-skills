@@ -15,7 +15,7 @@ Luôn tìm một lần thì không đủ cho câu nhiều bước; luôn lặp t
 - **Chi phí:** Vòng lặp không giới hạn lặp lại lượt tìm và đốt token.
 
 ## Chia trách nhiệm
-Adaptive-RAG phân loại độ phức tạp của câu hỏi rồi chuyển sang không truy xuất, một bước, hoặc nhiều bước. Agentic RAG đưa việc tìm kiếm thành một tool trong vòng lặp có giới hạn, để model tự quyết khi nào và tìm gì. Các cách multi-hop như IRCoT xen truy xuất với các bước suy luận, dùng mỗi bước để đặt câu hỏi cho bước sau.
+Một bộ định tuyến phân loại độ phức tạp của câu hỏi, bằng model dùng prompt hoặc luật đơn giản, rồi chuyển sang không truy xuất, một bước, hoặc nhiều bước. Agentic RAG đưa việc tìm kiếm thành một tool trong vòng lặp có giới hạn, để model tự quyết khi nào và tìm gì. Các cách multi-hop như IRCoT xen truy xuất với các bước suy luận, dùng mỗi bước để đặt câu hỏi cho bước sau. FLARE truy xuất ngay trong lúc viết câu trả lời dài: model viết nháp câu tiếp theo, và khi có token dưới ngưỡng tin cậy, code dùng câu nháp làm truy vấn, tìm tài liệu rồi viết lại câu đó. Cách này cần API trả về log-probability của token.
 
 - **LLM đề xuất:** Hướng xử lý hoặc câu hỏi tiếp theo, và khi nào bằng chứng đã đủ.
 - **Code kiểm soát:** Số bước tối đa, ngân sách token và thời gian, loại trùng bằng chứng, dừng khi một bước chỉ trả về chunk đã biết, cùng bộ lọc cho mọi bước, và log từng bước.

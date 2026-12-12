@@ -1,7 +1,7 @@
 # RAG Baseline (`rag-baseline`)
 
 > **Role:** `foundation` | **Domain:** `rag` | **Maturity:** `established` | **Min Tier:** `Tier 0`
-> **Aliases:** Naive RAG, Advanced RAG, Modular RAG | **Requires:** none | **Pairs with:** retrieval-evaluation, hybrid-search, grounded-answers | **Conflicts with:** none
+> **Aliases:** Naive RAG, Advanced RAG, Modular RAG, Cache-Augmented Generation (CAG) | **Requires:** none | **Pairs with:** retrieval-evaluation, hybrid-search, grounded-answers | **Conflicts with:** none
 
 **Summary:** Decide whether retrieval is needed, then build the smallest measurable pipeline before adding any technique.
 
@@ -21,6 +21,8 @@ Teams pick advanced techniques before they know where the simple pipeline fails,
 - **Freshness vs. Build Cost:** Retrieval follows source changes; a prompt-embedded reference must be redeployed.
 
 The survey taxonomy names three stages. **Naive RAG** retrieves top-k chunks and generates. **Advanced RAG** adds tuning before retrieval (chunking, query rewriting) and after it (reranking, compression). **Modular RAG** treats each stage as a swappable module. This skill's pattern index is organized the modular way: pick a module per stage only when a measured gap calls for it.
+
+**Cache-Augmented Generation (CAG)** is the no-retrieval end of this choice: load the whole knowledge base into a long-context model once, precompute its KV cache, and reuse the cache for every query. It fits only when the corpus fits the context window, changes rarely, and has no per-user access rules, because every user reads the same cache.
 
 ## Core Mechanism & Responsibility Split
 
@@ -57,3 +59,4 @@ The survey taxonomy names three stages. **Naive RAG** retrieves top-k chunks and
 - https://arxiv.org/abs/2005.11401
 - https://arxiv.org/abs/2312.10997
 - https://arxiv.org/abs/2307.03172
+- https://arxiv.org/abs/2412.15605

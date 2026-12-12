@@ -1,6 +1,6 @@
 # Technique Index (`rag-design`)
 
-Find a named RAG technique, open its primary card, and use "see also" only for the related behavior listed. Each name has one primary card.
+Find a named RAG technique, open its primary card, and use "see also" only for the related behavior listed. Each name has one primary card. The skill covers techniques that work with off-the-shelf models; methods that require training or fine-tuning a model are out of scope.
 
 | Technique | What it is | Primary card | See also |
 |---|---|---|---|
@@ -15,8 +15,11 @@ Find a named RAG technique, open its primary card, and use "see also" only for t
 | Agentic RAG | Model decides when and where to search | [adaptive-retrieval](patterns/adaptive-retrieval.md) | — |
 | Adaptive RAG | Retrieval depth chosen by query complexity | [adaptive-retrieval](patterns/adaptive-retrieval.md) | — |
 | Multi-hop RAG | Iterative retrieval where each hop informs the next | [adaptive-retrieval](patterns/adaptive-retrieval.md) | [query-transformation](patterns/query-transformation.md) |
-| Self-RAG | Model decides when to retrieve and critiques relevance and support | [grounded-answers](patterns/grounded-answers.md) | [corrective-retrieval](patterns/corrective-retrieval.md) for passage relevance grading |
-| Corrective RAG (CRAG) | Grade retrieval, then correct or fall back | [corrective-retrieval](patterns/corrective-retrieval.md) | — |
+| Retrieval Grading | Grade the retrieved set, then refine, fall back, or abstain | [corrective-retrieval](patterns/corrective-retrieval.md) | [grounded-answers](patterns/grounded-answers.md) for answer support |
+| Active Retrieval (FLARE) | Retrieve when a drafted sentence has low-confidence tokens | [adaptive-retrieval](patterns/adaptive-retrieval.md) | — |
+| HippoRAG | Knowledge graph ranked with Personalized PageRank | [knowledge-graph-retrieval](patterns/knowledge-graph-retrieval.md) | — |
+| Cache-Augmented Generation (CAG) | Preload the whole corpus and reuse its KV cache, no retrieval | [rag-baseline](patterns/rag-baseline.md) | — |
+| Proposition Retrieval | Index one-fact statements instead of passages | [chunking-strategy](patterns/chunking-strategy.md) | [contextual-chunks](patterns/contextual-chunks.md) |
 | Hierarchical RAG | Retrieve across document structure levels | [contextual-chunks](patterns/contextual-chunks.md) | [summary-tree-index](patterns/summary-tree-index.md) |
 | Parent-Child Retrieval, Small-to-Big | Search small chunks, return the parent section | [contextual-chunks](patterns/contextual-chunks.md) | — |
 | Contextual Retrieval | Prepend document context to each chunk before indexing | [contextual-chunks](patterns/contextual-chunks.md) | — |

@@ -15,11 +15,11 @@ Model sinh câu trả lời từ bất cứ thứ gì nó được đưa. Truy x
 - **Rủi ro dữ liệu đi ra ngoài:** Dự phòng bằng web search gửi câu hỏi ra bên ngoài và mang chữ không tin cậy về.
 
 ## Chia trách nhiệm
-CRAG dùng một bộ đánh giá truy xuất nhẹ để gắn nhãn tập kết quả là đúng, sai, hoặc mơ hồ. Đúng: tinh lọc các đoạn về phần liên quan. Sai: bỏ chúng và dùng nguồn khác, trong bài báo là web search. Mơ hồ: kết hợp cả hai. Ở hệ thống nội bộ, dự phòng thường là index khác, một câu hỏi làm rõ, hoặc từ chối; chỉ dùng web search khi chính sách cho phép dữ liệu đi ra ngoài.
+Một bộ chấm, là model dùng prompt hoặc điểm reranker kèm ngưỡng, gắn nhãn tập kết quả là đúng, sai, hoặc mơ hồ. Đúng: tinh lọc các đoạn về phần liên quan. Sai: bỏ chúng và dùng nguồn khác. Mơ hồ: kết hợp cả hai. Ở hệ thống nội bộ, dự phòng thường là index khác, một câu hỏi làm rõ, hoặc từ chối; chỉ dùng web search khi chính sách cho phép dữ liệu đi ra ngoài.
 
-Self-RAG làm cùng phép kiểm tra độ liên quan của đoạn văn bằng lời phê bình do model sinh; card chính của nó là `grounded-answers`.
+Việc kiểm tra câu trả lời cuối có được bằng chứng ủng hộ hay không nằm ở `grounded-answers`.
 
-- **LLM đề xuất:** Mức chấm độ liên quan (hoặc một bộ đánh giá nhỏ đã huấn luyện làm việc này).
+- **LLM đề xuất:** Mức chấm độ liên quan, trừ khi điểm reranker và ngưỡng quyết định thay.
 - **Code kiểm soát:** Ngưỡng chấm, thứ tự dự phòng, chính sách cho dữ liệu đi ra ngoài, bộ lọc quyền trên nguồn dự phòng, và câu trả lời từ chối hoặc hỏi lại.
 
 ## Nguyên tắc bắt buộc

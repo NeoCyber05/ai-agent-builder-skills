@@ -1,7 +1,7 @@
 # Adaptive Retrieval Depth (`adaptive-retrieval`)
 
 > **Role:** `retrieval` | **Domain:** `rag` | **Maturity:** `established` | **Min Tier:** `Tier 1`
-> **Aliases:** Adaptive RAG, Agentic RAG, Multi-hop RAG | **Requires:** none | **Pairs with:** query-transformation, corrective-retrieval, grounded-answers | **Conflicts with:** none
+> **Aliases:** Adaptive RAG, Agentic RAG, Multi-hop RAG, Active Retrieval (FLARE) | **Requires:** none | **Pairs with:** query-transformation, corrective-retrieval, grounded-answers | **Conflicts with:** none
 
 **Summary:** Choose per query between no retrieval, one pass, or a bounded multi-step search loop.
 
@@ -22,7 +22,7 @@ Always retrieving once under-serves multi-step questions; always looping over-sp
 
 ## Core Mechanism & Responsibility Split
 
-Adaptive-RAG classifies query complexity and routes to no retrieval, single-step, or multi-step retrieval. Agentic RAG exposes search as a tool inside a bounded loop, so the model decides when and what to search. Multi-hop methods such as IRCoT interleave retrieval with reasoning steps, using each step to form the next query.
+A router classifies query complexity, with a prompted model or simple rules, and sends each query to no retrieval, single-step, or multi-step retrieval. Agentic RAG exposes search as a tool inside a bounded loop, so the model decides when and what to search. Multi-hop methods such as IRCoT interleave retrieval with reasoning steps, using each step to form the next query. FLARE retrieves during long answers: the model drafts the next sentence, and when any token falls below a confidence threshold, code uses the draft as a query, retrieves, and regenerates that sentence. It needs token log-probabilities from the model API.
 
 - **LLM Proposes:** The route or the next query, and when evidence is sufficient.
 - **Deterministic Code Enforces:** Maximum hops, token and time budgets, deduplication of retrieved evidence, a stop when a hop returns only known chunks, the same filters on every hop, and per-hop logs.
@@ -53,5 +53,5 @@ Adaptive-RAG classifies query complexity and routes to no retrieval, single-step
 
 ## References
 
-- https://arxiv.org/abs/2403.14403
 - https://arxiv.org/abs/2212.10509
+- https://arxiv.org/abs/2305.06983

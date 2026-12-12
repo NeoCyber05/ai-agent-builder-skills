@@ -60,7 +60,7 @@
     },
     {
       "name": "rag-design",
-      "description": "Design, extend, or debug a RAG pipeline: ingestion, chunking, indexing, hybrid search, query rewriting, reranking, grounded answers, and retrieval evals. Use when a user names a RAG technique (GraphRAG, HyDE, RAPTOR, CRAG…) or reports missing, wrong, or unsupported retrieved answers. Agent memory and topology stay with agent-architecture.",
+      "description": "Design, extend, or debug a RAG pipeline: ingestion, chunking, indexing, hybrid search, query rewriting, reranking, grounded answers, and retrieval evals. Use when a user names a RAG technique (GraphRAG, HyDE, RAPTOR, CAG…) or reports missing, wrong, or unsupported retrieved answers. Agent memory and topology stay with agent-architecture.",
       "path": "skills/rag-design",
       "version": "0.1.0"
     }

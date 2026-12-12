@@ -14,7 +14,7 @@ Retriever bước đầu chấm điểm nhanh và thô. Model đọc tốt nhấ
 - **Ngân sách context:** Mỗi đoạn thêm vào đều tốn token và tranh sự chú ý.
 
 ## Chia trách nhiệm
-Lấy một tập ứng viên rộng (ví dụ 50 đến 100), rerank bằng cross-encoder hoặc model rerank, rồi giữ một top-k nhỏ (ví dụ 3 đến 8) vừa ngân sách context. Nén context sau đó chỉ giữ các câu liên quan tới câu hỏi, bằng cách trích hoặc tóm tắt, như trong RECOMP.
+Lấy một tập ứng viên rộng (ví dụ 50 đến 100), rerank bằng cross-encoder hoặc model rerank, rồi giữ một top-k nhỏ (ví dụ 3 đến 8) vừa ngân sách context. Nén context sau đó chỉ giữ các câu liên quan tới câu hỏi, bằng cách trích hoặc tóm tắt với một model dùng prompt.
 
 - **LLM đề xuất:** Điểm liên quan (với model rerank) hoặc nội dung đoạn đã nén.
 - **Code kiểm soát:** Số ứng viên, top-k cuối, ngân sách token, ngưỡng liên quan tối thiểu để loại đoạn, và chunk id nguồn đi theo qua cả rerank lẫn nén.

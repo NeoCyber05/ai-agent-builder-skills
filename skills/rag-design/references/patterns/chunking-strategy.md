@@ -1,7 +1,7 @@
 # Chunking Strategy (`chunking-strategy`)
 
 > **Role:** `indexing` | **Domain:** `rag` | **Maturity:** `established` | **Min Tier:** `Tier 0`
-> **Aliases:** Semantic Chunking, Late Chunking | **Requires:** none | **Pairs with:** contextual-chunks, retrieval-evaluation | **Conflicts with:** none
+> **Aliases:** Semantic Chunking, Late Chunking, Proposition Retrieval | **Requires:** none | **Pairs with:** contextual-chunks, retrieval-evaluation | **Conflicts with:** none
 
 **Summary:** Split documents along their structure first, and use semantic or late chunking only when measured recall improves.
 
@@ -24,11 +24,12 @@ The chunk is the unit that gets scored. Too large and it dilutes the match; too 
 1. **Structure-aware splitting.** Split on headings, paragraphs, list items, table boundaries, and code blocks, then pack to a target size with modest overlap. Keep the heading path with each chunk. Start here.
 2. **Semantic chunking.** Embed sentences and split where similarity between neighbors drops. Helps long unstructured prose; costs an embedding pass at index time and can produce uneven sizes.
 3. **Late chunking.** Run a long-context embedding model over the whole document, then pool token embeddings per chunk span. Each chunk vector reflects references elsewhere in the document, such as "it" or "the company". Requires a long-context embedder and documents within its window. Maturity: `emerging`.
+4. **Propositions.** Prompt a model to rewrite each passage into short, self-contained statements that each carry one fact, and index those. Finer units raised retrieval recall in the Dense X Retrieval study and shorten the context, at the cost of one model call per passage at index time and the risk that a rewrite drops a qualifier. Keep a link from each proposition to its source passage. Maturity: `emerging`.
 
 ## Core Mechanism & Responsibility Split
 
-- **LLM Proposes:** Nothing by default. Optionally a title or summary per section, stored with its model version.
-- **Deterministic Code Enforces:** Boundaries, target size and overlap, keeping tables and code blocks whole, and the heading path in chunk metadata.
+- **LLM Proposes:** Nothing by default. Optionally a title or summary per section, or propositions, stored with its model version.
+- **Deterministic Code Enforces:** Boundaries, target size and overlap, keeping tables and code blocks whole, the heading path in chunk metadata, and the link from each proposition to its source passage.
 
 ## Implementation Invariants
 
@@ -58,3 +59,4 @@ The chunk is the unit that gets scored. Too large and it dilutes the match; too 
 
 - https://www.trychroma.com/research/evaluating-chunking
 - https://arxiv.org/abs/2409.04701
+- https://arxiv.org/abs/2312.06648

@@ -16,6 +16,8 @@ Nhiều nhóm chọn kỹ thuật nâng cao trước khi biết pipeline đơn g
 
 Bài survey chia RAG thành ba giai đoạn. **Naive RAG** lấy top-k chunk rồi sinh câu trả lời. **Advanced RAG** thêm tinh chỉnh trước khi tìm (chia chunk, viết lại câu hỏi) và sau khi tìm (rerank, nén). **Modular RAG** coi mỗi tầng là một module thay thế được. Bảng pattern của skill này tổ chức theo kiểu modular: mỗi tầng chỉ chọn module khi có lỗ hổng đo được.
 
+**Cache-Augmented Generation (CAG)** là đầu không truy xuất của lựa chọn này: nạp cả kho tri thức vào một model context dài một lần, tính sẵn KV cache, rồi dùng lại cache đó cho mọi câu hỏi. Chỉ hợp khi kho vừa cửa sổ context, ít thay đổi và không có phân quyền theo người dùng, vì mọi người dùng đều đọc cùng một cache.
+
 ## Chia trách nhiệm
 - **LLM đề xuất:** Câu trả lời, chỉ viết từ các đoạn được đưa vào, kèm trích dẫn cho từng ý.
 - **Code kiểm soát:** Parse và chia chunk theo cấu trúc, bộ lọc quyền, lời gọi retriever, giới hạn top-k và ngân sách token, kiểm tra trích dẫn có thật, và nhánh từ chối khi không tìm được gì liên quan.

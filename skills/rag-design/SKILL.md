@@ -1,7 +1,7 @@
 ---
 name: rag-design
 description: >-
-  Design, extend, or debug a RAG pipeline: ingestion, chunking, indexing, hybrid search, query rewriting, reranking, grounded answers, and retrieval evals. Use when a user names a RAG technique (GraphRAG, HyDE, RAPTOR, CRAG…) or reports missing, wrong, or unsupported retrieved answers. Agent memory and topology stay with agent-architecture.
+  Design, extend, or debug a RAG pipeline: ingestion, chunking, indexing, hybrid search, query rewriting, reranking, grounded answers, and retrieval evals. Use when a user names a RAG technique (GraphRAG, HyDE, RAPTOR, CAG…) or reports missing, wrong, or unsupported retrieved answers. Agent memory and topology stay with agent-architecture.
 license: MIT
 metadata:
   version: "0.1.0"
@@ -16,7 +16,7 @@ Build the simplest retrieval pipeline that passes measured evals. Add a techniqu
 
 | The request | Start with | Then |
 |---|---|---|
-| Names a technique, such as GraphRAG, HyDE, RAPTOR, or Self-RAG | [Technique index](references/technique-index.md) | Open the primary card. State the problem it solves, what it needs, what it costs, the cheaper option that may suffice, and the eval that would prove it helps. Give a verdict for this system: use, not yet, or does not fit. |
+| Names a technique, such as GraphRAG, HyDE, RAPTOR, or CAG | [Technique index](references/technique-index.md) | Open the primary card. State the problem it solves, what it needs, what it costs, the cheaper option that may suffice, and the eval that would prove it helps. Give a verdict for this system: use, not yet, or does not fit. |
 | Reports a symptom | [Symptom index](references/symptoms.md) | Run the evidence trace below before recommending a fix. |
 | Asks for a new pipeline or a broad improvement | [Pattern index](references/pattern-index.md) | Follow the design workflow. |
 

@@ -17,9 +17,10 @@ Chunk là đơn vị được chấm điểm. Quá to thì loãng độ khớp; 
 1. **Chia theo cấu trúc.** Chia theo tiêu đề, đoạn văn, mục danh sách, ranh giới bảng và khối code, rồi gom tới kích thước mục tiêu với độ chồng lấn vừa phải. Giữ đường dẫn tiêu đề cùng mỗi chunk. Bắt đầu từ đây.
 2. **Semantic chunking.** Embed từng câu và cắt ở chỗ độ tương đồng giữa hai câu liền nhau giảm. Có ích cho văn xuôi dài không cấu trúc; tốn một lượt embedding lúc index và có thể tạo chunk to nhỏ không đều.
 3. **Late chunking.** Chạy model embedding context dài trên cả tài liệu, rồi gộp embedding token theo từng đoạn chunk. Vector của mỗi chunk phản ánh cả các chỗ tham chiếu ở phần khác của tài liệu, như "nó" hay "công ty". Cần embedder context dài và tài liệu nằm vừa cửa sổ của nó. Độ chín: `emerging`.
+4. **Proposition.** Dùng prompt cho model viết lại mỗi đoạn thành các câu ngắn, tự đứng được, mỗi câu mang đúng một sự kiện, rồi index các câu đó. Trong nghiên cứu Dense X Retrieval, đơn vị nhỏ hơn giúp recall cao hơn và context ngắn hơn, đổi lại tốn một lần gọi model cho mỗi đoạn lúc index và có nguy cơ bản viết lại làm rơi điều kiện. Giữ liên kết từ mỗi proposition về đoạn gốc. Độ chín: `emerging`.
 
 ## Chia trách nhiệm
-- **LLM đề xuất:** Mặc định không có gì. Tuỳ chọn tiêu đề hoặc tóm tắt cho từng mục, lưu kèm phiên bản model.
+- **LLM đề xuất:** Mặc định không có gì. Tuỳ chọn tiêu đề, tóm tắt cho từng mục, hoặc proposition, lưu kèm phiên bản model.
 - **Code kiểm soát:** Ranh giới chia, kích thước mục tiêu và độ chồng lấn, giữ nguyên bảng và khối code, và đường dẫn tiêu đề trong metadata chunk.
 
 ## Nguyên tắc bắt buộc

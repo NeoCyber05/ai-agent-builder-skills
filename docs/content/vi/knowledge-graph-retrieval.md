@@ -15,7 +15,7 @@ Tìm theo độ giống trả về các đoạn trông giống câu hỏi. Nó k
 - **Chi phí cập nhật:** Một số thiết kế dựng lại tóm tắt cộng đồng khi có thay đổi; thiết kế cập nhật tăng dần đánh đổi độ đầy đủ lấy chi phí.
 
 ## Chia trách nhiệm
-GraphRAG dùng model trích một đồ thị thực thể từ kho, gom các thực thể liên quan chặt thành cộng đồng, và sinh sẵn tóm tắt cho từng cộng đồng. Câu hỏi trên cả kho được trả lời bằng cách ghép các câu trả lời bộ phận từ tóm tắt cộng đồng. LightRAG kết hợp đồ thị với tìm vector ở hai mức, thực thể cụ thể và chủ đề rộng, và hỗ trợ cập nhật tăng dần.
+GraphRAG dùng model trích một đồ thị thực thể từ kho, gom các thực thể liên quan chặt thành cộng đồng, và sinh sẵn tóm tắt cho từng cộng đồng. Câu hỏi trên cả kho được trả lời bằng cách ghép các câu trả lời bộ phận từ tóm tắt cộng đồng. LightRAG kết hợp đồ thị với tìm vector ở hai mức, thực thể cụ thể và chủ đề rộng, và hỗ trợ cập nhật tăng dần. HippoRAG dựng đồ thị bằng cách cho model trích thông tin mở, rồi xếp hạng các nút bằng Personalized PageRank bắt đầu từ các thực thể trong câu hỏi; HippoRAG 2 đưa thêm nút đoạn văn vào cùng đồ thị để phép duyệt trả về đoạn văn trực tiếp.
 
 - **LLM đề xuất:** Thực thể, quan hệ và tóm tắt cộng đồng lúc index; lúc truy vấn là thực thể hoặc chủ đề cần tra.
 - **Code kiểm soát:** Schema thực thể, luật hợp nhất thực thể, liên kết nguồn từ mọi nút và cạnh về chunk gốc, lọc quyền trên nút và cạnh, giới hạn độ sâu duyệt, và lịch cập nhật.

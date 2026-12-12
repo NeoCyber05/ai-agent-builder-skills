@@ -16,7 +16,7 @@ Model có thể trích một đoạn có thật nhưng đoạn đó không nói 
 ## Chia trách nhiệm
 Model chỉ trả lời từ các đoạn trong context và trích một id đoạn cho mỗi ý. Code kiểm tra mọi id được trích có nằm trong context cuối cùng. Một bước kiểm tra mức ủng hộ, bằng model NLI hoặc judge đã hiệu chỉnh, xem đoạn được trích có thật sự ủng hộ ý đó không. Ý không được ủng hộ thì sửa một lần hoặc bỏ; khi không đủ bằng chứng, câu trả lời nói rõ và nêu cái gì còn thiếu.
 
-Self-RAG huấn luyện model tự quyết khi nào cần truy xuất và tự phát ra lời phê bình về độ liên quan của đoạn, về việc output có được ủng hộ không, và về độ hữu ích. Reflection và kiểm tra câu trả lời bằng prompt là bản không cần huấn luyện: viết nháp, đối chiếu với bằng chứng, sửa. Việc chấm cả tập đoạn văn tìm được nằm ở `corrective-retrieval`.
+Reflection và kiểm tra câu trả lời bằng prompt thêm một vòng: viết nháp, đối chiếu từng ý với bằng chứng, sửa. Việc chấm cả tập đoạn văn tìm được nằm ở `corrective-retrieval`.
 
 - **LLM đề xuất:** Câu trả lời kèm id đoạn cho từng ý; tuỳ chọn một lời tự phê bình.
 - **Code kiểm soát:** Kiểm tra trích dẫn có trong context cuối, kiểm tra mức ủng hộ, sửa hoặc bỏ ý không được ủng hộ với giới hạn số vòng, và câu trả lời từ chối.

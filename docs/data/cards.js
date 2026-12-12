@@ -943,7 +943,7 @@ window.CARDS = [
    "Domain": "rag",
    "Maturity": "established",
    "Min Tier": "Tier 0",
-   "Aliases": "Naive RAG, Advanced RAG, Modular RAG",
+   "Aliases": "Naive RAG, Advanced RAG, Modular RAG, Cache-Augmented Generation (CAG)",
    "Requires": "none",
    "Pairs with": "retrieval-evaluation, hybrid-search, grounded-answers",
    "Conflicts with": "none"
@@ -987,7 +987,7 @@ window.CARDS = [
    "Domain": "rag",
    "Maturity": "established",
    "Min Tier": "Tier 0",
-   "Aliases": "Semantic Chunking, Late Chunking",
+   "Aliases": "Semantic Chunking, Late Chunking, Proposition Retrieval",
    "Requires": "none",
    "Pairs with": "contextual-chunks, retrieval-evaluation",
    "Conflicts with": "none"
@@ -1053,7 +1053,7 @@ window.CARDS = [
    "Domain": "rag",
    "Maturity": "emerging",
    "Min Tier": "Tier 2",
-   "Aliases": "Graph RAG, GraphRAG, LightRAG",
+   "Aliases": "Graph RAG, GraphRAG, LightRAG, HippoRAG",
    "Requires": "document-ingestion",
    "Pairs with": "summary-tree-index, hybrid-search",
    "Conflicts with": "none"
@@ -1141,7 +1141,7 @@ window.CARDS = [
    "Domain": "rag",
    "Maturity": "established",
    "Min Tier": "Tier 1",
-   "Aliases": "Adaptive RAG, Agentic RAG, Multi-hop RAG",
+   "Aliases": "Adaptive RAG, Agentic RAG, Multi-hop RAG, Active Retrieval (FLARE)",
    "Requires": "none",
    "Pairs with": "query-transformation, corrective-retrieval, grounded-answers",
    "Conflicts with": "none"
@@ -1185,7 +1185,7 @@ window.CARDS = [
    "Domain": "rag",
    "Maturity": "emerging",
    "Min Tier": "Tier 2",
-   "Aliases": "Corrective RAG (CRAG), Retrieval Grading",
+   "Aliases": "Retrieval Grading",
    "Requires": "reranking-and-compression",
    "Pairs with": "grounded-answers, adaptive-retrieval",
    "Conflicts with": "none"
@@ -1207,7 +1207,7 @@ window.CARDS = [
    "Domain": "rag",
    "Maturity": "established",
    "Min Tier": "Tier 1",
-   "Aliases": "Citation Grounding, Answer Verification, Reflection, Self-RAG",
+   "Aliases": "Citation Grounding, Answer Verification, Reflection",
    "Requires": "none",
    "Pairs with": "corrective-retrieval, reranking-and-compression, retrieval-evaluation",
    "Conflicts with": "none"

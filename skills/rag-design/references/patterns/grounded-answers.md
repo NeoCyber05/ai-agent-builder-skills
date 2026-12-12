@@ -1,7 +1,7 @@
 # Grounded Answers (`grounded-answers`)
 
 > **Role:** `generation` | **Domain:** `rag` | **Maturity:** `established` | **Min Tier:** `Tier 1`
-> **Aliases:** Citation Grounding, Answer Verification, Reflection, Self-RAG | **Requires:** none | **Pairs with:** corrective-retrieval, reranking-and-compression, retrieval-evaluation | **Conflicts with:** none
+> **Aliases:** Citation Grounding, Answer Verification, Reflection | **Requires:** none | **Pairs with:** corrective-retrieval, reranking-and-compression, retrieval-evaluation | **Conflicts with:** none
 
 **Summary:** Bind each claim to a retrieved passage, verify citations in code, and abstain when evidence is insufficient.
 
@@ -23,7 +23,7 @@ A model can cite a real passage that does not say what the answer claims, or ans
 
 The model answers only from the passages in context and cites a passage id for each claim. Code checks that every cited id was in the final context. A support check, either an NLI model or a calibrated judge, tests whether each cited passage supports its claim. Unsupported claims are revised once or removed; when evidence is insufficient, the answer says so and states what is missing.
 
-Self-RAG trains a model to decide when to retrieve and to emit critiques of passage relevance, of whether the output is supported, and of usefulness. Prompted reflection and answer verification are the untrained equivalent: draft, check against evidence, revise. Set-level grading of the retrieved passages is covered by `corrective-retrieval`.
+Prompted reflection and answer verification add a loop: draft, check each claim against the evidence, revise. Set-level grading of the retrieved passages is covered by `corrective-retrieval`.
 
 - **LLM Proposes:** The answer with per-claim passage ids; optionally a self-critique.
 - **Deterministic Code Enforces:** Citation existence against the final context, the support check, removal or revision of unsupported claims with a round limit, and the abstain response.
@@ -55,6 +55,5 @@ Self-RAG trains a model to decide when to retrieve and to emit critiques of pass
 
 ## References
 
-- https://arxiv.org/abs/2310.11511
 - https://arxiv.org/abs/2305.14627
 - https://arxiv.org/abs/2302.12173

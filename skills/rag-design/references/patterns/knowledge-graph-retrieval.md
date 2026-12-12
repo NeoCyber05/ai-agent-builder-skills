@@ -1,7 +1,7 @@
 # Knowledge Graph Retrieval (`knowledge-graph-retrieval`)
 
 > **Role:** `indexing` | **Domain:** `rag` | **Maturity:** `emerging` | **Min Tier:** `Tier 2`
-> **Aliases:** Graph RAG, GraphRAG, LightRAG | **Requires:** document-ingestion | **Pairs with:** summary-tree-index, hybrid-search | **Conflicts with:** none
+> **Aliases:** Graph RAG, GraphRAG, LightRAG, HippoRAG | **Requires:** document-ingestion | **Pairs with:** summary-tree-index, hybrid-search | **Conflicts with:** none
 
 **Summary:** Extract entities and relations into a graph when answers depend on connections that chunk similarity cannot find.
 
@@ -22,7 +22,7 @@ Similarity search finds passages that look like the question. It does not join f
 
 ## Core Mechanism & Responsibility Split
 
-GraphRAG uses a model to extract an entity graph from the corpus, groups closely related entities into communities, and pregenerates a summary for each community. Corpus-wide questions are answered by combining partial answers from community summaries. LightRAG combines the graph with vector retrieval at two levels, specific entities and broader themes, and supports incremental updates.
+GraphRAG uses a model to extract an entity graph from the corpus, groups closely related entities into communities, and pregenerates a summary for each community. Corpus-wide questions are answered by combining partial answers from community summaries. LightRAG combines the graph with vector retrieval at two levels, specific entities and broader themes, and supports incremental updates. HippoRAG builds the graph with model-based open information extraction and ranks nodes with Personalized PageRank seeded by the entities in the query; HippoRAG 2 adds passage nodes to the same graph so the walk returns passages directly.
 
 - **LLM Proposes:** Entities, relations, and community summaries during indexing; at query time, the entities or themes to look up.
 - **Deterministic Code Enforces:** The entity schema, entity resolution rules, provenance links from every node and edge to source chunks, permission filtering on nodes and edges, traversal depth limits, and update scheduling.
@@ -55,3 +55,4 @@ GraphRAG uses a model to extract an entity graph from the corpus, groups closely
 
 - https://arxiv.org/abs/2404.16130
 - https://arxiv.org/abs/2410.05779
+- https://arxiv.org/abs/2502.14802

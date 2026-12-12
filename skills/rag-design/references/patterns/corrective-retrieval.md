@@ -1,7 +1,7 @@
 # Corrective Retrieval (`corrective-retrieval`)
 
 > **Role:** `ranking` | **Domain:** `rag` | **Maturity:** `emerging` | **Min Tier:** `Tier 2`
-> **Aliases:** Corrective RAG (CRAG), Retrieval Grading | **Requires:** reranking-and-compression | **Pairs with:** grounded-answers, adaptive-retrieval | **Conflicts with:** none
+> **Aliases:** Retrieval Grading | **Requires:** reranking-and-compression | **Pairs with:** grounded-answers, adaptive-retrieval | **Conflicts with:** none
 
 **Summary:** Grade the retrieved set and, when it is weak, retry another source, ask a clarifying question, or abstain.
 
@@ -22,11 +22,11 @@ A generator answers from whatever it is given. Weak retrieval turns into fluent,
 
 ## Core Mechanism & Responsibility Split
 
-CRAG uses a lightweight retrieval evaluator to label the retrieved set as correct, incorrect, or ambiguous. Correct: refine the passages to their relevant parts. Incorrect: discard them and use another source, web search in the paper. Ambiguous: combine both. In private deployments the fallback is usually another index, a clarifying question, or abstention; use web search only when policy allows egress.
+A grader, either a prompted model or reranker scores with thresholds, labels the retrieved set as correct, incorrect, or ambiguous. Correct: refine the passages to their relevant parts. Incorrect: discard them and use another source. Ambiguous: combine both. In private deployments the fallback is usually another index, a clarifying question, or abstention; use web search only when policy allows egress.
 
-Self-RAG performs the same passage-relevance check with model-generated critique; its primary card is `grounded-answers`.
+Checking whether the final answer is supported belongs to `grounded-answers`.
 
-- **LLM Proposes:** The relevance grade (or a small trained evaluator does).
+- **LLM Proposes:** The relevance grade, unless reranker scores and thresholds decide it.
 - **Deterministic Code Enforces:** Grade thresholds, the fallback order, egress policy, permission filters on fallback sources, and the abstain or clarify response.
 
 ## Implementation Invariants
@@ -55,5 +55,5 @@ Self-RAG performs the same passage-relevance check with model-generated critique
 
 ## References
 
-- https://arxiv.org/abs/2401.15884
-- https://arxiv.org/abs/2310.11511
+- https://arxiv.org/abs/1806.03822
+- https://arxiv.org/abs/2302.12173
