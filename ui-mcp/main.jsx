@@ -49,7 +49,7 @@ const icons = [LayoutGrid, Monitor, Layers, Image, Blend]
 const title = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const link = (i) => '#/' + i.section + '/' + i.id
 const notes = (i, name) => examples[i.id][name]
-const status = (i) => ({ Free: 'MIT', Pro: 'Demo', Original: 'New' })[i.tier]
+const status = (i) => ({ Free: 'MIT', Pro: 'Demo', Original: 'MIT' })[i.tier]
 const readRoute = () => location.hash.slice(2).split('/')
 const config = JSON.stringify(
   { mcpServers: { 'agent-ui': { command: 'node', args: [__SERVER_PATH__] } } },
@@ -159,7 +159,7 @@ function Card({ item, style, saved, toggle, copy, mode, priority }) {
       </div>
       <div className="tags">
         {item.clean && <span>2 styles</span>}
-        {item.tier !== 'Free' && (
+        {item.tier === 'Pro' && (
           <span className="pink">
             <CodeXml size={13} />
             {status(item)}

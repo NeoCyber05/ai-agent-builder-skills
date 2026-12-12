@@ -1,4 +1,4 @@
-System.register(["./runtime.js"],(function(b,J){"use strict";var c,e,u,y,k;return{setters:[j=>{c=j.r,e=j.j,u=j.R,y=j.am,k=j.an}],execute:(function(){const j=`.demo-rerank-list {
+System.register(["./runtime.js"],(function(b,J){"use strict";var c,e,u,y,k;return{setters:[j=>{c=j.r,e=j.j,u=j.R,y=j.at,k=j.au}],execute:(function(){const j=`.demo-rerank-list {
   container-type: inline-size;
   color-scheme: dark;
   max-width: 390px;

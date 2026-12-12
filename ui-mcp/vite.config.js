@@ -10,6 +10,9 @@ const selected = [
   'openai-icon',
   'cursor-icon',
   'v0',
+  'datadog',
+  'sentry-icon',
+  'github-icon',
 ]
 const subset = {
   width: logos.width,

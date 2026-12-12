@@ -1,100 +1,395 @@
-System.register([],(function(e,n){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Sparkles,\r
-  Copy,\r
-  Check,\r
-  FileText,\r
-  MessagesSquare,\r
-  Globe,\r
-} from 'lucide-react'\r
-export default function Answer() {\r
-  const [active, select] = useState(null),\r
-    [done, set] = useState(false)\r
-  const answer =\r
-    'Alfama is a good fit for a team of twelve. The apartments are close together and the neighbourhood is easy to explore on foot.'\r
-  return (\r
-    <div\r
-      style={{\r
-        maxWidth: 580,\r
-        width: '100%',\r
-        padding: 20,\r
-        background: 'light-dark(white,#1d1d1f)',\r
-        border: '1px solid #8883',\r
-        borderRadius: 12,\r
-        fontSize: 13,\r
-        lineHeight: 1.55,\r
-      }}\r
-    >\r
-      <strong style={{ fontSize: 15 }}>\r
-        Where should we hold the team offsite in Lisbon?\r
-      </strong>\r
-      <div style={{ display: 'flex', gap: 6, margin: '16px 0' }}>\r
-        {[\r
-          [\r
-            FileText,\r
-            'Notion',\r
-            'Team offsite budget',\r
-            '€2,950 for three nights',\r
-          ],\r
-          [\r
-            MessagesSquare,\r
-            'Slack',\r
-            'Availability poll',\r
-            'All twelve are free in May',\r
-          ],\r
-          [Globe, 'Guide', 'Alfama district', 'Cafés, cobbled lanes and views'],\r
-        ].map(([Icon, site, title, detail], i) => (\r
-          <button\r
-            style={{\r
-              flex: 1,\r
-              border: '1px solid #8883',\r
-              background: active === i ? '#8882' : 'transparent',\r
-              borderRadius: 9,\r
-              padding: 9,\r
-              textAlign: 'left',\r
-              color: 'inherit',\r
-              cursor: 'pointer',\r
-              font: 'inherit',\r
-            }}\r
-            key={site}\r
-            onClick={() => select(i === active ? null : i)}\r
-          >\r
-            <small>\r
-              <Icon size={12} /> {site}\r
-            </small>\r
-            <br />\r
-            {i === active ? detail : title}\r
-          </button>\r
-        ))}\r
-      </div>\r
-      <small>\r
-        <Sparkles color="#5db4ff" size={14} /> Answer\r
-      </small>\r
-      <p>{answer}</p>\r
-      <ul>\r
-        <li>Dates · May 14–16 works for the entire team.</li>\r
-        <li>Stay · Two apartments for €2,680 in total.</li>\r
-        <li>Travel · Take the tram to the old town.</li>\r
-      </ul>\r
-      <button\r
-        style={{\r
-          background: 'transparent',\r
-          color: 'inherit',\r
-          border: 0,\r
-          cursor: 'pointer',\r
-        }}\r
-        title="Copy answer"\r
-        onClick={async () => {\r
-          await navigator.clipboard.writeText(answer)\r
-          set(true)\r
-        }}\r
-      >\r
-        {done ? <Check size={16} /> : <Copy size={16} />}\r
-      </button>\r
-    </div>\r
-  )\r
-}\r
+System.register([],(function(e,n){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Check,
+  Copy,
+  CornerDownRight,
+  RotateCcw,
+  Sparkles,
+  ThumbsDown,
+  ThumbsUp,
+} from 'lucide-react'
+import logos from '@iconify-json/logos/icons.json'
+
+const sources = [
+  {
+    app: 'Datadog',
+    logo: 'datadog',
+    title: 'Checkout p95 latency',
+    detail: '420 ms → 2.8 s at 14:05',
+  },
+  {
+    app: 'Sentry',
+    logo: 'sentry-icon',
+    title: 'TimeoutError in payments-api',
+    detail: '1,284 events since 14:06',
+  },
+  {
+    app: 'GitHub',
+    logo: 'github-icon',
+    title: '#4821 Retry card authorization',
+    detail: 'Merged 14:02 by Sam Ly',
+  },
+  {
+    app: 'Slack',
+    logo: 'slack-icon',
+    title: '#inc-checkout',
+    detail: 'Rollback confirmed at 14:53',
+  },
+]
+// Each part is text or the index of the source it cites.
+const summary = [
+  'Checkout p95 rose from 420 ms to 2.8 s at 14:05 on Tuesday, three minutes after PR #4821 shipped',
+  0,
+  2,
+  '. The new retry wraps card authorization without a timeout, so a slow call to the payment provider now waits three times before it fails',
+  1,
+  '.',
+]
+const points = [
+  ['Cause', 'Retry with no timeout in authorizeCard', 2],
+  ['Impact', '6.2% of checkouts timed out for 48 minutes', 0],
+  ['Fix', 'Rolled back at 14:53. Mira is adding a 2 s timeout', 3],
+]
+const followUps = [
+  'Which customers were affected?',
+  'Draft the incident summary',
+]
+
+function Logo({ name }) {
+  const icon = logos.icons[name]
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
+    (icon.width || logos.width) +
+    ' ' +
+    (icon.height || logos.height) +
+    '">' +
+    icon.body +
+    '</svg>'
+  return (
+    <img alt="" src={'data:image/svg+xml,' + encodeURIComponent(svg)} />
+  )
+}
+
+export default function Answer() {
+  const [active, setActive] = useState(null)
+  const [copied, setCopied] = useState(false)
+  const [vote, setVote] = useState(null)
+  const text =
+    summary.filter((part) => typeof part === 'string').join('') +
+    '\\n' +
+    points.map(([k, v]) => '- ' + k + ': ' + v).join('\\n')
+  const cite = (i, key) => (
+    <button
+      key={key}
+      className={'cite' + (active === i ? ' on' : '')}
+      aria-label={'Source ' + (i + 1) + ': ' + sources[i].title}
+      onMouseEnter={() => setActive(i)}
+      onFocus={() => setActive(i)}
+      onClick={() => setActive(active === i ? null : i)}
+    >
+      {i + 1}
+    </button>
+  )
+
+  return (
+    <div className="local-ai-answer">
+      <style>{styles}</style>
+      <article className="surface">
+        <h3>Why did checkout get slow on Tuesday?</h3>
+        <ol className="sources" aria-label="Sources">
+          {sources.map((s, i) => (
+            <li key={s.app}>
+              <button
+                className={'ref' + (active === i ? ' on' : '')}
+                aria-pressed={active === i}
+                onClick={() => setActive(active === i ? null : i)}
+              >
+                <span className="app">
+                  <span className="mark">
+                    <Logo name={s.logo} />
+                  </span>
+                  {s.app}
+                  <span className="num">{i + 1}</span>
+                </span>
+                <span className="title">
+                  {active === i ? s.detail : s.title}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+
+        <p className="label">
+          <Sparkles size={14} /> Answer
+        </p>
+        <p className="body">
+          {summary.map((part, i) =>
+            typeof part === 'string' ? part : cite(part, i),
+          )}
+        </p>
+        <ul className="points">
+          {points.map(([k, v, s]) => (
+            <li key={k}>
+              <b>{k}</b>
+              <span>
+                {v} {cite(s, k)}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="actions">
+          <button
+            title={copied ? 'Copied' : 'Copy answer'}
+            onClick={async () => {
+              await navigator.clipboard?.writeText(text)
+              setCopied(true)
+              setTimeout(() => setCopied(false), 1500)
+            }}
+          >
+            {copied ? <Check size={16} /> : <Copy size={16} />}
+          </button>
+          <button title="Regenerate">
+            <RotateCcw size={16} />
+          </button>
+          <button
+            title="Good answer"
+            aria-pressed={vote === 'up'}
+            onClick={() => setVote(vote === 'up' ? null : 'up')}
+          >
+            <ThumbsUp size={16} />
+          </button>
+          <button
+            title="Bad answer"
+            aria-pressed={vote === 'down'}
+            onClick={() => setVote(vote === 'down' ? null : 'down')}
+          >
+            <ThumbsDown size={16} />
+          </button>
+        </div>
+
+        <div className="follow">
+          {followUps.map((f) => (
+            <button key={f}>
+              <CornerDownRight size={14} />
+              {f}
+            </button>
+          ))}
+        </div>
+      </article>
+    </div>
+  )
+}
+
+const styles = /* css */ \`.local-ai-answer {
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
+  font:
+    400 14px/1.55 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #303035;
+  --gray: #9d9da5;
+  --blue: #6cb6ff;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    background: #19191b;
+    border: 1px solid #29292d;
+    border-radius: 16px;
+    padding: 20px;
+    display: grid;
+    gap: 14px;
+  }
+  h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  p,
+  ul,
+  ol {
+    margin: 0;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    text-align: inherit;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.12s var(--out);
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+  .sources {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+    gap: 8px;
+  }
+  .ref {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #1f1f22;
+  }
+  .ref:active {
+    transform: scale(0.985);
+  }
+  .ref.on {
+    border-color: #6cb6ff80;
+    background: #6cb6ff14;
+  }
+  .app {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--gray);
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  .mark img {
+    width: 13px;
+    height: 13px;
+  }
+  .num {
+    margin-left: auto;
+    font-size: 11px;
+  }
+  .title {
+    font-size: 13px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--blue);
+  }
+  .body {
+    color: #dcdce0;
+  }
+  .cite {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    margin: 0 1px 0 3px;
+    padding: 0 4px;
+    border-radius: 5px;
+    background: #2b2b30;
+    color: var(--gray);
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: 1px;
+  }
+  .cite.on {
+    background: var(--blue);
+    color: #0b1520;
+  }
+  .points {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .points li {
+    display: grid;
+    grid-template-columns: 58px 1fr;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #1f1f22;
+  }
+  .points b {
+    font-weight: 500;
+    color: var(--gray);
+  }
+  .actions {
+    display: flex;
+    gap: 2px;
+    color: var(--gray);
+  }
+  .actions button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+  .actions [aria-pressed='true'] {
+    color: var(--blue);
+  }
+  .follow {
+    display: grid;
+    gap: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .follow button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    color: #c9c9ce;
+  }
+  .follow svg {
+    color: var(--gray);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ref:hover {
+      border-color: #45454c;
+    }
+    .actions button:hover,
+    .follow button:hover {
+      background: #ffffff0d;
+      color: #ececef;
+    }
+  }
+}\`
 `},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useRef, useState } from 'react'
 import {
@@ -1566,85 +1861,443 @@ const styles = /* css */ \`.local-tool-confirm {
   }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),e("w",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import { Sparkles, ArrowUp } from 'lucide-react'\r
-export default function Writing() {\r
-  const [text, set] = useState(''),\r
-    [prompt, choose] = useState('')\r
-  return (\r
-    <div\r
-      style={{\r
-        width: 325,\r
-        maxWidth: '100%',\r
-        borderRadius: 12,\r
-        border: '1px solid #8884',\r
-        background:\r
-          'radial-gradient(ellipse at 32% 110%,#437cd64a,transparent 52%),radial-gradient(ellipse at 60% 80%,#b363a248,transparent 43%),light-dark(white,#1c1c1e)',\r
-        fontSize: 13,\r
-      }}\r
-    >\r
-      <div style={{ padding: 15, borderBottom: '1px solid #8883' }}>\r
-        <Sparkles size={14} color="#cc89b1" /> Quill\r
-        <br />\r
-        <small>Your writing companion</small>\r
-      </div>\r
-      <div style={{ padding: '125px 15px 15px' }}>\r
-        <strong>{prompt || 'What shall we write?'}</strong>\r
-        <div style={{ margin: '12px 0 24px' }}>\r
-          {[\r
-            'Polish my email',\r
-            'Make it shorter',\r
-            'Fix the tone',\r
-            'Draft a reply',\r
-          ].map((x) => (\r
-            <button\r
-              key={x}\r
-              style={{\r
-                padding: '5px 7px',\r
-                margin: '2px',\r
-                borderRadius: 6,\r
-                border: '1px solid #8883',\r
-                background: 'light-dark(#fff9,#1118)',\r
-                color: 'inherit',\r
-                cursor: 'pointer',\r
-              }}\r
-              onClick={() => set(x + ' · ')}\r
-            >\r
-              {x}\r
-            </button>\r
-          ))}\r
-        </div>\r
-        <form\r
-          style={{ display: 'flex' }}\r
-          onSubmit={(e) => {\r
-            e.preventDefault()\r
-            choose(text)\r
-            set('')\r
-          }}\r
-        >\r
-          <input\r
-            style={{ background: 'none', color: 'inherit', border: 0, flex: 1 }}\r
-            value={text}\r
-            onChange={(e) => set(e.target.value)}\r
-            placeholder="Ask anything…"\r
-          />\r
-          <button\r
-            title="Set prompt"\r
-            style={{\r
-              background: 'none',\r
-              color: 'inherit',\r
-              border: 0,\r
-              cursor: 'pointer',\r
-            }}\r
-          >\r
-            <ArrowUp size={16} />\r
-          </button>\r
-        </form>\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
+`},Symbol.toStringTag,{value:"Module"}))),e("w",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useEffect, useRef, useState } from 'react'
+import {
+  ArrowUp,
+  Check,
+  Copy,
+  FileText,
+  Mic,
+  PenLine,
+  Reply,
+  RotateCcw,
+  Scissors,
+  SpellCheck,
+  Smile,
+} from 'lucide-react'
+
+const ideas = [
+  { icon: Scissors, label: 'Tighten the intro' },
+  { icon: Smile, label: 'Make it friendlier' },
+  { icon: SpellCheck, label: 'Fix grammar and tone' },
+  { icon: Reply, label: 'Draft a reply to Mira' },
+]
+const replies = {
+  'Tighten the intro':
+    'Hi team, our new dashboard goes live on Monday. It shows every run, its cost and what still needs your review, in one place.',
+  'Make it friendlier':
+    'Hi all! Big news: the new dashboard lands on Monday. You can finally see every run and what is waiting on you, all on one screen.',
+  'Fix grammar and tone':
+    'Hello team, the new dashboard will launch on Monday. It brings runs, costs and pending reviews together on a single page.',
+  'Draft a reply to Mira':
+    'Thanks Mira, Monday works for us. I will share the walkthrough on Friday so the team can try it before launch.',
+}
+const spoken = 'Write a short note thanking the beta testers'
+const still = () =>
+  typeof matchMedia !== 'undefined' &&
+  matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export default function Writing() {
+  const [draft, setDraft] = useState('')
+  const [ask, setAsk] = useState('')
+  const [reply, setReply] = useState('')
+  const [shown, setShown] = useState(0)
+  const [listening, setListening] = useState(false)
+  const [state, setState] = useState(null)
+  const [round, setRound] = useState(0)
+  const timer = useRef(null)
+
+  // Words appear a few at a time; reduced motion shows the reply at once.
+  useEffect(() => {
+    if (!reply) return
+    const words = reply.split(' ').length
+    if (still()) return setShown(words)
+    setShown(0)
+    const id = setInterval(
+      () =>
+        setShown((n) => {
+          if (n + 1 >= words) clearInterval(id)
+          return n + 1
+        }),
+      45,
+    )
+    return () => clearInterval(id)
+  }, [reply, round])
+  useEffect(() => () => clearInterval(timer.current), [])
+
+  function send(text) {
+    const value = text.trim()
+    if (!value) return
+    setAsk(value)
+    setReply(
+      replies[value] ??
+        'Thank you for testing the beta so closely. Your notes shaped the approval flow and the new run history. We could not have shipped it without you.',
+    )
+    setDraft('')
+    setState(null)
+  }
+  function dictate() {
+    clearInterval(timer.current)
+    if (listening) return setListening(false)
+    setListening(true)
+    let n = 0
+    timer.current = setInterval(() => {
+      n += 1
+      setDraft(spoken.split(' ').slice(0, n).join(' '))
+      if (n >= spoken.split(' ').length) {
+        clearInterval(timer.current)
+        setListening(false)
+      }
+    }, 160)
+  }
+  const streaming = reply && shown < reply.split(' ').length
+
+  return (
+    <div className="local-writing">
+      <style>{styles}</style>
+      <section className="surface">
+        <header>
+          <span className="logo">
+            <PenLine size={15} />
+          </span>
+          <span>
+            <b>Quill</b>
+            <small>Writing assistant</small>
+          </span>
+          <span className="doc">
+            <FileText size={13} /> Launch email
+          </span>
+        </header>
+
+        <div className="body" aria-live="polite">
+          {ask ? (
+            <>
+              <p className="ask">{ask}</p>
+              <div className="reply">
+                <p>
+                  {reply.split(' ').slice(0, shown).join(' ')}
+                  {streaming && <i className="caret" />}
+                </p>
+                {!streaming && (
+                  <div className="tools">
+                    <button
+                      className="insert"
+                      onClick={() => setState('inserted')}
+                    >
+                      <Check size={14} />
+                      {state === 'inserted' ? 'Inserted' : 'Insert'}
+                    </button>
+                    <button
+                      title="Try again"
+                      onClick={() => setRound(round + 1)}
+                    >
+                      <RotateCcw size={14} />
+                    </button>
+                    <button
+                      title={state === 'copied' ? 'Copied' : 'Copy'}
+                      onClick={async () => {
+                        await navigator.clipboard?.writeText(reply.trim())
+                        setState('copied')
+                      }}
+                    >
+                      {state === 'copied' ? (
+                        <Check size={14} />
+                      ) : (
+                        <Copy size={14} />
+                      )}
+                    </button>
+                    <button className="back" onClick={() => setAsk('')}>
+                      New request
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="hello">What should we work on?</p>
+              <div className="ideas">
+                {ideas.map(({ icon: Icon, label }) => (
+                  <button key={label} onClick={() => send(label)}>
+                    <Icon size={15} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        <form
+          className={listening ? 'listening' : ''}
+          onSubmit={(e) => {
+            e.preventDefault()
+            send(draft)
+          }}
+        >
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={listening ? 'Listening…' : 'Ask Quill to write…'}
+            aria-label="Message"
+          />
+          <button
+            type="button"
+            className="mic"
+            aria-pressed={listening}
+            title={listening ? 'Stop dictation' : 'Dictate'}
+            onClick={dictate}
+          >
+            <Mic size={15} />
+          </button>
+          <button className="send" title="Send" disabled={!draft.trim()}>
+            <ArrowUp size={15} />
+          </button>
+        </form>
+      </section>
+    </div>
+  )
+}
+
+const styles = /* css */ \`.local-writing {
+  width: 100%;
+  max-width: 380px;
+  margin: auto;
+  font:
+    400 14px/1.5 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #2f2f34;
+  --gray: #9d9da5;
+  --accent: #5fc9b5;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    position: relative;
+    display: grid;
+    border: 1px solid #2b2b30;
+    border-radius: 16px;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 60% at 50% 120%, #5fc9b51f, transparent 70%),
+      #18181a;
+  }
+  p {
+    margin: 0;
+  }
+  button,
+  input {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+  button {
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.12s var(--out);
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  header b,
+  header small {
+    display: block;
+  }
+  header b {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  header small {
+    font-size: 12px;
+    color: var(--gray);
+  }
+  .logo {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    color: #0d1f1c;
+    background: var(--accent);
+  }
+  .doc {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--gray);
+  }
+  .body {
+    min-height: 236px;
+    padding: 18px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .hello {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .ideas {
+    display: grid;
+    gap: 4px;
+  }
+  .ideas button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    text-align: left;
+    color: #d4d4d9;
+  }
+  .ideas svg {
+    color: var(--accent);
+  }
+  .ask {
+    align-self: flex-end;
+    max-width: 85%;
+    padding: 7px 11px;
+    border-radius: 12px 12px 4px 12px;
+    background: #2a2a2f;
+  }
+  .reply {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #1e1e21;
+  }
+  .caret {
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 2px;
+    vertical-align: -2px;
+    background: var(--accent);
+    animation: blink 1s steps(2) infinite;
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--gray);
+  }
+  .tools button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 13px;
+  }
+  .tools .insert {
+    color: #0d1f1c;
+    background: var(--accent);
+    font-weight: 500;
+  }
+  .tools .back {
+    margin-left: auto;
+  }
+  form {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 10px 10px;
+    padding: 5px 5px 5px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #121214;
+    transition: border-color 0.2s ease;
+  }
+  form.listening {
+    border-color: #5fc9b580;
+  }
+  input {
+    flex: 1;
+    height: 30px;
+  }
+  input:focus-visible {
+    outline: 0;
+  }
+  form:focus-within {
+    border-color: #45454c;
+  }
+  .mic,
+  .send {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--gray);
+  }
+  .mic[aria-pressed='true'] {
+    color: var(--accent);
+    background: #5fc9b51f;
+  }
+  .send {
+    color: #0d1f1c;
+    background: #ececef;
+  }
+  .send:disabled {
+    cursor: default;
+    color: #6a6a72;
+    background: #26262a;
+  }
+  @keyframes blink {
+    to {
+      opacity: 0;
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ideas button:hover,
+    .tools button:not(.insert):hover,
+    .mic:hover {
+      background: #ffffff0d;
+      color: #ececef;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .caret {
+      animation: none;
+    }
+  }
+}\`
 `},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { createElement, type ComponentPropsWithRef, type ReactNode } from "react";

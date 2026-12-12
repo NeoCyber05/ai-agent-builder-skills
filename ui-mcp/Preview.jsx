@@ -1,5 +1,23 @@
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react'
-import { Plus, Copy, Check } from 'lucide-react'
+import {
+  Plus,
+  Copy,
+  Check,
+  ExternalLink,
+  RotateCw,
+  CopyPlus,
+  Share2,
+  Link,
+  Mail,
+  MessageSquare,
+  Bell,
+  Trash2,
+  ChevronRight,
+  Bot,
+  Pencil,
+  ArrowRight,
+  Play,
+} from 'lucide-react'
 import { fileOf } from './catalog'
 const modules = import.meta.glob([
   './vendor/affectui/*/*.tsx',
@@ -59,15 +77,53 @@ const art = (i) =>
       team[i][0] +
       '</text></svg>',
   )
+const menu = (notify, toggle) => [
+  { label: 'Open run', icon: <ExternalLink size={16} />, shortcut: '⌘O' },
+  { label: 'Rerun', icon: <RotateCw size={16} />, shortcut: '⌘R' },
+  { label: 'Duplicate', icon: <CopyPlus size={16} />, shortcut: '⌘D' },
+  {
+    label: 'Share',
+    icon: <Share2 size={16} />,
+    submenu: [
+      { label: 'Copy link', icon: <Link size={16} /> },
+      { label: 'Send to Slack', icon: <MessageSquare size={16} /> },
+      { label: 'Email summary', icon: <Mail size={16} /> },
+    ],
+  },
+  {
+    label: 'Notify when done',
+    icon: <Bell size={16} />,
+    checked: notify,
+    type: 'checkbox',
+    keepOpen: true,
+    divider: true,
+    onSelect: toggle,
+  },
+  {
+    label: 'Delete run',
+    icon: <Trash2 size={16} />,
+    danger: true,
+    shortcut: '⌫',
+    divider: true,
+  },
+]
+const plan = ['Read 42 tickets', 'Group them by topic', 'Draft the weekly summary']
 const tabs = ['All', 'Active', 'Paused'].map((label) => ({
   value: label,
   label,
   id: label,
 }))
-function Demo({ id, m }) {
+function Demo({ id, m, mini, look = 'clean' }) {
   const [page, setPage] = useState(2),
-    [open, setOpen] = useState(false)
+    [open, setOpen] = useState(false),
+    [menuOpen, setMenuOpen] = useState(false)
   const anchor = useRef(null)
+  // Open the menu once the preview has settled, so it lines up with its trigger.
+  useEffect(() => {
+    if (id !== 'dropdown-menu' || mini) return
+    const timer = setTimeout(() => setMenuOpen(true), 450)
+    return () => clearTimeout(timer)
+  }, [id, mini])
   const button = (label, action = () => setOpen(!open)) => (
     <button className="demoButton" ref={anchor} onClick={action}>
       {label}
@@ -145,21 +201,64 @@ function Demo({ id, m }) {
       )
     case 'button':
       return (
-        <div className="demoRow">
-          <Component onClick={() => setOpen(false)}>Cancel</Component>
-          <Component onClick={() => setOpen(true)}>
-            {open ? 'Approved' : 'Approve plan'}
-          </Component>
+        <div className="demoStack">
+          <div className="demoRow">
+            <Component
+              icon={open ? <Check size={16} /> : <Play size={16} />}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? 'Plan approved' : 'Approve plan'}
+            </Component>
+            <Component variant="secondary" icon={<Pencil size={16} />}>
+              Edit
+            </Component>
+            <Component variant="ghost">Skip</Component>
+          </div>
+          <div className="demoRow">
+            <Component size="sm" variant="secondary" loading>
+              Deploying
+            </Component>
+            <Component
+              size="sm"
+              variant="secondary"
+              iconRight={<ArrowRight size={14} />}
+            >
+              Open logs
+            </Component>
+            <Component
+              size="sm"
+              variant="destructive"
+              icon={<Trash2 size={14} />}
+            >
+              Stop run
+            </Component>
+          </div>
         </div>
       )
     case 'card':
       return (
-        <m.Card>
-          <m.CardHeader title="Research agent" />
+        <m.Card style={{ width: 340 }}>
+          <m.CardHeader
+            icon={<Bot size={18} />}
+            title="Research agent"
+            description="Checks sources and prepares a weekly brief."
+            action={<span className="demoLive">Live</span>}
+          />
           <m.CardContent>
-            Checks sources and prepares a weekly brief.
+            <div className="demoStats">
+              {[
+                ['128', 'Sources'],
+                ['96%', 'Cited'],
+                ['3m 12s', 'Avg run'],
+              ].map(([value, label]) => (
+                <span key={label}>
+                  <b>{value}</b>
+                  <small>{label}</small>
+                </span>
+              ))}
+            </div>
           </m.CardContent>
-          <m.CardFooter>Last run 2 hours ago</m.CardFooter>
+          <m.CardFooter>Last run 2 hours ago · Next Monday 09:00</m.CardFooter>
         </m.Card>
       )
     case 'change-summary':
@@ -222,22 +321,53 @@ function Demo({ id, m }) {
       )
     case 'dialog':
       return (
-        <Component
-          title="Approve this run?"
-          trigger={button('Review plan')}
-          description="The agent will prepare a weekly summary."
-        />
+        <div className="demoFrame">
+          <Component
+            contained
+            open={page > 0}
+            onOpenChange={(next) => setPage(next ? 2 : 0)}
+            title="Approve this run?"
+            description="The agent will prepare the weekly support summary."
+            trigger={<button className="demoButton">Review plan</button>}
+            footer={
+              <>
+                <button className="demoButton" onClick={() => setPage(0)}>
+                  Cancel
+                </button>
+                <button
+                  className="demoButton demoPrimary"
+                  onClick={() => setPage(0)}
+                >
+                  Approve
+                </button>
+              </>
+            }
+          >
+            <ol className="demoPlan">
+              {plan.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </Component>
+        </div>
       )
     case 'dropdown-menu':
       return (
-        <Component
-          items={tabs}
-          trigger={({ triggerProps }) => (
-            <button className="demoButton" {...triggerProps}>
-              View runs
-            </button>
-          )}
-        />
+        <div className="demoMenu">
+          <Component
+            items={menu(!open, () => setOpen(!open))}
+            title="Run #482"
+            open={menuOpen}
+            onOpenChange={setMenuOpen}
+            trigger={({ triggerProps }) => (
+              <button className="demoButton" {...triggerProps}>
+                Run actions
+              </button>
+            )}
+          />
+          {/* The live menu opens in the top layer, which a scaled thumbnail can't hold; draw it in place instead. */}
+          {mini && <MenuPicture items={menu(true)} c={look === 'clean' ? 'ui-dmc' : 'ui-dm'} />}
+        </div>
       )
     case 'empty-state':
       return (
@@ -544,6 +674,41 @@ function Demo({ id, m }) {
       return <Component />
   }
 }
+function MenuPicture({ items, c }) {
+  return (
+    <span className={c}>
+      <div className={c + '__panel'} style={{ position: 'static' }}>
+        <span className={c + '__title'}>Run #482</span>
+        <div className={c + '__list'}>
+          {items.map((item) => (
+            <React.Fragment key={item.label}>
+              {item.divider && <span className={c + '__sep'} />}
+              <div className={c + '__item'} data-danger={item.danger}>
+                <span className={c + '__icon'}>{item.icon}</span>
+                <span className={c + '__label'}>
+                  <span className={c + '__text'}>{item.label}</span>
+                </span>
+                {item.shortcut && (
+                  <kbd className={c + '__kbd'}>{item.shortcut}</kbd>
+                )}
+                {item.submenu && (
+                  <span className={c + '__more'}>
+                    <ChevronRight size={14} />
+                  </span>
+                )}
+                {item.checked && (
+                  <span className={c + '__check'}>
+                    <Check size={14} />
+                  </span>
+                )}
+              </div>
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    </span>
+  )
+}
 class Boundary extends React.Component {
   state = { failed: false }
   static getDerivedStateFromError() {
@@ -564,7 +729,11 @@ const demos = Object.fromEntries(
       const m = await load()
       return file.endsWith('.jsx')
         ? m
-        : { default: ({ id }) => <Demo id={id} m={m} /> }
+        : {
+            default: ({ id, mini, look }) => (
+              <Demo id={id} m={m} mini={mini} look={look} />
+            ),
+          }
     }),
   ]),
 )
@@ -641,7 +810,7 @@ export function Preview({ item, style, mini = false }) {
           >
             <Boundary>
               <Suspense fallback={<span>Loading…</span>}>
-                <View id={item.id} />
+                <View id={item.id} mini={mini} look={style} />
               </Suspense>
             </Boundary>
           </div>

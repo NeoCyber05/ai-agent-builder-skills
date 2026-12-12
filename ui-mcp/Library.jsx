@@ -75,7 +75,6 @@ const labels = {
     retry: 'Thử lại',
     notices: 'Giấy phép',
     topics: 'Chủ đề',
-    isNew: 'Mới',
     prompt: 'Sao chép prompt',
     promptHint: 'Prompt kèm mã nguồn cho coding agent, không cần MCP',
     promptDone: 'Đã chép prompt',
@@ -112,7 +111,6 @@ const labels = {
     retry: 'Retry',
     notices: 'Licenses',
     topics: 'Topics',
-    isNew: 'New',
     prompt: 'Copy prompt',
     promptHint: 'A prompt with the source for a coding agent, no MCP needed',
     promptDone: 'Prompt copied',
@@ -309,9 +307,6 @@ function Gallery(props) {
               <div>
                 <a href={href(params, {}, item.id)}>{item.name}</a>
                 <small>
-                  {item.tier === 'Original' && (
-                    <span className="new">{t.isNew}</span>
-                  )}
                   {groupNames[sections.indexOf(item.section)]} <span>·</span>{' '}
                   {item.category}
                 </small>
