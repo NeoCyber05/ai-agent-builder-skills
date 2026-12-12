@@ -1,0 +1,1 @@
+System.register(["./syntax.js","./_commonjsHelpers.js"],(function(s,h){"use strict";var t,g,i;return{setters:[e=>{t=e.H,g=e.x,i=e.t},null],execute:(function(){t.registerLanguage("xml",g),t.registerLanguage("typescript",i),s("highlight",r=>t.highlight(r,{language:"typescript",ignoreIllegals:!0}).value)})}}));

@@ -11,6 +11,7 @@
   /* ---------- i18n ---------- */
   const I = {
     vi: {
+      ui: 'Thư viện UI', uiSearch: 'Tìm mẫu UI…',
       skip: 'Bỏ qua tới nội dung', menu: 'Mục lục',
       topics: 'Chủ đề', catTitle: 'Danh mục', mapTitle: 'Sơ đồ hệ thống', designs: 'Các kiểu kiến trúc',
       mapL: { prompt: 'Prompt', harness: 'Harness', tools: 'Công cụ', context: 'Bộ nhớ', safety: 'Bảo mật', runtime: 'Vận hành', rag: 'RAG', arch: 'Kiến trúc', eval: 'Đánh giá', anti: 'Anti-patterns' },
@@ -38,6 +39,7 @@
       kLabel: { pattern: 'Pattern', anti: 'Anti-pattern', guide: 'Hướng dẫn' }
     },
     en: {
+      ui: 'UI library', uiSearch: 'Search UI examples…',
       skip: 'Skip to content', menu: 'Contents',
       topics: 'Topics', catTitle: 'Catalog', mapTitle: 'System map', designs: 'Architecture types',
       mapL: { prompt: 'Prompt', harness: 'Harness', tools: 'Tools', context: 'Memory', safety: 'Security', runtime: 'Runtime', rag: 'RAG', arch: 'Architecture', eval: 'Evaluation', anti: 'Anti-patterns' },
@@ -78,7 +80,7 @@
     { id: 'agent-harness-engineering', name: 'Harness Engineering', color: '#64ddaf',
       vi: 'Gọi công cụ, giới hạn số bước và xử lý lỗi.', en: 'Manage tool calls, step limits and error recovery.' },
     { id: 'agent-ui-ux', name: 'Agent UI', color: '#8ab9ff',
-      vi: 'Hiển thị tiến trình, kết quả và yêu cầu phê duyệt.', en: 'Show progress, results and approval requests.' },
+      vi: 'Dùng thử 300 mẫu giao diện và xem mã React.', en: 'Try 300 UI examples and inspect their React source.' },
     { id: 'agent-system-audit', name: 'System Audit', color: '#62e5d8',
       vi: 'Kiểm tra phân quyền và độ tin cậy của hệ thống.', en: 'Review permissions and system reliability.' },
     { id: 'agent-evaluation', name: 'Evaluation', color: '#74d9ff',
@@ -122,6 +124,7 @@
   // Reading order follows the topics, so prev/next stays inside a chapter.
   const ORDER = GROUPS.flatMap(g => g.items);
   const TICON = {
+    ui: '<rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 9h20M10 9v12"/>',
     home: '<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>',
     catalog: '<path d="M4 4v16M8 4v16M13 7v13M16 4l5 15"/>',
     arch: '<path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
@@ -290,6 +293,7 @@
       <nav aria-label="${t('menu')}">
         <a class="sn-top" href="#/">${ticon('home')}${t('overviewNav')}</a>
         <a class="sn-top" href="#/catalog">${ticon('catalog')}${t('catTitle')}<small>${CARDS.length}</small></a>
+        <a class="sn-top" href="#/ui">${ticon('ui')}${t('ui')}<small>300</small></a>
         <div class="sn-title">${t('topics')}</div>
         ${GROUPS.map(g => `<details class="sn-group" data-g="${g.id}" style="--c:${g.c}"><summary>${ticon(g.id)}<span>${esc(gname(g))}</span></summary>
           <div class="sn-items">${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}">${esc(nameOf(c))}</a>`).join('')}</div></details>`).join('')}
@@ -299,7 +303,8 @@
   function syncSide() {
     const m = location.hash.match(/^#\/p\/([\w-]+)/);
     document.querySelectorAll('#sidenav a').forEach(a => a.removeAttribute('aria-current'));
-    const cur = m ? $(`#sidenav [data-slug="${m[1]}"]`) : $(location.hash.startsWith('#/catalog') ? '.sn-top[href="#/catalog"]' : '.sn-top');
+    const page = location.hash.startsWith('#/ui') ? 'ui' : location.hash.startsWith('#/catalog') ? 'catalog' : '';
+    const cur = m ? $(`#sidenav [data-slug="${m[1]}"]`) : $(`.sn-top[href="#/${page}"]`);
     const grp = m && cur ? cur.closest('.sn-group') : null;
     document.querySelectorAll('#sidenav .sn-group').forEach(g => { g.open = g === grp; });
     if (cur) { cur.setAttribute('aria-current', 'page'); if (m) cur.scrollIntoView({ block: 'nearest' }); }
@@ -313,8 +318,9 @@
   function libraryCard(entry) {
     const anti = entry.id === 'anti-patterns';
     const source = `${REPO}/blob/main/${anti ? 'FAILURES.md' : `skills/${entry.id}/SKILL.md`}`;
-    const href = anti ? '#/catalog?kind=anti' : `#/catalog?skill=${entry.id}`;
-    const indexed = anti || catalogSkills.includes(entry);
+    const ui = entry.id === 'agent-ui-ux';
+    const href = ui ? '#/ui' : anti ? '#/catalog?kind=anti' : `#/catalog?skill=${entry.id}`;
+    const indexed = ui || anti || catalogSkills.includes(entry);
     const external = `href="${source}" target="_blank" rel="noopener"`;
     return `<article class="library-card" style="--tone:${entry.color}">
       <img src="assets/library/${entry.id}.svg" alt="" width="236" height="105">
@@ -659,18 +665,58 @@
   }
 
   /* ---------- Router & chrome ---------- */
+  // Load React and the demo modules only when visiting the UI library.
+  let gallery;
+  const uiRoot = new URL('ui/', document.baseURI).href;
+  if (location.protocol === 'file:' && window.System) {
+    // Local files have an opaque origin. Load our own bundled chunks as classic scripts.
+    const makeScript = System.createScript;
+    System.createScript = function (url) {
+      const script = makeScript.call(this, url);
+      if (url.startsWith(uiRoot)) script.removeAttribute('crossorigin');
+      return script;
+    };
+  }
+  async function renderUI(path, params, seq) {
+    const main = $('#main');
+    if (!gallery) {
+      main.textContent = t('loading');
+      try {
+        const { mount } = await System.import(uiRoot + 'library.js');
+        if (seq !== renderSeq) return;
+        const host = document.createElement('div');
+        main.replaceChildren(host);
+        gallery = mount(host);
+      } catch (error) {
+        if (seq === renderSeq) main.innerHTML = `<p role="alert">${t('loadFail')}</p>`;
+        console.error(error);
+        return;
+      }
+    }
+    gallery.show(path.split('/')[2], params, lang);
+  }
   function route() {
     document.body.classList.remove('nav-open');
     $('#menu').setAttribute('aria-expanded', 'false');
     syncSide();
     const [h, query] = (location.hash.slice(1) || '/').split('?');
-    const params = new URLSearchParams(h === '/catalog' ? query : '');
+    const ui = h === '/ui' || h.startsWith('/ui/');
+    const params = new URLSearchParams(ui || h === '/catalog' ? query : '');
+    $('#q').placeholder = t(ui ? 'uiSearch' : 'searchPh');
+    $('.search .sr').textContent = $('#q').placeholder;
     state.skill = catalogSkills.find(s => s.id === params.get('skill'))?.id || 'all';
     state.kind = ['pattern', 'anti', 'guide'].includes(params.get('kind')) ? params.get('kind') : 'all';
     state.q = params.get('q') || '';
     if ($('#q').value !== state.q) $('#q').value = state.q;
     const m = h.match(/^\/p\/([\w-]+)/);
     renderSeq++;
+    if (ui) {
+      document.title = t('ui') + ' · Agent Patterns';
+      window.scrollTo(0, 0);
+      renderUI(h, params, renderSeq);
+      return;
+    }
+    if (gallery) { gallery.destroy(); gallery = null; }
     if (m) {
       if (bySlug[m[1]]) renderDetail(bySlug[m[1]]);
       else $('#main').innerHTML = `<div class="section"><div class="empty">${t('notFound')} <a href="#/">${t('home')}</a></div></div>`;
@@ -696,11 +742,22 @@
   });
   $('#theme').addEventListener('click', () => {
     const th = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = th; localStorage.setItem('theme', th);
+    document.documentElement.dataset.theme = th;
   });
+  function handleSearch() {
+    if (!/^#\/ui(?:[/?]|$)/.test(location.hash)) return updateCatalog();
+    const params = new URLSearchParams(location.hash.split('?')[1]);
+    params.delete('view');
+    params.delete('style');
+    params.delete('page');
+    if (state.q) params.set('q', state.q);
+    else params.delete('q');
+    history.replaceState(null, '', '#/ui' + (params.size ? '?' + params : ''));
+    route();
+  }
   $('#q').addEventListener('input', e => {
     state.q = e.target.value;
-    updateCatalog();
+    handleSearch();
   });
   $('#menu').addEventListener('click', () => {
     const open = document.body.classList.toggle('nav-open');
@@ -709,7 +766,7 @@
   });
   $('#scrim').addEventListener('click', () => { document.body.classList.remove('nav-open'); $('#menu').setAttribute('aria-expanded', 'false'); });
   document.addEventListener('keydown', e => {
-    if (e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) {
+    if (e.key === '/' && !e.composedPath().some(el => el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName))) {
       e.preventDefault();
       if (document.body.classList.contains('nav-open')) $('#menu').click();
       const q = $('#q');
@@ -720,7 +777,7 @@
       else if (document.activeElement === $('#q') && state.q) {
         e.preventDefault();
         $('#q').value = state.q = '';
-        updateCatalog();
+        handleSearch();
       }
     }
   });

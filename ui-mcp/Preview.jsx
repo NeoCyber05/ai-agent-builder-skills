@@ -1,0 +1,645 @@
+import React, { useState, useRef, useEffect, lazy, Suspense } from 'react'
+import { Plus, Copy, Check } from 'lucide-react'
+import { fileOf } from './catalog'
+const modules = import.meta.glob([
+  './vendor/affectui/*/*.tsx',
+  './examples/*.jsx',
+])
+const raw = import.meta.glob(
+  ['./vendor/affectui/*/*.tsx', './examples/*.jsx'],
+  {
+    query: '?raw',
+    import: 'default',
+  },
+)
+const path = (i, style) =>
+  i.tier === 'Free'
+    ? './vendor/affectui/' + fileOf(i, style)
+    : './examples/' + i.id + '.jsx'
+export const source = async (i, style) => {
+  const code = await raw[path(i, style)]()
+  if (i.tier === 'Free')
+    return (
+      '/* ' +
+      (await import('./vendor/affectui/LICENSE?raw')).default +
+      ' */\n' +
+      code
+    )
+  return (
+    '// Independent demo by Agent UI. Uses React and lucide-react.' +
+    (i.id === 'chat-composer' ? ' Requires @iconify-json/logos.' : '') +
+    '\n' +
+    code
+  )
+}
+
+const team = ['Mira Park', 'Sam Ly', 'Ivy Tran', 'Yu Lin', 'Alex Reed']
+const tasks = [
+  'Sync invoices to billing',
+  'Draft replies for 14 tickets',
+  'Weekly usage report',
+  'Migrate webhooks',
+  'Index the help center',
+  'Clean up stale branches',
+]
+const rows = tasks.map((label, i) => ({
+  label,
+  id: String(i),
+  value: String(i),
+  done: i < 2,
+}))
+const art = (i) =>
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" fill="' +
+      ['#4778ad', '#8474a0', '#479b89', '#a96546', '#4e5359'][i] +
+      '"/><text x="80" y="100" fill="white" font-family="sans-serif" font-size="58" text-anchor="middle">' +
+      team[i][0] +
+      '</text></svg>',
+  )
+const tabs = ['All', 'Active', 'Paused'].map((label) => ({
+  value: label,
+  label,
+  id: label,
+}))
+function Demo({ id, m }) {
+  const [page, setPage] = useState(2),
+    [open, setOpen] = useState(false)
+  const anchor = useRef(null)
+  const button = (label, action = () => setOpen(!open)) => (
+    <button className="demoButton" ref={anchor} onClick={action}>
+      {label}
+    </button>
+  )
+  const Component =
+    m[
+      Object.keys(m).find((key) => key.toLowerCase() === id.replaceAll('-', ''))
+    ]
+  switch (id) {
+    case 'badge':
+      return (
+        <div className="runs">
+          <small>RUNS　6</small>
+          {tasks.map((t, i) => (
+            <div key={t}>
+              <span>
+                {t}
+                <small>
+                  {
+                    [
+                      'Started 2 min ago',
+                      'Waiting since 10:42',
+                      'Finished in 3m 12s',
+                      'Rate limited by GitHub',
+                      'Tomorrow at 06:00',
+                      'Paused by Mira',
+                    ][i]
+                  }
+                </small>
+              </span>
+              <m.Badge
+                tone={
+                  [
+                    'info',
+                    'warning',
+                    'success',
+                    'danger',
+                    'neutral',
+                    'neutral',
+                  ][i]
+                }
+                live={!i}
+              >
+                {
+                  [
+                    'Running',
+                    'Needs you',
+                    'Done',
+                    'Failed',
+                    'Scheduled',
+                    'Paused',
+                  ][i]
+                }
+              </m.Badge>
+            </div>
+          ))}
+        </div>
+      )
+    case 'avatar':
+      return (
+        <m.AvatarGroup>
+          {team.map((name) => (
+            <m.Avatar key={name} name={name} status="online" />
+          ))}
+        </m.AvatarGroup>
+      )
+    case 'breadcrumb':
+      return (
+        <Component
+          items={['Workspace', 'Agents', 'Research'].map((label) => ({
+            label,
+          }))}
+        />
+      )
+    case 'button':
+      return (
+        <div className="demoRow">
+          <Component onClick={() => setOpen(false)}>Cancel</Component>
+          <Component onClick={() => setOpen(true)}>
+            {open ? 'Approved' : 'Approve plan'}
+          </Component>
+        </div>
+      )
+    case 'card':
+      return (
+        <m.Card>
+          <m.CardHeader title="Research agent" />
+          <m.CardContent>
+            Checks sources and prepares a weekly brief.
+          </m.CardContent>
+          <m.CardFooter>Last run 2 hours ago</m.CardFooter>
+        </m.Card>
+      )
+    case 'change-summary':
+      return (
+        <Component
+          changes={[
+            { label: 'Sessions', change: '+15%', tone: 'good' },
+            { label: 'Latency', change: '−43ms', tone: 'good' },
+          ]}
+        />
+      )
+    case 'checkbox':
+      return (
+        <Component
+          label="Weekly summary"
+          description="Email me a digest on Friday"
+          defaultChecked
+          variant="card"
+        />
+      )
+    case 'code-block':
+      return (
+        <Component
+          code={
+            'const response = await agent.run({\n  prompt: "Review my schedule"\n})'
+          }
+          language="js"
+        />
+      )
+    case 'comment-thread':
+      return (
+        <Component
+          currentUser={{ name: team[1] }}
+          messages={[
+            {
+              id: '1',
+              author: { name: team[0] },
+              text: 'Can we send this today?',
+              createdAt: Date.now() - 360000,
+            },
+          ]}
+        />
+      )
+    case 'context-menu':
+      return (
+        <Component items={tabs}>
+          <button className="demoButton">Right-click for options</button>
+        </Component>
+      )
+    case 'decision-inbox':
+      return (
+        <Component
+          decisions={rows.map((r) => ({
+            ...r,
+            title: r.label,
+            primary: 'Approve',
+            secondary: 'Skip',
+          }))}
+        />
+      )
+    case 'dialog':
+      return (
+        <Component
+          title="Approve this run?"
+          trigger={button('Review plan')}
+          description="The agent will prepare a weekly summary."
+        />
+      )
+    case 'dropdown-menu':
+      return (
+        <Component
+          items={tabs}
+          trigger={({ triggerProps }) => (
+            <button className="demoButton" {...triggerProps}>
+              View runs
+            </button>
+          )}
+        />
+      )
+    case 'empty-state':
+      return (
+        <Component
+          title="No scheduled runs"
+          description="Schedule a run to see it here."
+        />
+      )
+    case 'filter-menu':
+      return (
+        <Component groups={[{ id: 'runs', label: 'Runs', options: tabs }]} />
+      )
+    case 'form-field':
+      return (
+        <Component label="Agent name">
+          <input className="demoButton" defaultValue="Research agent" />
+        </Component>
+      )
+    case 'hover-card':
+      return (
+        <Component content="Collects sources for your report">
+          <button className="demoButton">Research agent</button>
+        </Component>
+      )
+    case 'icon-button':
+      return (
+        <div className="demoRow">
+          {['ghost', 'secondary', 'primary'].map((variant) => (
+            <Component
+              key={variant}
+              variant={variant}
+              icon={open ? <Check /> : <Plus />}
+              label="Add"
+              onClick={() => setOpen(!open)}
+            />
+          ))}
+        </div>
+      )
+    case 'otp-input':
+      return <Component label="Verification code" defaultValue="4829" />
+    case 'rating':
+      return (
+        <div className="demoRow">
+          <Component defaultValue={4} size="lg" />
+          <Component variant="thumbs" defaultValue="up" />
+        </div>
+      )
+    case 'spinner':
+      return (
+        <div className="demoRow">
+          <Component size={22} label="Indexing" /> Indexing 1,204 files…
+        </div>
+      )
+    case 'kbd':
+      return (
+        <div className="demoRow">
+          Search library <Component keys={['mod', 'k']} />
+        </div>
+      )
+    case 'message-actions':
+      return (
+        <div>
+          Found four new reports.
+          <Component text="Found four new reports." />
+        </div>
+      )
+    case 'notification-stack':
+      return (
+        <Component
+          notices={rows.map((r) => ({
+            ...r,
+            title: r.label,
+            text: 'Updated by Mira',
+          }))}
+        />
+      )
+    case 'pagination':
+      return <Component page={page} onPageChange={setPage} pageCount={8} />
+    case 'popover':
+      return (
+        <div>
+          {button('View details')}
+          <Component
+            open={open}
+            onClose={() => setOpen(false)}
+            anchor={anchor}
+            title="Last sync"
+          >
+            Completed 8 minutes ago
+          </Component>
+        </div>
+      )
+    case 'profile-menu':
+      return (
+        <Component
+          name="Mira Park"
+          email="mira@example.org"
+          setup={{ done: 2, total: 3 }}
+        />
+      )
+    case 'progress-tracker':
+      return <Component steps={rows.slice(0, 4)} />
+    case 'resizable':
+      return (
+        <div className="demoPanes">
+          <m.ResizablePanelGroup>
+            <m.ResizablePanel defaultSize={38} minSize={25}>
+              <b>Sources</b>
+              {tasks.slice(0, 4).map((t) => (
+                <small key={t}>{t}</small>
+              ))}
+            </m.ResizablePanel>
+            <m.ResizableHandle withHandle />
+            <m.ResizablePanel>
+              <b>Preview</b>
+              <p>Invoices for March are synced. 14 ticket replies are drafted and waiting for review.</p>
+            </m.ResizablePanel>
+          </m.ResizablePanelGroup>
+        </div>
+      )
+    case 'scroll-area':
+      return (
+        <Component style={{ height: 145 }}>
+          {tasks.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+        </Component>
+      )
+    case 'segmented-control':
+    case 'select':
+      return <Component options={tabs} defaultValue="Active" />
+    case 'separator':
+      return (
+        <div className="demoList">
+          <span>Draft replies for 14 tickets</span>
+          <span>Sync invoices to billing</span>
+          <Component label="Last week" />
+          <span>Weekly usage report</span>
+          <span>Migrate webhooks</span>
+        </div>
+      )
+    case 'skeleton':
+      return (
+        <div style={{ width: '90%' }}>
+          <Component width="65%" height={19} />
+          <br />
+          <Component height={14} />
+        </div>
+      )
+    case 'smart-recommendation':
+      return (
+        <Component
+          options={tabs.map((t, i) => ({
+            ...t,
+            reason: ['Includes archived runs', 'Most relevant', 'Review later'][
+              i
+            ],
+            signal: i + 1,
+          }))}
+        />
+      )
+    case 'switch':
+      return <Component label="Notify when finished" defaultChecked />
+    case 'tag-input':
+      return (
+        <Component
+          placeholder="Add a tag"
+          defaultValue={['Design', 'Review']}
+        />
+      )
+    case 'text-area':
+      return <Component placeholder="Give the agent some context…" />
+    case 'text-field':
+      return (
+        <Component
+          label="Project name"
+          defaultValue="Report assistant"
+          clearable
+        />
+      )
+    case 'tips-panel':
+      return (
+        <Component
+          tips={rows.slice(0, 3).map((r) => ({
+            ...r,
+            title: r.label,
+            description: 'Set up a recurring run.',
+            action: 'Schedule',
+          }))}
+        />
+      )
+    case 'toggle-group':
+      return <Component items={tabs} defaultValue="Active" />
+    case 'tool-call-card':
+      return (
+        <div style={{ width: '100%' }}>
+          <Component
+            name="search_documents"
+            status="success"
+            input={{ query: 'Project roadmap' }}
+            output="Found 3 results"
+          />
+        </div>
+      )
+    case 'tooltip':
+      return (
+        <Component content="Copy link">
+          <button className="demoButton">
+            <Copy size={18} />
+          </button>
+        </Component>
+      )
+    case 'tree-view':
+      return (
+        <Component
+          items={[{ label: 'Workspace', id: 'root', children: rows }]}
+          defaultExpanded={['root']}
+        />
+      )
+    case 'logo-marquee':
+      return (
+        <div style={{ width: 460 }}>
+          <Component
+            labels="beside"
+            logos={['Northwind', 'Wavelength', 'Oslo Labs', 'Ridge', 'Beacon', 'Lumen'].map(
+              (name, i) => ({
+                name,
+                color: ['#5aa9ff', '#ff8a5c', '#57d39a', '#c58cff', '#ffc552', '#ff6f9c'][i],
+                svg: (
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                    <rect x="2" y="2" width="20" height="20" rx={i % 2 ? 10 : 6} />
+                  </svg>
+                ),
+              }),
+            )}
+          />
+        </div>
+      )
+    case 'testimonial-wall':
+      return (
+        <div style={{ width: 520, '--ui-twc-height': '330px' }}>
+        <Component
+          columns={2}
+          items={team.map((name, i) => ({
+            name,
+            avatar: art(i),
+            role: ['Ops lead', 'Support', 'Finance', 'Product', 'Founder'][i],
+            company: ['Northwind', 'Wavelength', 'Oslo Labs', 'Ridge', 'Beacon'][i],
+            rating: 5,
+            verified: i % 2 === 0,
+            quote: [
+              'My reports are ready before standup.',
+              'I can review each step.',
+              'Our daily digest fits on one screen.',
+              'The new dashboard saves me time.',
+              'I love the approval flow.',
+            ][i],
+          }))}
+        />
+        </div>
+      )
+    case 'agent-team':
+      return (
+        <Component
+          members={['Writer', 'Designer', 'Planner'].map((role, i) => ({
+            role,
+            avatar: art(i),
+            tools: [['gmail', 'slack', 'linkedin'][i]],
+          }))}
+        />
+      )
+    case 'team-invite':
+      return (
+        <Component avatars={team.map((name, i) => ({ name, src: art(i) }))} />
+      )
+    case 'cover-flow':
+      return (
+        <Component
+          items={team.map((title, id) => ({ title, id, image: art(id) }))}
+        />
+      )
+    case 'grid-background':
+      return (
+        <div className="demoGrid">
+          <Component size={32} color="rgba(110, 170, 255, 0.28)">
+            <div>
+              <b>Ship agents with confidence</b>
+              <small>Trace every step, approve what matters.</small>
+            </div>
+          </Component>
+        </div>
+      )
+    case 'number-ticker':
+      return (
+        <div style={{ fontSize: 34 }} onClick={() => setPage(page + 1)}>
+          <Component value={12458 + page * 37} />
+        </div>
+      )
+    case 'shimmer-loader':
+      return <m.ShimmerText>Searching your workspace…</m.ShimmerText>
+    case 'text-reveal':
+      return <Component text="What would you like to work on?" />
+    default:
+      return <Component />
+  }
+}
+class Boundary extends React.Component {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? (
+      <span role="alert">Preview failed to load</span>
+    ) : (
+      this.props.children
+    )
+  }
+}
+const demos = Object.fromEntries(
+  Object.entries(modules).map(([file, load]) => [
+    file,
+    lazy(async () => {
+      const m = await load()
+      return file.endsWith('.jsx')
+        ? m
+        : { default: ({ id }) => <Demo id={id} m={m} /> }
+    }),
+  ]),
+)
+export function Preview({ item, style, mini = false }) {
+  const frame = useRef(null)
+  const sample = useRef(null)
+  const [visible, show] = useState(!mini)
+  useEffect(() => {
+    if (!mini) return
+    const el = frame.current
+    const io = new IntersectionObserver(([e]) => show(e.isIntersecting), {
+      rootMargin: '240px',
+    })
+    io.observe(el)
+    return () => {
+      io.disconnect()
+    }
+  }, [mini])
+  // Fit the demo itself, including content that appears after the lazy import.
+  // Layout dimensions ignore the transform, so resizing never compounds the zoom.
+  React.useLayoutEffect(() => {
+    if (!mini || !visible) return
+    const target = frame.current
+    const content = sample.current
+    const fit = () => {
+      const children = Array.from(content.children).filter(
+        (node) => node.clientWidth,
+      )
+      const width =
+        children.length === 1
+          ? children[0].offsetWidth || children[0].clientWidth
+          : content.offsetWidth
+      const height = content.offsetHeight || children[0]?.offsetHeight
+      if (!width || !height) return
+      const scale = Math.min(
+        width < 140 ? 1.85 : 1.35,
+        (target.clientWidth * 0.89) / width,
+        (target.clientHeight * 0.81) / height,
+      )
+      target.style.setProperty('--scale', scale)
+    }
+    const observer = new ResizeObserver(fit)
+    observer.observe(target)
+    observer.observe(content)
+    fit()
+    return () => observer.disconnect()
+  }, [mini, visible, item.id, style])
+  const View = demos[path(item, style)]
+  return (
+    <div
+      className={mini ? 'mini' : 'full'}
+      ref={frame}
+      inert={mini}
+      data-section={item.section}
+      data-example={item.id}
+    >
+      {visible && (
+        <div className="scene">
+          <div
+            ref={sample}
+            className={
+              'sample ' +
+              (item.id === 'thinking-loader'
+                ? 'loader'
+                : item.tier === 'Pro'
+                  ? 'custom'
+                  : item.section)
+            }
+          >
+            <Boundary>
+              <Suspense fallback={<span>Loading…</span>}>
+                <View id={item.id} />
+              </Suspense>
+            </Boundary>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

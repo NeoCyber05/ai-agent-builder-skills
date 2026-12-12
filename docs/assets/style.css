@@ -522,3 +522,6 @@ a.library-source:hover svg { transform: translate(2px, -2px); }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .map-wrap:not(.paused) .signal { animation-duration: 3.2s !important; animation-iteration-count: infinite !important; }
 }
+
+/* Let the UI gallery use wide monitors without widening reading pages. */
+body:has(.sn-top[href="#/ui"][aria-current]) { --wrap: 2048px; }

@@ -7,11 +7,9 @@
 <meta name="description" content="Visual, bilingual guide to the patterns and anti-patterns behind AI Agent Builder Skills: architecture, harness engineering, evaluation and prompt design.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>
-  // Set theme before paint to avoid a flash.
-  (function () {
-    var t = localStorage.getItem('theme');
-    document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
-  })();
+  // Always open in dark; the toggle only lasts for the current visit.
+  localStorage.removeItem('theme');
+  document.documentElement.dataset.theme = 'dark';
 </script>
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -66,6 +64,7 @@
 <script src="assets/art-eval.js"></script>
 <script src="assets/art-rag.js"></script>
 <script src="assets/overview.js"></script>
+<script src="ui/loader.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

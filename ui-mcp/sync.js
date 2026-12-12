@@ -1,0 +1,106 @@
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+process.chdir(fileURLToPath(new URL('.', import.meta.url)))
+const commit = '24b2e1cf8104923642e807107576aba7c5ae4ce9'
+if (
+  process.argv.includes('--ensure') &&
+  existsSync('.cache/catalog.json') &&
+  existsSync('.cache/usage.json') &&
+  existsSync('.cache/docs.json') &&
+  existsSync('.cache/' + commit)
+)
+  process.exit(0)
+
+// Use the public agent document as data only. Executable TSX comes from pinned MIT files.
+const url = 'https://www.affectui.com/llms-full.txt'
+async function fetchDocs() {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(30000) })
+    if (!res.ok) throw Error('Documentation HTTP ' + res.status)
+    return await res.text()
+  } catch (error) {
+    if (error.cause?.code !== 'UND_ERR_CONNECT_TIMEOUT') throw error
+    return execFileSync('curl', ['-fsSL', '--max-time', '45', url], {
+      encoding: 'utf8',
+      maxBuffer: 8 * 1024 * 1024,
+    })
+  }
+}
+const doc = (await fetchDocs()).replaceAll('\r', '')
+const items = [],
+  docs = {}
+const featured = [
+  'ai-answer',
+  'chat-composer',
+  'thinking-state',
+  'writing-assistant',
+  'thinking-loader',
+  'badge',
+]
+for (const entry of doc.split('\n---\n')) {
+  const header = entry
+    .trim()
+    .match(
+      /^## (.+) \((Free|Pro)\)\n\n(.+)\n\n- Page: (https:\/\/www\.affectui\.com\/(components|screens|blocks|illustrations|motion)\/([\w-]+))\n- Section: [^\n]+? · (.+)/,
+    )
+  if (!header) continue
+  const [, name, tier, description, url, section, id, category] = header
+  if (Object.hasOwn(docs, id)) throw Error('Duplicate ' + id)
+  docs[id] = entry.trim()
+  items.push({ id, name, tier, description, url, section, category })
+}
+const total = Number(doc.match(/(\d+) components, screens/)?.[1])
+if (!total || items.length !== total)
+  throw Error(
+    'Expected ' +
+      total +
+      ' items, got ' +
+      items.length +
+      '. Check document format.',
+  )
+const rank = (i) =>
+  featured.includes(i.id) ? featured.indexOf(i.id) : i.tier === 'Free' ? 6 : 7
+items.sort((a, b) => rank(a) - rank(b))
+mkdirSync('.cache', { recursive: true })
+let count = 0
+for (const item of items.filter((i) => i.tier === 'Free')) {
+  const base = 'vendor/affectui/' + item.section + '/' + item.id
+  if (!existsSync(base + '.tsx'))
+    throw Error(
+      'Missing vendored MIT file ' +
+        base +
+        '.tsx. Review the pinned release before updating.',
+    )
+  item.clean = existsSync(base + '-clean.tsx')
+  count += item.clean ? 2 : 1
+}
+for (const item of items.filter((i) => i.tier === 'Pro')) {
+  if (!existsSync('examples/' + item.id + '.jsx'))
+    throw Error(
+      'Missing React example for ' +
+        item.id +
+        '. Add it before updating the local catalog.',
+    )
+}
+const examples = {}
+for (const [id, entry] of Object.entries(docs)) {
+  examples[id] = {
+    code: entry.match(/`{3}tsx\n([\s\S]+?)\n`{3}/)?.[1] || entry,
+  }
+  for (const heading of ['When to use', 'When not to use']) {
+    examples[id][heading] =
+      entry
+        .split('### ' + heading + '\n')[1]
+        ?.split('###')[0]
+        .split('\n')
+        .filter((x) => x.startsWith('- '))
+        .map((x) => x.slice(2)) || []
+  }
+}
+writeFileSync('.cache/usage.json', JSON.stringify(examples))
+writeFileSync('.cache/docs.json', JSON.stringify(docs))
+writeFileSync('.cache/catalog.json', JSON.stringify(items))
+writeFileSync('.cache/' + commit, '')
+console.log(items.length + ' items, ' + count + ' MIT files')

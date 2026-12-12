@@ -14,6 +14,8 @@ A pattern-driven skill system that helps coding agents design, build, and evalua
 | [System audit](skills/agent-system-audit/SKILL.md) | Report security and reliability findings with evidence. |
 | [Evaluation](skills/agent-evaluation/SKILL.md) | Benchmark task success, consistency, latency, and cost. |
 
+Open **Agent UI** in the [Agent Patterns site](docs/index.html) to try 300 React examples and inspect their source side by side. The [UI library guide](ui-mcp/README.md) also covers local previews and the optional MCP server.
+
 ## Install
 
 ### A. With [skills](https://github.com/vercel-labs/skills)
