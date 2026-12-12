@@ -213,10 +213,15 @@
       border-color 0.2s,
       transform 0.2s;
   }
-  .tile:hover,
   .tile:focus-within {
     border-color: var(--code);
-    transform: translateY(-2px);
+  }
+  /* Lift only where hover is real; a tap would leave the card raised. */
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover {
+      border-color: var(--code);
+      transform: translateY(-2px);
+    }
   }
   .thumb,
   .sandbox {
@@ -232,18 +237,16 @@
     position: relative;
     isolation: isolate;
     border-radius: 11px;
-    aspect-ratio: 1.63;
+    aspect-ratio: 1.5;
     overflow: hidden;
     border: 1px solid var(--line);
   }
-  .tile .save {
-    position: absolute;
-    top: 15px;
+  .card-actions {
+    position: relative;
     z-index: 1;
-    left: 15px;
-    border-radius: 50%;
-    width: 30px;
-    min-height: 30px;
+    display: flex;
+    gap: 6px;
+    flex: none;
   }
   .caption {
     padding: 13px 9px 8px;
@@ -271,6 +274,63 @@
   }
   .caption span {
     margin: 0 2px;
+  }
+  .caption .new {
+    margin: 0 6px 0 0;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--soft);
+    color: var(--llm);
+    font: 600 11px/1.5 var(--mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .topics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: -6px 0 22px;
+  }
+  .topics-label {
+    margin-right: 6px;
+    color: var(--ink3);
+    font: 12px var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .topics a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink2);
+    font-size: 0.86rem;
+    transition:
+      background 0.16s,
+      color 0.16s,
+      border-color 0.16s;
+  }
+  .topics a b {
+    color: var(--ink3);
+    font: 12px var(--mono);
+  }
+  .topics a[aria-current] {
+    border-color: var(--accent);
+    background: var(--soft);
+    color: var(--llm);
+  }
+  .topics a[aria-current] b {
+    color: inherit;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .topics a:hover {
+      border-color: var(--line2);
+      color: var(--ink);
+    }
   }
   .caption .icon {
     border-radius: 50%;
@@ -348,6 +408,10 @@
   .copy-card:has(span:not(:empty)) {
     color: var(--llm);
     background: var(--soft);
+  }
+  /* The live region never takes space, so the icon stays centred. */
+  .copy-card span {
+    position: absolute;
   }
   .copy-card span:not(:empty) {
     position: absolute;
@@ -512,6 +576,18 @@
   .mini[data-section='blocks'] .scene {
     width: 920px;
   }
+  /* Wide layouts fill the card width and crop from the bottom, so they read larger. */
+  .mini:is([data-section='screens'], [data-section='blocks']) .scene {
+    top: 2%;
+    transform-origin: 50% 0;
+    transform: translateX(-50%) scale(var(--scale, 0.3));
+  }
+  .mini[data-section='screens'] .scene {
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    transform: scale(var(--scale, 0.3));
+  }
   .mini .sample {
     position: relative;
   }
@@ -588,10 +664,15 @@
     padding-top: 32px;
     color: var(--ink3);
   }
-  @container (max-width:922px) {
+  @container (max-width:999px) {
     .density {
       display: none;
     }
+    .cards[data-cols='4'] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @container (max-width:922px) {
     .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

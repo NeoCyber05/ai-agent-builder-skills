@@ -19,6 +19,28 @@
       sPatterns: 'pattern', sAnti: 'anti-pattern', sGuides: 'hướng dẫn',
       lg: ['LLM', 'Code', 'Dữ liệu', 'Đầu vào', 'Rủi ro'],
       searchPh: 'Tìm pattern…', library: 'Thư viện', openMap: 'Mở sơ đồ', sSkills: 'skill',
+      heroTitle: 'Xây AI agent theo pattern đã kiểm chứng',
+      heroLede: 'Bảy skill cho coding agent cùng thư viện 300+ mẫu UI có MCP server. Cài một lệnh, dùng ngay trong Claude Code, Codex hoặc Gemini CLI.',
+      ctaInstall: 'Cài đặt', ctaCatalog: 'Xem danh mục',
+      install: 'Cài đặt', shell: 'Hệ điều hành',
+      skillsTitle: 'Skills pattern', skillsDesc: 'Bảy skill về kiến trúc, RAG, prompt, harness, UI, audit và đánh giá. Agent tự nạp skill khi cần.',
+      mcpTitle: 'Agent UI MCP', mcpDesc: 'Server MCP chỉ đọc, cho agent tìm và lấy mã React của 300+ mẫu UI.',
+      step1: 'Tải về và build', step1Note: 'Cần Node.js 22.12+. Lệnh sync tải tài liệu một lần rồi lưu cục bộ.',
+      step2: 'Thêm vào client', step2Note: 'Chạy trong thư mục ui-mcp để lấy đúng đường dẫn tuyệt đối.',
+      promptTab: 'Prompt cho agent',
+      notes: {
+        npx: 'Thêm <code>--skill agent-harness-engineering</code> để chỉ cài một skill. Bỏ <code>-g</code> để cài vào dự án hiện tại.',
+        claude: 'Claude Code đọc skill ở <code>~/.claude/skills</code> (mọi dự án) hoặc <code>.claude/skills</code> (một dự án).',
+        codex: 'Codex đọc skill ở <code>$CODEX_HOME/skills</code>, mặc định <code>~/.codex/skills</code>.',
+        prompt: 'Dán vào agent bất kỳ có quyền chạy lệnh. Agent tự tìm thư mục skill của máy bạn.',
+        mclaude: '<code>--scope user</code> bật server cho mọi dự án. Kiểm tra bằng <code>claude mcp list</code>.',
+        mcodex: 'Kiểm tra bằng <code>codex mcp list</code>.',
+        mjson: 'Dùng cho Cursor (<code>.cursor/mcp.json</code>), Claude Desktop, VS Code và client khác. Thay bằng đường dẫn tuyệt đối tới <code>server.js</code>.'
+      },
+      copyCmd: 'Sao chép', copiedCmd: 'Đã chép',
+      tipTitle: 'Chỉ cần vài component?',
+      tipBody: 'Không cần cài MCP. Mở <a href="#/ui">Thư viện UI</a>, chọn mẫu rồi bấm <b>Sao chép prompt</b>: prompt đã kèm mã nguồn, dán thẳng cho coding agent. MCP hợp khi agent cần tự tìm và lấy nhiều mẫu.',
+      skillsHead: 'Bộ skill',
       all: 'Tất cả', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Hướng dẫn', skill: 'Skill', kind: 'Loại',
       results: n => `${n} kết quả`, empty: 'Không tìm thấy kết quả.',
       home: 'Trang chủ', overviewNav: 'Tổng quan', gist: 'Tóm tắt', analogy: 'Ví dụ', apply: 'Cách triển khai',
@@ -47,6 +69,28 @@
       sPatterns: 'patterns', sAnti: 'anti-patterns', sGuides: 'guides',
       lg: ['LLM', 'Code', 'Data', 'Input', 'Risk'],
       searchPh: 'Search patterns…', library: 'Library', openMap: 'Open map', sSkills: 'skills',
+      heroTitle: 'Build AI agents on proven patterns',
+      heroLede: 'Seven skills for coding agents and a library of 300+ UI examples with an MCP server. One command to install, ready in Claude Code, Codex or Gemini CLI.',
+      ctaInstall: 'Install', ctaCatalog: 'Browse catalog',
+      install: 'Install', shell: 'Operating system',
+      skillsTitle: 'Pattern skills', skillsDesc: 'Seven skills covering architecture, RAG, prompts, harness, UI, audits and evals. Agents load a skill when the task needs it.',
+      mcpTitle: 'Agent UI MCP', mcpDesc: 'A read-only MCP server that lets agents search 300+ UI examples and fetch their React source.',
+      step1: 'Download and build', step1Note: 'Needs Node.js 22.12+. Sync downloads the docs once and keeps them local.',
+      step2: 'Add it to your client', step2Note: 'Run inside the ui-mcp folder so the absolute path is right.',
+      promptTab: 'Agent prompt',
+      notes: {
+        npx: 'Add <code>--skill agent-harness-engineering</code> to install one skill. Drop <code>-g</code> to install into the current project.',
+        claude: 'Claude Code reads skills from <code>~/.claude/skills</code> (all projects) or <code>.claude/skills</code> (one project).',
+        codex: 'Codex reads skills from <code>$CODEX_HOME/skills</code>, by default <code>~/.codex/skills</code>.',
+        prompt: 'Paste into any agent that can run commands. It finds the skill folder on your machine.',
+        mclaude: '<code>--scope user</code> enables the server in every project. Check it with <code>claude mcp list</code>.',
+        mcodex: 'Check it with <code>codex mcp list</code>.',
+        mjson: 'For Cursor (<code>.cursor/mcp.json</code>), Claude Desktop, VS Code and other clients. Replace the path with the absolute path to <code>server.js</code>.'
+      },
+      copyCmd: 'Copy', copiedCmd: 'Copied',
+      tipTitle: 'Only need a few components?',
+      tipBody: 'Skip the MCP. Open the <a href="#/ui">UI library</a>, pick an example and press <b>Copy prompt</b>: the prompt already carries the source, so paste it straight into your coding agent. The MCP pays off when the agent should search and fetch many examples itself.',
+      skillsHead: 'Skills',
       all: 'All', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Guide', skill: 'Skill', kind: 'Type',
       results: n => `${n} result${n === 1 ? '' : 's'}`, empty: 'No results found.',
       home: 'Home', overviewNav: 'Overview', gist: 'The gist', analogy: 'Everyday analogy', apply: 'How to apply it',
@@ -80,7 +124,7 @@
     { id: 'agent-harness-engineering', name: 'Harness Engineering', color: '#64ddaf',
       vi: 'Gọi công cụ, giới hạn số bước và xử lý lỗi.', en: 'Manage tool calls, step limits and error recovery.' },
     { id: 'agent-ui-ux', name: 'Agent UI', color: '#8ab9ff',
-      vi: 'Dùng thử 300 mẫu giao diện và xem mã React.', en: 'Try 300 UI examples and inspect their React source.' },
+      vi: 'Dùng thử 300+ mẫu giao diện và xem mã React.', en: 'Try 300+ UI examples and inspect their React source.' },
     { id: 'agent-system-audit', name: 'System Audit', color: '#62e5d8',
       vi: 'Kiểm tra phân quyền và độ tin cậy của hệ thống.', en: 'Review permissions and system reliability.' },
     { id: 'agent-evaluation', name: 'Evaluation', color: '#74d9ff',
@@ -293,7 +337,7 @@
       <nav aria-label="${t('menu')}">
         <a class="sn-top" href="#/">${ticon('home')}${t('overviewNav')}</a>
         <a class="sn-top" href="#/catalog">${ticon('catalog')}${t('catTitle')}<small>${CARDS.length}</small></a>
-        <a class="sn-top" href="#/ui">${ticon('ui')}${t('ui')}<small>300</small></a>
+        <a class="sn-top" href="#/ui">${ticon('ui')}${t('ui')}<small>304</small></a>
         <div class="sn-title">${t('topics')}</div>
         ${GROUPS.map(g => `<details class="sn-group" data-g="${g.id}" style="--c:${g.c}"><summary>${ticon(g.id)}<span>${esc(gname(g))}</span></summary>
           <div class="sn-items">${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}">${esc(nameOf(c))}</a>`).join('')}</div></details>`).join('')}
@@ -330,6 +374,73 @@
     </article>`;
   }
 
+  // Copyable install commands. `sh` covers macOS and Linux; `ps` is Windows PowerShell 5.1+ (no &&).
+  const CLONE = `git clone ${REPO}.git`;
+  const INSTALL = {
+    skills: [
+      { id: 'npx', label: 'npx skills', sh: 'npx skills add Neocyber05/ai-agent-builder-skills -g' },
+      { id: 'claude', label: 'Claude Code',
+        sh: `${CLONE}\nmkdir -p ~/.claude/skills\ncp -R ai-agent-builder-skills/skills/. ~/.claude/skills/`,
+        ps: `${CLONE}\nNew-Item -ItemType Directory -Force "$HOME\\.claude\\skills" | Out-Null\nCopy-Item -Recurse -Force ai-agent-builder-skills\\skills\\* "$HOME\\.claude\\skills\\"` },
+      { id: 'codex', label: 'Codex',
+        sh: `${CLONE}\nmkdir -p "\${CODEX_HOME:-$HOME/.codex}/skills"\ncp -R ai-agent-builder-skills/skills/. "\${CODEX_HOME:-$HOME/.codex}/skills/"`,
+        ps: `${CLONE}\nNew-Item -ItemType Directory -Force "$HOME\\.codex\\skills" | Out-Null\nCopy-Item -Recurse -Force ai-agent-builder-skills\\skills\\* "$HOME\\.codex\\skills\\"` },
+      { id: 'prompt', label: () => t('promptTab'),
+        sh: `Install AI Agent Builder Skills from this repository\n${REPO}\n\n1. Fetch that repository and find the user-level skill directory my agent\n   reads on this machine.\n2. Install the seven folders from skills/, keeping each folder intact.\n   Preserve any existing copies with local changes and report them.\n3. Verify each installed folder has a SKILL.md at its root and report\n   the install paths.` }
+    ],
+    build: { sh: `${CLONE}\ncd ai-agent-builder-skills/ui-mcp\nnpm ci && npm run sync`,
+      ps: `${CLONE}\ncd ai-agent-builder-skills\\ui-mcp\nnpm ci; npm run sync` },
+    mcp: [
+      { id: 'mclaude', label: 'Claude Code', sh: 'claude mcp add agent-ui --scope user -- node "$(pwd)/server.js"',
+        ps: 'claude mcp add agent-ui --scope user -- node (Resolve-Path .\\server.js).Path' },
+      { id: 'mcodex', label: 'Codex', sh: 'codex mcp add agent-ui -- node "$(pwd)/server.js"',
+        ps: 'codex mcp add agent-ui -- node (Resolve-Path .\\server.js).Path' },
+      { id: 'mjson', label: 'JSON',
+        sh: JSON.stringify({ mcpServers: { 'agent-ui': { command: 'node', args: ['/path/to/ai-agent-builder-skills/ui-mcp/server.js'] } } }, null, 2),
+        ps: JSON.stringify({ mcpServers: { 'agent-ui': { command: 'node', args: ['C:\\path\\to\\ai-agent-builder-skills\\ui-mcp\\server.js'] } } }, null, 2) }
+    ]
+  };
+  const inst = {
+    skills: 'npx', mcp: 'mclaude',
+    shell: localStorage.getItem('shell') || (/Win/.test(navigator.userAgent) ? 'ps' : 'sh')
+  };
+  const cmd = o => o[inst.shell] || o.sh;
+  const codeBox = (id, text) => `<div class="cmd"><pre id="${id}"><code>${esc(text)}</code></pre>
+    <button type="button" class="cmd-copy" data-copy="${id}" aria-label="${t('copyCmd')}">${COPY_ICON}<span>${t('copyCmd')}</span></button></div>`;
+  const tabs = (set, list) => `<div class="cmd-tabs" role="group" aria-label="${set === 'skills' ? t('skillsTitle') : t('mcpTitle')}">${list.map(o =>
+    `<button type="button" data-tab="${set}" data-v="${o.id}" aria-pressed="${inst[set] === o.id}">${esc(typeof o.label === 'function' ? o.label() : o.label)}</button>`).join('')}</div>`;
+
+  function renderInstall() {
+    const sk = INSTALL.skills.find(o => o.id === inst.skills), mc = INSTALL.mcp.find(o => o.id === inst.mcp);
+    $('#inst-skills').innerHTML = `${tabs('skills', INSTALL.skills)}${codeBox('cmd-skills', cmd(sk))}<p class="inst-note">${t('notes')[sk.id]}</p>`;
+    $('#inst-mcp').innerHTML = `<ol class="inst-steps">
+        <li><h4>${t('step1')}</h4>${codeBox('cmd-build', cmd(INSTALL.build))}<p class="inst-note">${t('step1Note')}</p></li>
+        <li><h4>${t('step2')}</h4>${tabs('mcp', INSTALL.mcp)}${codeBox('cmd-mcp', cmd(mc))}<p class="inst-note">${t('notes')[mc.id]} ${mc.id === 'mjson' ? '' : t('step2Note')}</p></li>
+      </ol>`;
+    document.querySelectorAll('.seg [data-shell]').forEach(b => b.setAttribute('aria-pressed', b.dataset.shell === inst.shell));
+  }
+  function wireInstall() {
+    const box = $('#install');
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.shell) { inst.shell = b.dataset.shell; localStorage.setItem('shell', inst.shell); renderInstall(); return; }
+      if (b.dataset.tab) {
+        inst[b.dataset.tab] = b.dataset.v; renderInstall();
+        box.querySelector(`[data-tab="${b.dataset.tab}"][data-v="${b.dataset.v}"]`).focus();
+        return;
+      }
+      if (b.dataset.copy) {
+        const label = $('span', b), done = ok => {
+          label.textContent = ok ? t('copiedCmd') : t('copyFail'); b.classList.toggle('done', ok); announce(label.textContent);
+          clearTimeout(b._t); b._t = setTimeout(() => { label.textContent = t('copyCmd'); b.classList.remove('done'); }, 1800);
+        };
+        navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent).then(() => done(true), () => done(false));
+      }
+    });
+    renderInstall();
+  }
+
   function renderHome() {
     const counts = { pattern: 0, anti: 0, guide: 0 };
     CARDS.forEach(c => counts[c.kind]++);
@@ -339,19 +450,44 @@
     $('#main').innerHTML = `
       <header class="intro">
         <div class="intro-copy">
-          <div class="eyebrow">AI Agent Builder Skills</div>
-          <h1>${t('overviewNav')}</h1>
+          <div class="eyebrow">AI Agent Builder Skills · MIT</div>
+          <h1>${t('heroTitle')}</h1>
+          <p class="lede">${t('heroLede')}</p>
           <div class="stats"><span>${SKILLS.length} ${t('sSkills')}</span>
             ${stats.map(([kind, key]) => `<a href="#/catalog?kind=${kind}">${counts[kind]} ${t(key)}</a>`).join('')}
           </div>
+          <div class="hero-cta">
+            <a class="btn primary" href="#install" data-anchor="install">${t('ctaInstall')}</a>
+            <a class="btn hero-ghost" href="#/catalog">${t('ctaCatalog')}${arrow}</a>
+          </div>
         </div>
       </header>
+      <section class="install" id="install" aria-labelledby="install-h">
+        <div class="library-head"><h2 id="install-h">${t('install')}</h2>
+          <div class="seg" role="group" aria-label="${t('shell')}">
+            <button type="button" data-shell="sh">macOS / Linux</button><button type="button" data-shell="ps">Windows</button>
+          </div>
+        </div>
+        <div class="install-grid">
+          <article class="inst" style="--tone:#62e5d8">
+            <header>${ticon('guide', 22)}<div><h3>${t('skillsTitle')}</h3><p>${t('skillsDesc')}</p></div></header>
+            <div id="inst-skills"></div>
+          </article>
+          <article class="inst" style="--tone:#8ab9ff">
+            <header>${ticon('ui', 22)}<div><h3>${t('mcpTitle')}</h3><p>${t('mcpDesc')}</p></div></header>
+            <div class="inst-tip"><b>${t('tipTitle')}</b> ${t('tipBody')}</div>
+            <div id="inst-mcp"></div>
+          </article>
+        </div>
+      </section>
       <section class="library">
-        <div class="library-head"><h2>${t('library')}</h2>
+        <div class="library-head"><h2>${t('skillsHead')}</h2>
           <a href="#/map">${ticon('arch', 20)}${t('openMap')}${arrow}</a>
         </div>
         <div class="library-grid">${[...SKILLS, anti].map(libraryCard).join('')}</div>
       </section>`;
+    $('.hero-cta [data-anchor]').addEventListener('click', ev => { ev.preventDefault(); $('#install').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' }); });
+    wireInstall();
     window.scrollTo(0, 0);
   }
 

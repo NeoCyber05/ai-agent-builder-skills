@@ -49,7 +49,7 @@ const icons = [LayoutGrid, Monitor, Layers, Image, Blend]
 const title = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const link = (i) => '#/' + i.section + '/' + i.id
 const notes = (i, name) => examples[i.id][name]
-const status = (i) => (i.tier === 'Free' ? 'MIT' : 'Demo')
+const status = (i) => ({ Free: 'MIT', Pro: 'Demo', Original: 'New' })[i.tier]
 const readRoute = () => location.hash.slice(2).split('/')
 const config = JSON.stringify(
   { mcpServers: { 'agent-ui': { command: 'node', args: [__SERVER_PATH__] } } },
@@ -159,7 +159,7 @@ function Card({ item, style, saved, toggle, copy, mode, priority }) {
       </div>
       <div className="tags">
         {item.clean && <span>2 styles</span>}
-        {item.tier === 'Pro' && (
+        {item.tier !== 'Free' && (
           <span className="pink">
             <CodeXml size={13} />
             {status(item)}
@@ -257,7 +257,7 @@ function Detail({
       <h1>{item.name}</h1>
       <p className="desc">{item.description}</p>
       <div className="row actions">
-        {item.tier === 'Pro' ? (
+        {item.tier !== 'Free' ? (
           <a
             className="btn pink"
             href={item.url}
@@ -265,7 +265,7 @@ function Detail({
             rel="noreferrer"
           >
             <Zap size={14} fill="currentColor" />
-            View Pro original
+            {item.tier === 'Pro' ? 'View Pro original' : 'View on GitHub'}
             <ArrowUpRight size={14} />
           </a>
         ) : (
@@ -418,7 +418,9 @@ function Detail({
           ),
       )}
       <a className="credit" href={item.url} target="_blank" rel="noreferrer">
-        affectUI · {item.tier === 'Free' ? 'MIT' : 'Pro'}{' '}
+        {item.tier === 'Original'
+          ? 'Agent UI · MIT'
+          : 'affectUI · ' + (item.tier === 'Free' ? 'MIT' : 'Pro')}{' '}
         <ArrowUpRight size={15} />
       </a>
     </div>

@@ -1,4 +1,5711 @@
-System.register([],(function(e,n){"use strict";return{execute:(function(){e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+System.register([],(function(e,n){"use strict";return{execute:(function(){e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+
+/*
+ * Code Block (Clean) – a single self-contained file.
+ * Code on a faint panel with a hairline: a header with the file name (or the language) and a copy button that turns
+ * into a check for a moment. Optional line numbers that stay put while long lines scroll sideways, highlighted lines,
+ * wrapping instead of scrolling, and a max height after which the code scrolls inside.
+ * A tiny built-in colorizer for TypeScript / JavaScript, JSON, Bash and Python – no highlighter to install;
+ * every other language is shown as plain text.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type CodeBlockProps = {
+  /** The code – copied exactly as given */
+  code: string;
+  /** ts, tsx, js, jsx, json, bash, sh, python … – colors the code when known, otherwise plain text */
+  language?: string;
+  /** Shown in the header, e.g. "agent.config.ts" – without it the header names the language */
+  filename?: string;
+  /** Numbers in front of every line, they stay in place while the code scrolls sideways */
+  showLineNumbers?: boolean;
+  /** Lines to mark, counted from 1 – e.g. [3, 4, 5] */
+  highlightLines?: number[];
+  /** Long lines wrap instead of scrolling sideways */
+  wrap?: boolean;
+  /** After this height the code scrolls inside, e.g. 320 or "40vh" */
+  maxHeight?: number | string;
+  /** The copy button in the header */
+  copyable?: boolean;
+  /** Called after the code was copied – e.g. for a toast */
+  onCopy?: (code: string) => void;
+  className?: string;
+  style?: CSSProperties;
+};
+
+type Kind = "com" | "str" | "kw" | "num" | "lit" | "fn" | "key" | "var";
+type Token = [Kind | null, string];
+
+export function CodeBlock({
+  code,
+  language,
+  filename,
+  showLineNumbers = false,
+  highlightLines,
+  wrap = false,
+  maxHeight,
+  copyable = true,
+  onCopy,
+  className,
+  style,
+}: CodeBlockProps) {
+  // One trailing newline is how files end – it shouldn't show as an empty last line
+  const source = typeof code === "string" ? code : code == null ? "" : String(code);
+  const shown = source.replace(/\\r\\n?/g, "\\n").replace(/\\n$/, "");
+  const lang = resolve(language);
+  const lines = useMemo(() => toLines(tokenize(shown, lang)), [shown, lang]);
+  const marked = useMemo(() => new Set(Array.isArray(highlightLines) ? highlightLines : []), [highlightLines]);
+  const label = filename || languageName(language);
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // A scrolling block is reachable by Tab, so keyboard users can scroll it with the arrow keys
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [shown, wrap, maxHeight, showLineNumbers]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 1400);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+
+  const copy = () =>
+    copyText(source).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      onCopy?.(source);
+    });
+
+  const header = !!label || copyable;
+  const digits = String(lines.length).length;
+
+  return (
+    <figure
+      className={["ui-codec", className].filter(Boolean).join(" ")}
+      data-wrap={wrap || undefined}
+      data-numbers={showLineNumbers || undefined}
+      style={{ ...style, ["--ui-codec-digits" as string]: digits }}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many blocks render */}
+      <style href="ui-code-block-clean" precedence="default">
+        {css}
+      </style>
+      {header && (
+        <figcaption className="ui-codec__head">
+          <span className="ui-codec__label" dir="auto" title={label || undefined}>
+            {label}
+          </span>
+          {copyable && (
+            <button
+              type="button"
+              className="ui-codec__copy"
+              data-copied={copied || undefined}
+              aria-label={copied ? "Copied" : "Copy code"}
+              title={copied ? "Copied" : "Copy code"}
+              onClick={copy}
+            >
+              <svg className="ui-codec__copy-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="2" />
+                <path d="M10.5 3.75v-.25A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h.25" />
+              </svg>
+              <svg className="ui-codec__copy-done" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3.5 8.4 6.6 11.3 12.5 4.9" />
+              </svg>
+            </button>
+          )}
+        </figcaption>
+      )}
+      {/* Screen readers hear the copy – the button's new name alone isn't announced */}
+      {copyable && (
+        <span className="ui-codec__sr" role="status">
+          {copied ? "Copied" : ""}
+        </span>
+      )}
+      <div
+        ref={scroller}
+        className="ui-codec__scroll"
+        style={maxHeight != null ? { maxHeight } : undefined}
+        tabIndex={scrolls ? 0 : undefined}
+        role={scrolls ? "region" : undefined}
+        aria-label={scrolls ? \`\${label || "Code"}, code\` : undefined}
+      >
+        <pre className="ui-codec__pre" dir="ltr">
+          <code className="ui-codec__code">
+            {lines.map((line, i) => (
+              <span key={i} className="ui-codec__line" data-marked={marked.has(i + 1) || undefined}>
+                {showLineNumbers && (
+                  <span className="ui-codec__ln" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                )}
+                <span className="ui-codec__text">
+                  {line.map(([kind, text], j) =>
+                    kind ? (
+                      <span key={j} className={\`ui-codec__t-\${kind}\`}>
+                        {text}
+                      </span>
+                    ) : (
+                      text
+                    ),
+                  )}
+                </span>
+              </span>
+            ))}
+          </code>
+        </pre>
+      </div>
+    </figure>
+  );
+}
+
+/* ---------- The colorizer ---------- */
+
+type Lang = "js" | "json" | "bash" | "python";
+
+const ALIASES: Record<string, Lang> = {
+  ts: "js", tsx: "js", typescript: "js", js: "js", jsx: "js", javascript: "js", mjs: "js", cjs: "js",
+  json: "json", jsonc: "json",
+  bash: "bash", sh: "bash", shell: "bash", zsh: "bash", console: "bash",
+  python: "python", py: "python",
+};
+
+const NAMES: Record<string, string> = {
+  ts: "TypeScript", typescript: "TypeScript", tsx: "TSX", js: "JavaScript", javascript: "JavaScript", jsx: "JSX",
+  mjs: "JavaScript", cjs: "JavaScript", json: "JSON", jsonc: "JSON", bash: "Bash", sh: "Shell", shell: "Shell",
+  zsh: "Zsh", console: "Terminal", python: "Python", py: "Python",
+};
+
+const resolve = (language?: string): Lang | null => (language ? ALIASES[language.toLowerCase()] ?? null : null);
+const languageName = (language?: string) => (language ? NAMES[language.toLowerCase()] ?? language : "");
+
+const END = "(?![\\\\s\\\\S])";
+const BLOCK_COMMENT = \`\\\\/\\\\*[\\\\s\\\\S]*?(?:\\\\*\\\\/|\${END})\`;
+
+/** Each language: [kind, pattern] in order – at one spot the first that matches wins */
+const RULES: Record<Lang, [Kind, string][]> = {
+  js: [
+    ["com", \`\\\\/\\\\/[^\\\\n]*|\${BLOCK_COMMENT}\`],
+    ["str", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?|'(?:[^'\\\\\\\\\\\\n]|\\\\\\\\.)*'?|\\\`(?:[^\\\`\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*\\\`?\`],
+    ["num", \`\\\\b0[xXbBoO][\\\\da-fA-F_]+n?\\\\b|\\\\b\\\\d[\\\\d_]*(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?n?\\\\b\`],
+    ["lit", \`\\\\b(?:true|false|null|undefined|NaN|Infinity)\\\\b\`],
+    [
+      "kw",
+      \`\\\\b(?:abstract|as|async|await|break|case|catch|class|const|continue|debugger|declare|default|delete|do|else|enum|export|extends|finally|for|from|function|if|implements|import|in|instanceof|interface|keyof|let|new|of|private|protected|public|readonly|return|satisfies|static|super|switch|this|throw|try|type|typeof|var|void|while|with|yield)\\\\b\`,
+    ],
+    ["fn", \`(?<![\\\\w$])[A-Za-z_$][\\\\w$]*(?=\\\\s*\\\\()\`],
+  ],
+  json: [
+    ["com", \`\\\\/\\\\/[^\\\\n]*|\${BLOCK_COMMENT}\`],
+    ["key", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"(?=\\\\s*:)\`],
+    ["str", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?\`],
+    ["num", \`-?\\\\b\\\\d+(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?\\\\b\`],
+    ["lit", \`\\\\b(?:true|false|null)\\\\b\`],
+  ],
+  bash: [
+    ["com", \`(?<![^\\\\s;|&(])#[^\\\\n]*\`],
+    ["str", \`"(?:[^"\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*"?|'[^']*'?\`],
+    ["var", \`\\\\$\\\\{[^}\\\\n]*\\\\}?|\\\\$[A-Za-z_]\\\\w*|\\\\$[0-9@#?*$!-]\`],
+    ["kw", \`\\\\b(?:if|then|else|elif|fi|for|in|do|done|while|until|case|esac|function|return|export|local|readonly|unset|exit)\\\\b\`],
+    // The command: the first word of a line or after a pipe, ;, && or $( – but not NAME=value
+    ["fn", \`(?<=^[ \\\\t]*|[|;&(][ \\\\t]*)[A-Za-z_.\\\\/~][\\\\w.\\\\/~+-]*(?![\\\\w=])\`],
+  ],
+  python: [
+    ["com", \`#[^\\\\n]*\`],
+    [
+      "str",
+      \`(?:\\\\b[rRbBuUfF]{1,2})?(?:"""[\\\\s\\\\S]*?(?:"""|\${END})|'''[\\\\s\\\\S]*?(?:'''|\${END})|"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?|'(?:[^'\\\\\\\\\\\\n]|\\\\\\\\.)*'?)\`,
+    ],
+    ["fn", \`@[A-Za-z_][\\\\w.]*\`],
+    ["num", \`\\\\b0[xXoObB][\\\\da-fA-F_]+\\\\b|\\\\b\\\\d[\\\\d_]*(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?j?\\\\b\`],
+    ["lit", \`\\\\b(?:True|False|None|self|cls)\\\\b\`],
+    [
+      "kw",
+      \`\\\\b(?:and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|while|with|yield)\\\\b\`,
+    ],
+    ["fn", \`\\\\b[A-Za-z_]\\\\w*(?=\\\\s*\\\\()\`],
+  ],
+};
+
+const compiled = new Map<Lang, { re: RegExp; kinds: Kind[] }>();
+function grammar(lang: Lang) {
+  let g = compiled.get(lang);
+  if (!g) {
+    const rules = RULES[lang];
+    g = { re: new RegExp(rules.map(([, p]) => \`(\${p})\`).join("|"), "gm"), kinds: rules.map(([k]) => k) };
+    compiled.set(lang, g);
+  }
+  return g;
+}
+
+function tokenize(text: string, lang: Lang | null): Token[] {
+  if (!lang || !text) return [[null, text]];
+  const { re, kinds } = grammar(lang);
+  re.lastIndex = 0;
+  const out: Token[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (!m[0]) {
+      re.lastIndex++;
+      continue;
+    }
+    if (m.index > last) out.push([null, text.slice(last, m.index)]);
+    const group = m.findIndex((g, i) => i > 0 && g !== undefined);
+    out.push([kinds[group - 1] ?? null, m[0]]);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push([null, text.slice(last)]);
+  return out;
+}
+
+/** Splits the tokens into lines – a comment or string that runs over several lines keeps its color on each */
+function toLines(tokens: Token[]): Token[][] {
+  const lines: Token[][] = [[]];
+  for (const [kind, text] of tokens) {
+    text.split("\\n").forEach((part, i) => {
+      if (i) lines.push([]);
+      if (part) lines[lines.length - 1].push([kind, part]);
+    });
+  }
+  return lines;
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers and non-secure contexts
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    area.remove();
+    return ok;
+  }
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors as variables – override them on .ui-codec (see Theming in the docs) */
+.ui-codec {
+  --ui-codec-bg: #fafafa;
+  --ui-codec-line: var(--aui-border, rgba(0, 0, 0, 0.06));
+  --ui-codec-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-codec-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-codec-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
+  --ui-codec-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
+  --ui-codec-wash: rgba(0, 0, 0, 0.04);
+  --ui-codec-mark: rgba(0, 96, 226, 0.06);
+  --ui-codec-mark-edge: rgba(0, 96, 226, 0.5);
+  --ui-codec-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-codec-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-codec-mono: var(--aui-font-mono, ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace);
+  /* Tokens */
+  --ui-codec-com: rgba(0, 0, 0, 0.42);
+  --ui-codec-str: #0b8576;
+  --ui-codec-kw: #8a35d6;
+  --ui-codec-num: #b25e00;
+  --ui-codec-lit: #b25e00;
+  --ui-codec-fn: #1f63c9;
+  --ui-codec-key: rgba(0, 0, 0, 0.88);
+  --ui-codec-var: #1f63c9;
+
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--aui-radius-lg, 10px);
+  background: var(--ui-codec-bg);
+  box-shadow: 0 0 0 0.5px var(--ui-codec-line);
+  color: var(--ui-codec-ink);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+.ui-codec *, .ui-codec *::before, .ui-codec *::after { box-sizing: border-box; }
+
+/* Header: the name on the left, copy on the right – 36px, the button as far from the right edge as from the top */
+.ui-codec__head {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px 0 14px;
+  box-shadow: inset 0 -0.5px 0 var(--ui-codec-line);
+}
+.ui-codec__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ui-codec-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ui-codec__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Copy: a quiet ghost button; the copy glyph blurs into a check */
+.ui-codec__copy {
+  all: unset;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  color: var(--ui-codec-icon);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.ui-codec__copy svg {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 200ms ease, transform 320ms var(--ui-codec-ease), filter 200ms ease;
+}
+.ui-codec__copy-icon rect { fill: currentColor; stroke: none; }
+.ui-codec__copy .ui-codec__copy-done { opacity: 0; transform: scale(0.6); filter: blur(2px); stroke-width: 1.7; }
+.ui-codec__copy[data-copied] { color: var(--ui-codec-ink); }
+.ui-codec__copy[data-copied] .ui-codec__copy-icon { opacity: 0; transform: scale(0.6); filter: blur(2px); }
+.ui-codec__copy[data-copied] .ui-codec__copy-done { opacity: 1; transform: none; filter: none; }
+.ui-codec__copy:focus-visible { outline: 2px solid var(--ui-codec-focus); outline-offset: 2px; }
+@media (hover: hover) {
+  .ui-codec__copy:hover { background: var(--ui-codec-wash); color: var(--ui-codec-ink); }
+}
+
+/* The code: scrolls sideways (or wraps) and, past maxHeight, down – never wider than its container */
+.ui-codec__scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
+}
+.ui-codec__scroll:focus-visible { outline: 2px solid var(--ui-codec-focus); outline-offset: -2px; }
+.ui-codec__pre {
+  margin: 0;
+  padding: 10px 0;
+  font-family: var(--ui-codec-mono);
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--ui-codec-ink);
+  tab-size: 2;
+  text-align: left;
+}
+.ui-codec__code { display: block; width: max-content; min-width: 100%; font: inherit; }
+.ui-codec[data-wrap] .ui-codec__code { width: auto; }
+
+.ui-codec__line { display: flex; min-height: 20px; padding: 0 14px; }
+.ui-codec__text { flex: 1 0 auto; white-space: pre; }
+.ui-codec[data-wrap] .ui-codec__text { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ui-codec__line[data-marked] { background: var(--ui-codec-mark); box-shadow: inset 2px 0 0 var(--ui-codec-mark-edge); }
+
+/* Line numbers stay in place while long lines scroll sideways */
+.ui-codec[data-numbers] .ui-codec__line { padding-left: 0; }
+.ui-codec__ln {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  min-width: calc(var(--ui-codec-digits, 2) * 1ch + 30px);
+  padding: 0 14px 0 16px;
+  background: var(--ui-codec-bg);
+  color: var(--ui-codec-faint);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ui-codec__line[data-marked] .ui-codec__ln {
+  background: linear-gradient(var(--ui-codec-mark), var(--ui-codec-mark)), var(--ui-codec-bg);
+  box-shadow: inset 2px 0 0 var(--ui-codec-mark-edge);
+  color: var(--ui-codec-muted);
+}
+
+.ui-codec__t-com { color: var(--ui-codec-com); }
+.ui-codec__t-str { color: var(--ui-codec-str); }
+.ui-codec__t-kw { color: var(--ui-codec-kw); }
+.ui-codec__t-num { color: var(--ui-codec-num); }
+.ui-codec__t-lit { color: var(--ui-codec-lit); }
+.ui-codec__t-fn { color: var(--ui-codec-fn); }
+.ui-codec__t-key { color: var(--ui-codec-key); }
+.ui-codec__t-var { color: var(--ui-codec-var); }
+
+/* Touch screens: a bigger hit area around the copy button, the look stays */
+@media (pointer: coarse) {
+  .ui-codec__copy::after { content: ""; position: absolute; inset: -6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-codec__copy, .ui-codec__copy svg { transition: none; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-codec {
+  --ui-codec-bg: #1c1c1e;
+  --ui-codec-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-codec-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-codec-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
+  --ui-codec-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.28));
+  --ui-codec-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
+  --ui-codec-wash: rgba(255, 255, 255, 0.06);
+  --ui-codec-mark: rgba(77, 141, 255, 0.1);
+  --ui-codec-mark-edge: rgba(77, 141, 255, 0.6);
+  --ui-codec-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  --ui-codec-com: rgba(255, 255, 255, 0.38);
+  --ui-codec-str: #4fc3b4;
+  --ui-codec-kw: #cfaef5;
+  --ui-codec-num: #f2a15c;
+  --ui-codec-lit: #f2a15c;
+  --ui-codec-fn: #7cb4ff;
+  --ui-codec-key: rgba(255, 255, 255, 0.9);
+  --ui-codec-var: #7cb4ff;
+}
+:where(.dark, [data-theme="dark"]) .ui-codec__scroll { scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+
+/*
+ * Code Block – a single self-contained file.
+ * Code on a white card inside a light-gray tray: the tray carries the file name (or the language) and a copy button
+ * that turns into a check for a moment. Optional line numbers that stay put while long lines scroll sideways, highlighted lines,
+ * wrapping instead of scrolling, and a max height after which the code scrolls inside.
+ * A tiny built-in colorizer for TypeScript / JavaScript, JSON, Bash and Python – no highlighter to install;
+ * every other language is shown as plain text.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type CodeBlockProps = {
+  /** The code – copied exactly as given */
+  code: string;
+  /** ts, tsx, js, jsx, json, bash, sh, python … – colors the code when known, otherwise plain text */
+  language?: string;
+  /** Shown in the header, e.g. "agent.config.ts" – without it the header names the language */
+  filename?: string;
+  /** Numbers in front of every line, they stay in place while the code scrolls sideways */
+  showLineNumbers?: boolean;
+  /** Lines to mark, counted from 1 – e.g. [3, 4, 5] */
+  highlightLines?: number[];
+  /** Long lines wrap instead of scrolling sideways */
+  wrap?: boolean;
+  /** After this height the code scrolls inside, e.g. 320 or "40vh" */
+  maxHeight?: number | string;
+  /** The copy button in the header */
+  copyable?: boolean;
+  /** Called after the code was copied – e.g. for a toast */
+  onCopy?: (code: string) => void;
+  className?: string;
+  style?: CSSProperties;
+};
+
+type Kind = "com" | "str" | "kw" | "num" | "lit" | "fn" | "key" | "var";
+type Token = [Kind | null, string];
+
+export function CodeBlock({
+  code,
+  language,
+  filename,
+  showLineNumbers = false,
+  highlightLines,
+  wrap = false,
+  maxHeight,
+  copyable = true,
+  onCopy,
+  className,
+  style,
+}: CodeBlockProps) {
+  // One trailing newline is how files end – it shouldn't show as an empty last line
+  const source = typeof code === "string" ? code : code == null ? "" : String(code);
+  const shown = source.replace(/\\r\\n?/g, "\\n").replace(/\\n$/, "");
+  const lang = resolve(language);
+  const lines = useMemo(() => toLines(tokenize(shown, lang)), [shown, lang]);
+  const marked = useMemo(() => new Set(Array.isArray(highlightLines) ? highlightLines : []), [highlightLines]);
+  const label = filename || languageName(language);
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // A scrolling block is reachable by Tab, so keyboard users can scroll it with the arrow keys
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [shown, wrap, maxHeight, showLineNumbers]);
+
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 1400);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+
+  const copy = () =>
+    copyText(source).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      onCopy?.(source);
+    });
+
+  const header = !!label || copyable;
+  const digits = String(lines.length).length;
+
+  return (
+    <figure
+      className={["ui-code", className].filter(Boolean).join(" ")}
+      data-wrap={wrap || undefined}
+      data-numbers={showLineNumbers || undefined}
+      style={{ ...style, ["--ui-code-digits" as string]: digits }}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many blocks render */}
+      <style href="ui-code-block" precedence="default">
+        {css}
+      </style>
+      {header && (
+        <figcaption className="ui-code__head">
+          <span className="ui-code__label" dir="auto" title={label || undefined}>
+            {label}
+          </span>
+          {copyable && (
+            <button
+              type="button"
+              className="ui-code__copy"
+              data-copied={copied || undefined}
+              aria-label={copied ? "Copied" : "Copy code"}
+              title={copied ? "Copied" : "Copy code"}
+              onClick={copy}
+            >
+              <svg className="ui-code__copy-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="2" />
+                <path d="M10.5 3.75v-.25A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h.25" />
+              </svg>
+              <svg className="ui-code__copy-done" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3.5 8.4 6.6 11.3 12.5 4.9" />
+              </svg>
+            </button>
+          )}
+        </figcaption>
+      )}
+      {/* Screen readers hear the copy – the button's new name alone isn't announced */}
+      {copyable && (
+        <span className="ui-code__sr" role="status">
+          {copied ? "Copied" : ""}
+        </span>
+      )}
+      <div
+        ref={scroller}
+        className="ui-code__scroll"
+        style={maxHeight != null ? { maxHeight } : undefined}
+        tabIndex={scrolls ? 0 : undefined}
+        role={scrolls ? "region" : undefined}
+        aria-label={scrolls ? \`\${label || "Code"}, code\` : undefined}
+      >
+        <pre className="ui-code__pre" dir="ltr">
+          <code className="ui-code__code">
+            {lines.map((line, i) => (
+              <span key={i} className="ui-code__line" data-marked={marked.has(i + 1) || undefined}>
+                {showLineNumbers && (
+                  <span className="ui-code__ln" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                )}
+                <span className="ui-code__text">
+                  {line.map(([kind, text], j) =>
+                    kind ? (
+                      <span key={j} className={\`ui-code__t-\${kind}\`}>
+                        {text}
+                      </span>
+                    ) : (
+                      text
+                    ),
+                  )}
+                </span>
+              </span>
+            ))}
+          </code>
+        </pre>
+      </div>
+    </figure>
+  );
+}
+
+/* ---------- The colorizer ---------- */
+
+type Lang = "js" | "json" | "bash" | "python";
+
+const ALIASES: Record<string, Lang> = {
+  ts: "js", tsx: "js", typescript: "js", js: "js", jsx: "js", javascript: "js", mjs: "js", cjs: "js",
+  json: "json", jsonc: "json",
+  bash: "bash", sh: "bash", shell: "bash", zsh: "bash", console: "bash",
+  python: "python", py: "python",
+};
+
+const NAMES: Record<string, string> = {
+  ts: "TypeScript", typescript: "TypeScript", tsx: "TSX", js: "JavaScript", javascript: "JavaScript", jsx: "JSX",
+  mjs: "JavaScript", cjs: "JavaScript", json: "JSON", jsonc: "JSON", bash: "Bash", sh: "Shell", shell: "Shell",
+  zsh: "Zsh", console: "Terminal", python: "Python", py: "Python",
+};
+
+const resolve = (language?: string): Lang | null => (language ? ALIASES[language.toLowerCase()] ?? null : null);
+const languageName = (language?: string) => (language ? NAMES[language.toLowerCase()] ?? language : "");
+
+const END = "(?![\\\\s\\\\S])";
+const BLOCK_COMMENT = \`\\\\/\\\\*[\\\\s\\\\S]*?(?:\\\\*\\\\/|\${END})\`;
+
+/** Each language: [kind, pattern] in order – at one spot the first that matches wins */
+const RULES: Record<Lang, [Kind, string][]> = {
+  js: [
+    ["com", \`\\\\/\\\\/[^\\\\n]*|\${BLOCK_COMMENT}\`],
+    ["str", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?|'(?:[^'\\\\\\\\\\\\n]|\\\\\\\\.)*'?|\\\`(?:[^\\\`\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*\\\`?\`],
+    ["num", \`\\\\b0[xXbBoO][\\\\da-fA-F_]+n?\\\\b|\\\\b\\\\d[\\\\d_]*(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?n?\\\\b\`],
+    ["lit", \`\\\\b(?:true|false|null|undefined|NaN|Infinity)\\\\b\`],
+    [
+      "kw",
+      \`\\\\b(?:abstract|as|async|await|break|case|catch|class|const|continue|debugger|declare|default|delete|do|else|enum|export|extends|finally|for|from|function|if|implements|import|in|instanceof|interface|keyof|let|new|of|private|protected|public|readonly|return|satisfies|static|super|switch|this|throw|try|type|typeof|var|void|while|with|yield)\\\\b\`,
+    ],
+    ["fn", \`(?<![\\\\w$])[A-Za-z_$][\\\\w$]*(?=\\\\s*\\\\()\`],
+  ],
+  json: [
+    ["com", \`\\\\/\\\\/[^\\\\n]*|\${BLOCK_COMMENT}\`],
+    ["key", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"(?=\\\\s*:)\`],
+    ["str", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?\`],
+    ["num", \`-?\\\\b\\\\d+(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?\\\\b\`],
+    ["lit", \`\\\\b(?:true|false|null)\\\\b\`],
+  ],
+  bash: [
+    ["com", \`(?<![^\\\\s;|&(])#[^\\\\n]*\`],
+    ["str", \`"(?:[^"\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*"?|'[^']*'?\`],
+    ["var", \`\\\\$\\\\{[^}\\\\n]*\\\\}?|\\\\$[A-Za-z_]\\\\w*|\\\\$[0-9@#?*$!-]\`],
+    ["kw", \`\\\\b(?:if|then|else|elif|fi|for|in|do|done|while|until|case|esac|function|return|export|local|readonly|unset|exit)\\\\b\`],
+    // The command: the first word of a line or after a pipe, ;, && or $( – but not NAME=value
+    ["fn", \`(?<=^[ \\\\t]*|[|;&(][ \\\\t]*)[A-Za-z_.\\\\/~][\\\\w.\\\\/~+-]*(?![\\\\w=])\`],
+  ],
+  python: [
+    ["com", \`#[^\\\\n]*\`],
+    [
+      "str",
+      \`(?:\\\\b[rRbBuUfF]{1,2})?(?:"""[\\\\s\\\\S]*?(?:"""|\${END})|'''[\\\\s\\\\S]*?(?:'''|\${END})|"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?|'(?:[^'\\\\\\\\\\\\n]|\\\\\\\\.)*'?)\`,
+    ],
+    ["fn", \`@[A-Za-z_][\\\\w.]*\`],
+    ["num", \`\\\\b0[xXoObB][\\\\da-fA-F_]+\\\\b|\\\\b\\\\d[\\\\d_]*(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?j?\\\\b\`],
+    ["lit", \`\\\\b(?:True|False|None|self|cls)\\\\b\`],
+    [
+      "kw",
+      \`\\\\b(?:and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|while|with|yield)\\\\b\`,
+    ],
+    ["fn", \`\\\\b[A-Za-z_]\\\\w*(?=\\\\s*\\\\()\`],
+  ],
+};
+
+const compiled = new Map<Lang, { re: RegExp; kinds: Kind[] }>();
+function grammar(lang: Lang) {
+  let g = compiled.get(lang);
+  if (!g) {
+    const rules = RULES[lang];
+    g = { re: new RegExp(rules.map(([, p]) => \`(\${p})\`).join("|"), "gm"), kinds: rules.map(([k]) => k) };
+    compiled.set(lang, g);
+  }
+  return g;
+}
+
+function tokenize(text: string, lang: Lang | null): Token[] {
+  if (!lang || !text) return [[null, text]];
+  const { re, kinds } = grammar(lang);
+  re.lastIndex = 0;
+  const out: Token[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (!m[0]) {
+      re.lastIndex++;
+      continue;
+    }
+    if (m.index > last) out.push([null, text.slice(last, m.index)]);
+    const group = m.findIndex((g, i) => i > 0 && g !== undefined);
+    out.push([kinds[group - 1] ?? null, m[0]]);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push([null, text.slice(last)]);
+  return out;
+}
+
+/** Splits the tokens into lines – a comment or string that runs over several lines keeps its color on each */
+function toLines(tokens: Token[]): Token[][] {
+  const lines: Token[][] = [[]];
+  for (const [kind, text] of tokens) {
+    text.split("\\n").forEach((part, i) => {
+      if (i) lines.push([]);
+      if (part) lines[lines.length - 1].push([kind, part]);
+    });
+  }
+  return lines;
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers and non-secure contexts
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    area.remove();
+    return ok;
+  }
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors as variables – override them on .ui-code (see Theming in the docs) */
+.ui-code {
+  --ui-code-tray: var(--aui-subtle, #f4f4f4);
+  --ui-code-bg: var(--aui-surface, #ffffff);
+  --ui-code-line: var(--aui-border, #e7e7e7);
+  --ui-code-ink: var(--aui-ink, #171717);
+  --ui-code-muted: var(--aui-muted, #737373);
+  --ui-code-faint: #b4b4b4;
+  --ui-code-icon: var(--aui-muted, #8a8a8a);
+  --ui-code-wash: rgba(0, 0, 0, 0.05);
+  --ui-code-mark: rgba(0, 96, 226, 0.06);
+  --ui-code-mark-edge: rgba(0, 96, 226, 0.5);
+  --ui-code-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-code-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-code-mono: var(--aui-font-mono, ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace);
+  --ui-code-r: calc(var(--aui-radius, 10px) + 2px);
+  --ui-code-pad: 3px;
+  /* Tokens */
+  --ui-code-com: #9a9a9a;
+  --ui-code-str: #0b8576;
+  --ui-code-kw: #8a35d6;
+  --ui-code-num: #b25e00;
+  --ui-code-lit: #b25e00;
+  --ui-code-fn: #1f63c9;
+  --ui-code-key: #171717;
+  --ui-code-var: #1f63c9;
+
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: var(--ui-code-pad);
+  border-radius: var(--ui-code-r);
+  background: var(--ui-code-tray);
+  color: var(--ui-code-ink);
+  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13.5px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+.ui-code *, .ui-code *::before, .ui-code *::after { box-sizing: border-box; }
+
+/* Header on the tray: the name on the left, copy on the right – the button as far from the right edge as from the top */
+.ui-code__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 3px 0 13px;
+}
+.ui-code__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ui-code-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ui-code__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Copy: a ghost button on the tray; the copy glyph blurs into a check */
+.ui-code__copy {
+  all: unset;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: calc(var(--ui-code-r) - 5px);
+  color: var(--ui-code-icon);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-code__copy svg {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 200ms ease, transform 320ms var(--ui-code-ease), filter 200ms ease;
+}
+.ui-code__copy-icon rect { fill: none; stroke: currentColor; }
+.ui-code__copy .ui-code__copy-done { opacity: 0; transform: scale(0.6); filter: blur(2px); stroke-width: 1.7; }
+.ui-code__copy[data-copied] { color: var(--ui-code-ink); }
+.ui-code__copy[data-copied] .ui-code__copy-icon { opacity: 0; transform: scale(0.6); filter: blur(2px); }
+.ui-code__copy[data-copied] .ui-code__copy-done { opacity: 1; transform: none; filter: none; }
+.ui-code__copy:focus-visible { outline: 2px solid var(--ui-code-focus); outline-offset: 2px; }
+@media (hover: hover) {
+  .ui-code__copy:hover { background: var(--ui-code-wash); color: var(--ui-code-ink); }
+}
+
+/* The white card with the code: scrolls sideways (or wraps) and, past maxHeight, down – never wider than its container */
+.ui-code__scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  border-radius: calc(var(--ui-code-r) - var(--ui-code-pad));
+  background: var(--ui-code-bg);
+  box-shadow: 0 0 0 1px var(--ui-code-line), 0 1px 2px rgba(0, 0, 0, 0.04);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+}
+.ui-code__scroll:focus-visible { outline: 2px solid var(--ui-code-focus); outline-offset: -2px; }
+.ui-code__pre {
+  margin: 0;
+  padding: 12px 0;
+  font-family: var(--ui-code-mono);
+  font-size: 12.5px;
+  line-height: 20px;
+  color: var(--ui-code-ink);
+  tab-size: 2;
+  text-align: left;
+}
+.ui-code__code { display: block; width: max-content; min-width: 100%; font: inherit; }
+.ui-code[data-wrap] .ui-code__code { width: auto; }
+
+.ui-code__line { display: flex; min-height: 20px; padding: 0 16px; }
+.ui-code__text { flex: 1 0 auto; white-space: pre; }
+.ui-code[data-wrap] .ui-code__text { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ui-code__line[data-marked] { background: var(--ui-code-mark); box-shadow: inset 2px 0 0 var(--ui-code-mark-edge); }
+
+/* Line numbers stay in place while long lines scroll sideways */
+.ui-code[data-numbers] .ui-code__line { padding-left: 0; }
+.ui-code__ln {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  min-width: calc(var(--ui-code-digits, 2) * 1ch + 32px);
+  padding: 0 14px 0 18px;
+  background: var(--ui-code-bg);
+  color: var(--ui-code-faint);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.ui-code__line[data-marked] .ui-code__ln {
+  background: linear-gradient(var(--ui-code-mark), var(--ui-code-mark)), var(--ui-code-bg);
+  box-shadow: inset 2px 0 0 var(--ui-code-mark-edge);
+  color: var(--ui-code-muted);
+}
+
+.ui-code__t-com { color: var(--ui-code-com); }
+.ui-code__t-str { color: var(--ui-code-str); }
+.ui-code__t-kw { color: var(--ui-code-kw); }
+.ui-code__t-num { color: var(--ui-code-num); }
+.ui-code__t-lit { color: var(--ui-code-lit); }
+.ui-code__t-fn { color: var(--ui-code-fn); }
+.ui-code__t-key { color: var(--ui-code-key); }
+.ui-code__t-var { color: var(--ui-code-var); }
+
+/* Touch screens: a bigger hit area around the copy button, the look stays */
+@media (pointer: coarse) {
+  .ui-code__copy::after { content: ""; position: absolute; inset: -5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-code__copy, .ui-code__copy svg { transition: none; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-code {
+  --ui-code-tray: var(--aui-subtle, #1d1d20);
+  --ui-code-bg: var(--aui-surface, #161618);
+  --ui-code-line: var(--aui-border, rgba(255, 255, 255, 0.1));
+  --ui-code-ink: var(--aui-ink, #ededed);
+  --ui-code-muted: var(--aui-muted, #8b8b92);
+  --ui-code-faint: #55555b;
+  --ui-code-icon: var(--aui-muted, #8b8b92);
+  --ui-code-wash: rgba(255, 255, 255, 0.07);
+  --ui-code-mark: rgba(77, 141, 255, 0.1);
+  --ui-code-mark-edge: rgba(77, 141, 255, 0.6);
+  --ui-code-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  --ui-code-com: #6e6e75;
+  --ui-code-str: var(--aui-teal, #4fc3b4);
+  --ui-code-kw: #cfaef5;
+  --ui-code-num: var(--aui-orange, #f2a15c);
+  --ui-code-lit: var(--aui-orange, #f2a15c);
+  --ui-code-fn: #7cb4ff;
+  --ui-code-key: #ededed;
+  --ui-code-var: #7cb4ff;
+}
+:where(.dark, [data-theme="dark"]) .ui-code__scroll { box-shadow: 0 0 0 1px var(--ui-code-line); scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+
+/*
+ * Color Picker – a single self-contained file, clean style.
+ * A swatch button that opens a small card: a saturation / brightness area, a hue slider, an optional opacity slider,
+ * a hex field (it understands #rgb, #rrggbb, #rrggbbaa and rgb()) and preset swatches. Every area and slider works
+ * by pointer (dragged with capture, so it keeps following outside the card) and by keyboard (arrows, Shift for
+ * bigger steps). The value is a hex string – "#0190fe", or "#0190fecc" with opacity below 100%.
+ * ColorPickerPanel is the same card without the button, for a form or a settings page.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+/** A preset: a color, or a color with a name ("Blue") that is read out and shown as its tooltip */
+export type ColorPreset = string | { value: string; label: string };
+
+type ValueProps = {
+  /** The color as hex – "#0190fe", or "#0190fecc" with opacity. Also takes #rgb and rgb() from outside */
+  value?: string;
+  /** The starting color when value isn't controlled */
+  defaultValue?: string;
+  /** Called on every change – while dragging too – with a lowercase hex string */
+  onValueChange?: (value: string) => void;
+  /** Shows the opacity slider; below 100% the value gets two more digits (#rrggbbaa) */
+  alpha?: boolean;
+  /** Swatches under the sliders – one press picks one */
+  presets?: ColorPreset[];
+};
+
+export type ColorPickerPanelProps = Omit<ComponentPropsWithRef<"div">, "defaultValue" | "onChange" | "children"> & ValueProps;
+
+export type ColorPickerProps = Omit<ComponentPropsWithRef<"button">, "value" | "defaultValue" | "onChange" | "children" | "name"> &
+  ValueProps & {
+    /** Whether the card is open – leave it out to let the picker handle it */
+    open?: boolean;
+    /** Open from the start, without taking the focus */
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    /** What the color is for – names the button and the card for screen readers */
+    label?: string;
+    /** Shows the hex next to the swatch; off: only the swatch */
+    showValue?: boolean;
+    /** sm 24 · md 28 high */
+    size?: "sm" | "md";
+    /** Where the card opens; it flips when there is no room */
+    side?: "bottom" | "top";
+    /** Which edges line up with the button */
+    align?: "start" | "end";
+    /** Sends the hex with a form */
+    name?: string;
+  };
+
+const FALLBACK = "#0190fe";
+
+/* ---------- The button and its card ---------- */
+
+export function ColorPicker({
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  alpha,
+  presets,
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  label = "Color",
+  showValue = true,
+  size = "md",
+  side = "bottom",
+  align = "start",
+  name,
+  className,
+  disabled,
+  ref,
+  onClick,
+  ...rest
+}: ColorPickerProps) {
+  const [value, setValue] = useControllable(valueProp, defaultValue ?? FALLBACK, onValueChange);
+  const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
+  const uid = useId();
+  const wrap = useRef<HTMLSpanElement>(null);
+  const button = useRef<HTMLButtonElement | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const setOpenRef = useRef(setOpen);
+  setOpenRef.current = setOpen;
+  // Open from the start (a demo, a restored view) leaves the focus where it is – only an opening moves it
+  const wasClosed = useRef(!open);
+  if (!open) wasClosed.current = true;
+
+  const rgba = parse(value);
+  const shown = rgba ? format(rgba, false).toUpperCase() : value;
+  const opacity = rgba && alpha && rgba.a < 1 ? \`\${Math.round(rgba.a * 100)}%\` : null;
+  const inside = (n: Node | null) => !!n && (!!card.current?.contains(n) || !!wrap.current?.contains(n));
+
+  // Into the top layer, under (or over) the button, before paint; it follows on scroll and resize
+  useLayoutEffect(() => {
+    const el = card.current;
+    if (!open || !el) return;
+    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
+    const update = () => {
+      if (button.current) place(el, button.current.getBoundingClientRect(), side, align);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      ro?.disconnect();
+      if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
+    };
+  }, [open, side, align]);
+
+  // Opened by a press or a key: the focus moves onto the area, so the arrows work right away
+  useEffect(() => {
+    const el = card.current;
+    if (!open || !el) return;
+    if (wasClosed.current && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=slider]")?.focus({ preventScroll: true });
+    wasClosed.current = false;
+    const close = () => setOpenRef.current(false);
+    let within = el.contains(document.activeElement);
+    const into = () => (within = true);
+    const away = (e: FocusEvent) => (within = !!e.relatedTarget && el.contains(e.relatedTarget as Node));
+    el.addEventListener("focusin", into);
+    el.addEventListener("focusout", away);
+    const down = (e: PointerEvent) => {
+      if (!inside(e.target as Node)) close();
+    };
+    // Caught first, so a page's own Escape (closing a dialog around it) doesn't fire as well
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const back = inside(document.activeElement);
+      close();
+      if (back) button.current?.focus({ preventScroll: true });
+    };
+    // Tabbing out of the button and the card closes it
+    const out = (e: FocusEvent) => {
+      const to = e.relatedTarget as Node | null;
+      if (inside(e.target as Node) && to && !inside(to)) close();
+    };
+    document.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", key, true);
+    document.addEventListener("focusout", out);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("keydown", key, true);
+      document.removeEventListener("focusout", out);
+      el.removeEventListener("focusin", into);
+      el.removeEventListener("focusout", away);
+      // Closed while the focus was inside: back to the button – unless something moved it on purpose
+      const b = button.current;
+      if (within)
+        window.setTimeout(() => {
+          const at = document.activeElement;
+          if (b?.isConnected && (!at || at === document.body)) b.focus({ preventScroll: true });
+        });
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <span ref={wrap} className={["ui-clpc", className].filter(Boolean).join(" ")} data-size={size === "sm" ? "sm" : "md"}>
+      {/* React 19 hoists this into <head> once, no matter how many pickers render */}
+      <style href="ui-color-picker-clean" precedence="default">
+        {css}
+      </style>
+      <button
+        {...rest}
+        ref={(el) => {
+          button.current = el;
+          if (typeof ref === "function") ref(el);
+          else if (ref) ref.current = el;
+        }}
+        type="button"
+        className="ui-clpc__trigger"
+        data-bare={!showValue || undefined}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? \`\${uid}-card\` : undefined}
+        onClick={(e) => {
+          onClick?.(e);
+          if (!e.defaultPrevented) setOpen(!open);
+        }}
+      >
+        <span className="ui-clpc__swatch" style={{ "--ui-clpc-c": rgba ? paint(rgba) : value } as CSSProperties} aria-hidden="true" />
+        <span className={showValue ? "ui-clpc__value" : "ui-clpc__sr"}>
+          <span className="ui-clpc__sr">{label}: </span>
+          {shown}
+          {opacity && <span className="ui-clpc__alpha"> {opacity}</span>}
+        </span>
+      </button>
+      {name && <input type="hidden" name={name} value={rgba ? format(rgba, !!alpha) : value} />}
+      {open && (
+        <div ref={card} id={\`\${uid}-card\`} className="ui-clpc__pop" role="dialog" aria-label={label} popover="manual" data-side={side} data-align={align}>
+          <Panel value={value} onChange={setValue} alpha={alpha} presets={presets} />
+        </div>
+      )}
+    </span>
+  );
+}
+
+/* ---------- The card on its own ---------- */
+
+export function ColorPickerPanel({ value: valueProp, defaultValue, onValueChange, alpha, presets, className, ...rest }: ColorPickerPanelProps) {
+  const [value, setValue] = useControllable(valueProp, defaultValue ?? FALLBACK, onValueChange);
+  return (
+    <div {...rest} className={["ui-clpc", "ui-clpc--inline", className].filter(Boolean).join(" ")}>
+      <style href="ui-color-picker-clean" precedence="default">
+        {css}
+      </style>
+      <Panel value={value} onChange={setValue} alpha={alpha} presets={presets} />
+    </div>
+  );
+}
+
+/* ---------- The area, the sliders, the hex field and the presets ---------- */
+
+function Panel({ value, onChange, alpha, presets }: { value: string; onChange: (v: string) => void; alpha?: boolean; presets?: ColorPreset[] }) {
+  const [c, setC] = useState<Hsva>(() => toHsva(parse(value) ?? parse(FALLBACK)!, 0, alpha));
+  const [seen, setSeen] = useState(value);
+  const [draft, setDraft] = useState<string | null>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const hue = useRef<HTMLDivElement>(null);
+  const opa = useRef<HTMLDivElement>(null);
+
+  // A new value from outside: follow it, but keep the hue when the color is a gray (it has none of its own)
+  if (value !== seen) {
+    setSeen(value);
+    const p = parse(value);
+    if (p && format(p, !!alpha) !== format(toRgba(c), !!alpha)) setC(toHsva(p, c.h, alpha, c.s));
+  }
+
+  const rgb = toRgba(c);
+  const hex = format(rgb, !!alpha);
+  const set = (next: Hsva) => {
+    setC(next);
+    const out = format(toRgba(next), !!alpha);
+    if (out !== value) onChange(out);
+  };
+
+  const S = Math.round(c.s * 100);
+  const V = Math.round(c.v * 100);
+  const H = Math.round(c.h);
+  const A = Math.round(c.a * 100);
+
+  const list = (presets ?? []).map((p) => (typeof p === "string" ? { value: p, label: p.toUpperCase() } : p));
+  const picked = list.findIndex((p) => {
+    const q = parse(p.value);
+    return !!q && format(q, !!alpha) === hex;
+  });
+
+  const [bad, setBad] = useState(false);
+  const commit = (t: string) => {
+    const p = parse(t);
+    if (p) set(toHsva(alpha ? p : { ...p, a: 1 }, c.h, alpha, c.s));
+    return !!p;
+  };
+
+  return (
+    <div className="ui-clpc__panel" style={{ "--ui-clpc-c": paint(rgb), "--ui-clpc-solid": paint({ ...rgb, a: 1 }), "--ui-clpc-hue": \`hsl(\${H} 100% 50%)\` } as CSSProperties}>
+      <div
+        ref={area}
+        className="ui-clpc__area"
+        role="slider"
+        tabIndex={0}
+        dir="ltr"
+        aria-label="Saturation and brightness"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={S}
+        aria-valuetext={\`Saturation \${S}%, brightness \${V}%\`}
+        {...drag(area, (x, y) => set({ ...c, s: x, v: 1 - y }), true)}
+        onKeyDown={(e) => {
+          const step = e.shiftKey ? 10 : 1;
+          const moves: Record<string, [number, number]> = {
+            ArrowRight: [step, 0],
+            ArrowLeft: [-step, 0],
+            ArrowUp: [0, step],
+            ArrowDown: [0, -step],
+            PageUp: [0, 10],
+            PageDown: [0, -10],
+            Home: [-100, 0],
+            End: [100, 0],
+          };
+          const m = moves[e.key];
+          if (!m) return;
+          e.preventDefault();
+          set({ ...c, s: clamp(S + m[0], 0, 100) / 100, v: clamp(V + m[1], 0, 100) / 100 });
+        }}
+      >
+        <span className="ui-clpc__thumb" style={{ left: \`\${c.s * 100}%\`, top: \`\${(1 - c.v) * 100}%\` }} />
+      </div>
+
+      <div
+        ref={hue}
+        className="ui-clpc__slider ui-clpc__slider--hue"
+        role="slider"
+        tabIndex={0}
+        dir="ltr"
+        aria-label="Hue"
+        aria-orientation="horizontal"
+        aria-valuemin={0}
+        aria-valuemax={360}
+        aria-valuenow={H}
+        aria-valuetext={\`\${H}°, \${hueName(H)}\`}
+        {...drag(hue, (x) => set({ ...c, h: x * 360 }))}
+        onKeyDown={(e) => {
+          const v = keyStep(e, H, 360);
+          if (v != null) set({ ...c, h: v });
+        }}
+      >
+        <span className="ui-clpc__knob" style={{ "--p": c.h / 360, background: \`hsl(\${H} 100% 50%)\` } as CSSProperties} />
+      </div>
+
+      {alpha && (
+        <div
+          ref={opa}
+          className="ui-clpc__slider ui-clpc__slider--alpha"
+          role="slider"
+          tabIndex={0}
+          dir="ltr"
+          aria-label="Opacity"
+          aria-orientation="horizontal"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={A}
+          aria-valuetext={\`\${A}%\`}
+          {...drag(opa, (x) => set({ ...c, a: Math.round(x * 100) / 100 }))}
+          onKeyDown={(e) => {
+            const v = keyStep(e, A, 100);
+            if (v != null) set({ ...c, a: v / 100 });
+          }}
+        >
+          <span className="ui-clpc__knob" style={{ "--p": c.a } as CSSProperties} />
+        </div>
+      )}
+
+      <div className="ui-clpc__fields">
+        <span className="ui-clpc__preview" aria-hidden="true" />
+        <label className="ui-clpc__hex" data-invalid={bad || undefined}>
+          <span className="ui-clpc__hash" aria-hidden="true">
+            #
+          </span>
+          <input
+            className="ui-clpc__input"
+            value={draft ?? hex.slice(1).toUpperCase()}
+            aria-label="Hex color"
+            aria-invalid={bad || undefined}
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
+            onChange={(e) => {
+              const t = e.target.value;
+              setDraft(t);
+              setBad(false);
+              // Six or eight digits, or a closed rgb(…), apply as you type; #rgb waits for Enter, so it doesn't flash
+              if (COMPLETE.test(t.trim())) commit(t);
+            }}
+            onBlur={() => {
+              if (draft != null) commit(draft);
+              setDraft(null);
+              setBad(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || draft == null) return;
+              e.preventDefault();
+              if (commit(draft)) setDraft(null);
+              else setBad(true);
+            }}
+          />
+        </label>
+        {alpha && <span className="ui-clpc__pct">{A}%</span>}
+      </div>
+
+      {list.length > 0 && (
+        <div className="ui-clpc__presets" role="radiogroup" aria-label="Presets">
+          {list.map((p, i) => (
+            <button
+              key={\`\${p.value}-\${i}\`}
+              type="button"
+              role="radio"
+              className="ui-clpc__preset"
+              aria-checked={i === picked}
+              aria-label={p.label}
+              title={p.label}
+              tabIndex={i === (picked >= 0 ? picked : 0) ? 0 : -1}
+              style={{ "--ui-clpc-p": p.value } as CSSProperties}
+              onClick={() => {
+                const q = parse(p.value);
+                if (q) set(toHsva(alpha ? q : { ...q, a: 1 }, c.h, alpha, c.s));
+              }}
+              onKeyDown={(e) => {
+                const back = getComputedStyle(e.currentTarget).direction === "rtl";
+                const d = { ArrowRight: back ? -1 : 1, ArrowDown: 1, ArrowLeft: back ? 1 : -1, ArrowUp: -1 }[e.key];
+                const to = e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : d != null ? (i + d + list.length) % list.length : null;
+                if (to == null) return;
+                e.preventDefault();
+                const next = e.currentTarget.parentElement?.children[to] as HTMLButtonElement | undefined;
+                next?.focus();
+                next?.click();
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Pointer and keys ---------- */
+
+/** Press and drag on an area or a slider: the pointer is captured, so dragging past the card keeps working */
+function drag(ref: { current: HTMLElement | null }, to: (x: number, y: number) => void, area = false) {
+  const at = (e: ReactPointerEvent) => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    // A slider's knob stops half its track's height from each end; the area's thumb reaches the corners
+    const inset = area ? 0 : r.height / 2;
+    const x = clamp((e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2), 0, 1);
+    const y = clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
+    to(x, y);
+  };
+  return {
+    onPointerDown: (e: ReactPointerEvent) => {
+      if (e.button !== 0) return;
+      ref.current?.setPointerCapture(e.pointerId);
+      ref.current?.focus({ preventScroll: true });
+      e.preventDefault();
+      at(e);
+    },
+    onPointerMove: (e: ReactPointerEvent) => {
+      if (ref.current?.hasPointerCapture(e.pointerId)) at(e);
+    },
+    onPointerUp: (e: ReactPointerEvent) => {
+      if (ref.current?.hasPointerCapture(e.pointerId)) ref.current.releasePointerCapture(e.pointerId);
+    },
+  };
+}
+
+/** Arrows ±1, with Shift ±10, Page Up / Down ±10, Home and End – the new value, or null for any other key */
+function keyStep(e: ReactKeyboardEvent, now: number, max: number) {
+  const step = e.shiftKey ? 10 : 1;
+  const next: Record<string, number> = {
+    ArrowRight: now + step,
+    ArrowUp: now + step,
+    ArrowLeft: now - step,
+    ArrowDown: now - step,
+    PageUp: now + 10,
+    PageDown: now - 10,
+    Home: 0,
+    End: max,
+  };
+  if (!(e.key in next)) return null;
+  e.preventDefault();
+  return clamp(next[e.key], 0, max);
+}
+
+function useControllable<T>(value: T | undefined, initial: T, onChange?: (v: T) => void) {
+  const [own, setOwn] = useState(initial);
+  const controlled = value !== undefined;
+  const set = (v: T) => {
+    if (!controlled) setOwn(v);
+    onChange?.(v);
+  };
+  return [controlled ? value : own, set] as const;
+}
+
+/* ---------- Placing the card ---------- */
+
+/** Under the button, or over it when there is more room there; the edge it lines up with switches when it would stick out */
+function place(el: HTMLElement, r: DOMRect, side: "top" | "bottom", align: "start" | "end") {
+  const pad = 8;
+  const gap = 6;
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  el.style.maxHeight = "";
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad };
+  let s = side;
+  if (room[s] < h && room[s === "top" ? "bottom" : "top"] > room[s]) s = s === "top" ? "bottom" : "top";
+  const fit = Math.min(h, Math.max(160, room[s]));
+  const top = s === "bottom" ? r.bottom + gap : r.top - gap - fit;
+  let a = align;
+  let left = a === "start" ? r.left : r.right - w;
+  if (a === "start" && left + w > vw - pad && r.right - w >= pad) (a = "end"), (left = r.right - w);
+  else if (a === "end" && left < pad && r.left + w <= vw - pad) (a = "start"), (left = r.left);
+  left = Math.min(Math.max(pad, left), vw - pad - w);
+  if (h > fit) el.style.maxHeight = \`\${fit}px\`;
+  el.style.top = \`\${Math.round(top)}px\`;
+  el.style.left = \`\${Math.round(left)}px\`;
+  el.dataset.side = s;
+  el.dataset.align = a;
+}
+
+/* ---------- Color math ---------- */
+
+type Rgba = { r: number; g: number; b: number; a: number };
+type Hsva = { h: number; s: number; v: number; a: number };
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const hex2 = (n: number) => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, "0");
+const COMPLETE = /^(#?([0-9a-f]{6}|[0-9a-f]{8})|rgba?\\(.*\\))$/i;
+const NUM = /^-?(\\d+\\.?\\d*|\\.\\d+)%?$/;
+
+/** "#0190fe", "0190FE", "#09f", "#0190fecc", "rgb(1, 144, 254)", "rgb(1 144 254 / 80%)", "rgba(1,144,254,.8)" – or null */
+function parse(input: string): Rgba | null {
+  const s = String(input ?? "").trim().toLowerCase();
+  const h = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(s)?.[1];
+  if (h) {
+    const full = h.length <= 4 ? [...h].map((ch) => ch + ch).join("") : h;
+    const n = (i: number) => parseInt(full.slice(i, i + 2), 16);
+    return { r: n(0), g: n(2), b: n(4), a: full.length === 8 ? n(6) / 255 : 1 };
+  }
+  const body = /^rgba?\\(([^)]*)\\)$/.exec(s)?.[1];
+  if (body == null) return null;
+  const parts = body.trim().split(/\\s*[,/]\\s*|\\s+/).filter(Boolean);
+  if ((parts.length !== 3 && parts.length !== 4) || !parts.every((p) => NUM.test(p))) return null;
+  const ch = (p: string) => clamp(Math.round(p.endsWith("%") ? parseFloat(p) * 2.55 : parseFloat(p)), 0, 255);
+  const a = parts[3] == null ? 1 : clamp(parts[3].endsWith("%") ? parseFloat(parts[3]) / 100 : parseFloat(parts[3]), 0, 1);
+  return { r: ch(parts[0]), g: ch(parts[1]), b: ch(parts[2]), a };
+}
+
+/** Lowercase #rrggbb – with alpha on and below 100%, #rrggbbaa */
+const format = (c: Rgba, withAlpha: boolean) => \`#\${hex2(c.r)}\${hex2(c.g)}\${hex2(c.b)}\${withAlpha && c.a < 1 ? hex2(c.a * 255) : ""}\`;
+const paint = (c: Rgba) => \`rgb(\${Math.round(c.r)} \${Math.round(c.g)} \${Math.round(c.b)} / \${c.a})\`;
+
+function toRgba({ h, s, v, a }: Hsva): Rgba {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
+  };
+  return { r: f(5), g: f(3), b: f(1), a };
+}
+
+/** Grays have no hue (and black no saturation) – those keep what the picker had, so the thumbs don't jump */
+function toHsva({ r, g, b, a }: Rgba, keepH: number, alpha?: boolean, keepS = 0): Hsva {
+  const R = r / 255;
+  const G = g / 255;
+  const B = b / 255;
+  const max = Math.max(R, G, B);
+  const d = max - Math.min(R, G, B);
+  let h = keepH;
+  if (d > 0) {
+    h = max === R ? ((G - B) / d) % 6 : max === G ? (B - R) / d + 2 : (R - G) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return { h, s: max === 0 ? keepS : d / max, v: max, a: alpha ? a : 1 };
+}
+
+const hueName = (h: number) =>
+  h < 15 ? "red" : h < 45 ? "orange" : h < 70 ? "yellow" : h < 165 ? "green" : h < 195 ? "cyan" : h < 255 ? "blue" : h < 290 ? "purple" : h < 335 ? "pink" : "red";
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-clpc (see Theming in the docs) */
+.ui-clpc {
+  --ui-clpc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-clpc-strong: var(--aui-ink, #000000);
+  --ui-clpc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-clpc-surface: var(--aui-surface, #ffffff);
+  --ui-clpc-overlay: var(--aui-overlay, var(--aui-surface, #ffffff));
+  --ui-clpc-hover: rgba(0, 0, 0, 0.04);
+  --ui-clpc-hairline: rgba(0, 0, 0, 0.1);
+  --ui-clpc-check: #e6e6e6;
+  --ui-clpc-shadow: 0 0 0 0.5px var(--aui-border, rgba(0, 0, 0, 0.08)), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --ui-clpc-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.14)), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  --ui-clpc-edge-focus: 0 0 0 1px var(--aui-border-strong, rgba(0, 0, 0, 0.28)), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  --ui-clpc-danger-edge: rgba(229, 72, 77, 0.8);
+  --ui-clpc-pop-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.1)), 0 12px 32px -8px rgba(0, 0, 0, 0.16));
+  --ui-clpc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-clpc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-clpc-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --h: 28px;
+  --radius: var(--aui-radius, 6px);
+
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  vertical-align: middle;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ui-clpc-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-clpc[data-size="sm"] { --h: 24px; }
+.ui-clpc--inline { display: block; }
+.ui-clpc *, .ui-clpc *::before, .ui-clpc *::after { box-sizing: border-box; }
+.ui-clpc__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* The button: a white tool with a hairline shadow, the swatch and the hex in a fixed-width face, so it never jumps */
+.ui-clpc__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: var(--h);
+  margin: 0;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--ui-clpc-surface);
+  box-shadow: var(--ui-clpc-shadow);
+  font: inherit;
+  color: var(--ui-clpc-strong);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 140ms ease;
+}
+.ui-clpc[data-size="sm"] .ui-clpc__trigger { padding: 0 8px 0 4px; }
+.ui-clpc__trigger[data-bare] { justify-content: center; width: var(--h); padding: 0; }
+.ui-clpc__trigger:hover:not(:disabled), .ui-clpc__trigger[aria-expanded="true"] { box-shadow: var(--ui-clpc-shadow-hover); }
+.ui-clpc__trigger:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-clpc__trigger:focus-visible { outline: 2px solid var(--ui-clpc-focus); outline-offset: 2px; }
+
+/* A swatch over a checkerboard, so a see-through color reads as see-through */
+.ui-clpc__swatch, .ui-clpc__preview {
+  flex: none;
+  background: linear-gradient(var(--ui-clpc-c), var(--ui-clpc-c)), repeating-conic-gradient(var(--ui-clpc-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+  box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline);
+}
+.ui-clpc__swatch { width: 16px; height: 16px; border-radius: 4px; }
+.ui-clpc[data-size="sm"] .ui-clpc__swatch { width: 14px; height: 14px; border-radius: 3px; }
+.ui-clpc__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ui-clpc-mono); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.ui-clpc__alpha { color: var(--ui-clpc-muted); }
+
+/* The card in the top layer: a 0.5px edge and a soft drop */
+.ui-clpc__pop {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-lg, 10px) + 2px);
+  background: var(--ui-clpc-overlay);
+  box-shadow: var(--ui-clpc-pop-shadow);
+  color: var(--ui-clpc-ink);
+  font: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform-origin: top left;
+  animation: ui-clpc-in 220ms var(--ui-clpc-ease) both;
+}
+.ui-clpc__pop::backdrop { display: none; }
+.ui-clpc__pop[data-align="end"] { transform-origin: top right; }
+.ui-clpc__pop[data-side="top"] { transform-origin: bottom left; animation-name: ui-clpc-in-up; }
+.ui-clpc__pop[data-side="top"][data-align="end"] { transform-origin: bottom right; }
+
+.ui-clpc__panel { display: grid; gap: 12px; width: 232px; max-width: 100%; }
+.ui-clpc--inline .ui-clpc__panel { width: 100%; }
+
+/* Saturation left to right, brightness bottom to top, over the hue */
+.ui-clpc__area {
+  position: relative;
+  height: 148px;
+  border-radius: var(--radius);
+  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, rgba(255, 255, 255, 0)), var(--ui-clpc-hue);
+  box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ui-clpc__thumb, .ui-clpc__knob {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 2.5px rgba(0, 0, 0, 0.18), 0 1px 4px 1px rgba(0, 0, 0, 0.24);
+}
+.ui-clpc__thumb { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--ui-clpc-solid); }
+
+/* The sliders: a 10px rail, the knob stops half its height from each end */
+.ui-clpc__slider { position: relative; height: 10px; border-radius: 999px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline); }
+.ui-clpc__slider--hue { background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%); }
+.ui-clpc__slider--alpha { background: linear-gradient(to right, transparent, var(--ui-clpc-solid)), repeating-conic-gradient(var(--ui-clpc-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+.ui-clpc__knob { top: 50%; left: calc(5px + (100% - 10px) * var(--p)); width: 14px; height: 14px; margin: -7px 0 0 -7px; background: transparent; }
+.ui-clpc__slider--alpha .ui-clpc__knob { background: linear-gradient(var(--ui-clpc-c), var(--ui-clpc-c)), repeating-conic-gradient(var(--ui-clpc-check) 0 25%, #fff 0 50%) 0 0 / 6px 6px; }
+.ui-clpc__area:focus-visible, .ui-clpc__slider:focus-visible { outline: 2px solid var(--ui-clpc-focus); outline-offset: 2px; }
+
+/* The hex field: no ring, only its edge firms up */
+.ui-clpc__fields { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ui-clpc__preview { width: 28px; height: 28px; border-radius: var(--radius); }
+.ui-clpc__hex {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--ui-clpc-surface);
+  box-shadow: var(--ui-clpc-shadow);
+  cursor: text;
+  transition: box-shadow 140ms ease;
+}
+.ui-clpc__hex:hover { box-shadow: var(--ui-clpc-shadow-hover); }
+.ui-clpc__hex:focus-within { box-shadow: var(--ui-clpc-edge-focus); }
+.ui-clpc__hex[data-invalid] { box-shadow: 0 0 0 1px var(--ui-clpc-danger-edge); }
+.ui-clpc__hash { flex: none; font-family: var(--ui-clpc-mono); font-size: 12px; color: var(--ui-clpc-muted); }
+.ui-clpc__input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: var(--ui-clpc-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-clpc-strong);
+}
+.ui-clpc__pct { flex: none; width: 36px; font-size: 12px; line-height: 16px; text-align: end; font-variant-numeric: tabular-nums; color: var(--ui-clpc-muted); }
+
+/* Presets: round swatches; the chosen one gets a ring in its own color */
+.ui-clpc__presets { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; }
+.ui-clpc__preset {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(var(--ui-clpc-p), var(--ui-clpc-p)), repeating-conic-gradient(var(--ui-clpc-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+  box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms var(--ui-clpc-ease), box-shadow 140ms ease;
+}
+.ui-clpc__preset:hover { transform: scale(1.1); }
+.ui-clpc__preset[aria-checked="true"] { box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline), 0 0 0 2px var(--ui-clpc-overlay), 0 0 0 3.5px var(--ui-clpc-p); }
+.ui-clpc__preset:focus-visible { outline: 2px solid var(--ui-clpc-focus); outline-offset: 2px; }
+
+@keyframes ui-clpc-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes ui-clpc-in-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+
+/* Touch screens: a bigger button, thumbs and swatches, and 16px in the field so iOS doesn't zoom in */
+@media (pointer: coarse) {
+  .ui-clpc { --h: 36px; }
+  .ui-clpc[data-size="sm"] { --h: 32px; }
+  .ui-clpc__area { height: 168px; }
+  .ui-clpc__slider { height: 14px; }
+  .ui-clpc__knob { left: calc(7px + (100% - 14px) * var(--p)); width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+  .ui-clpc__thumb { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+  .ui-clpc__panel { gap: 14px; }
+  .ui-clpc__hex, .ui-clpc__preview { height: 36px; }
+  .ui-clpc__preview { width: 36px; }
+  .ui-clpc__input { font-size: 16px; }
+  .ui-clpc__presets { gap: 10px; }
+  .ui-clpc__preset { width: 28px; height: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-clpc__pop { animation-duration: 1ms; }
+  .ui-clpc__preset { transition: none; }
+  .ui-clpc__preset:hover { transform: none; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-clpc {
+  --ui-clpc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-clpc-strong: var(--aui-ink, #ffffff);
+  --ui-clpc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
+  --ui-clpc-surface: var(--aui-surface, #1f1f22);
+  --ui-clpc-overlay: var(--aui-overlay, var(--aui-surface, #1b1b1e));
+  --ui-clpc-hover: rgba(255, 255, 255, 0.06);
+  --ui-clpc-hairline: rgba(255, 255, 255, 0.14);
+  --ui-clpc-shadow: 0 0 0 0.5px var(--aui-border, rgba(255, 255, 255, 0.14)), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ui-clpc-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.24)), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ui-clpc-edge-focus: 0 0 0 1px var(--aui-border-strong, rgba(255, 255, 255, 0.34));
+  --ui-clpc-danger-edge: rgba(255, 99, 105, 0.8);
+  --ui-clpc-pop-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.14)), 0 12px 32px -8px rgba(0, 0, 0, 0.6));
+  --ui-clpc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  color-scheme: dark;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+
+/*
+ * Color Picker – a single self-contained file.
+ * A swatch button that opens a small card: a saturation / brightness area, a hue slider, an optional opacity slider,
+ * a hex field (it understands #rgb, #rrggbb, #rrggbbaa and rgb()) and preset swatches. Every area and slider works
+ * by pointer (dragged with capture, so it keeps following outside the card) and by keyboard (arrows, Shift for
+ * bigger steps). The value is a hex string – "#0190fe", or "#0190fecc" with opacity below 100%.
+ * ColorPickerPanel is the same card without the button, for a form or a settings page.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+/** A preset: a color, or a color with a name ("Blue") that is read out and shown as its tooltip */
+export type ColorPreset = string | { value: string; label: string };
+
+type ValueProps = {
+  /** The color as hex – "#0190fe", or "#0190fecc" with opacity. Also takes #rgb and rgb() from outside */
+  value?: string;
+  /** The starting color when value isn't controlled */
+  defaultValue?: string;
+  /** Called on every change – while dragging too – with a lowercase hex string */
+  onValueChange?: (value: string) => void;
+  /** Shows the opacity slider; below 100% the value gets two more digits (#rrggbbaa) */
+  alpha?: boolean;
+  /** Swatches under the sliders – one press picks one */
+  presets?: ColorPreset[];
+};
+
+export type ColorPickerPanelProps = Omit<ComponentPropsWithRef<"div">, "defaultValue" | "onChange" | "children"> & ValueProps;
+
+export type ColorPickerProps = Omit<ComponentPropsWithRef<"button">, "value" | "defaultValue" | "onChange" | "children" | "name"> &
+  ValueProps & {
+    /** Whether the card is open – leave it out to let the picker handle it */
+    open?: boolean;
+    /** Open from the start, without taking the focus */
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    /** What the color is for – names the button and the card for screen readers */
+    label?: string;
+    /** Shows the hex next to the swatch; off: only the swatch */
+    showValue?: boolean;
+    /** sm 24 · md 28 high */
+    size?: "sm" | "md";
+    /** Where the card opens; it flips when there is no room */
+    side?: "bottom" | "top";
+    /** Which edges line up with the button */
+    align?: "start" | "end";
+    /** Sends the hex with a form */
+    name?: string;
+  };
+
+const FALLBACK = "#0190fe";
+
+/* ---------- The button and its card ---------- */
+
+export function ColorPicker({
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  alpha,
+  presets,
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  label = "Color",
+  showValue = true,
+  size = "md",
+  side = "bottom",
+  align = "start",
+  name,
+  className,
+  disabled,
+  ref,
+  onClick,
+  ...rest
+}: ColorPickerProps) {
+  const [value, setValue] = useControllable(valueProp, defaultValue ?? FALLBACK, onValueChange);
+  const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
+  const uid = useId();
+  const wrap = useRef<HTMLSpanElement>(null);
+  const button = useRef<HTMLButtonElement | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const setOpenRef = useRef(setOpen);
+  setOpenRef.current = setOpen;
+  // Open from the start (a demo, a restored view) leaves the focus where it is – only an opening moves it
+  const wasClosed = useRef(!open);
+  if (!open) wasClosed.current = true;
+
+  const rgba = parse(value);
+  const shown = rgba ? format(rgba, false).toUpperCase() : value;
+  const opacity = rgba && alpha && rgba.a < 1 ? \`\${Math.round(rgba.a * 100)}%\` : null;
+  const inside = (n: Node | null) => !!n && (!!card.current?.contains(n) || !!wrap.current?.contains(n));
+
+  // Into the top layer, under (or over) the button, before paint; it follows on scroll and resize
+  useLayoutEffect(() => {
+    const el = card.current;
+    if (!open || !el) return;
+    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
+    const update = () => {
+      if (button.current) place(el, button.current.getBoundingClientRect(), side, align);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      ro?.disconnect();
+      if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
+    };
+  }, [open, side, align]);
+
+  // Opened by a press or a key: the focus moves onto the area, so the arrows work right away
+  useEffect(() => {
+    const el = card.current;
+    if (!open || !el) return;
+    if (wasClosed.current && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=slider]")?.focus({ preventScroll: true });
+    wasClosed.current = false;
+    const close = () => setOpenRef.current(false);
+    let within = el.contains(document.activeElement);
+    const into = () => (within = true);
+    const away = (e: FocusEvent) => (within = !!e.relatedTarget && el.contains(e.relatedTarget as Node));
+    el.addEventListener("focusin", into);
+    el.addEventListener("focusout", away);
+    const down = (e: PointerEvent) => {
+      if (!inside(e.target as Node)) close();
+    };
+    // Caught first, so a page's own Escape (closing a dialog around it) doesn't fire as well
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const back = inside(document.activeElement);
+      close();
+      if (back) button.current?.focus({ preventScroll: true });
+    };
+    // Tabbing out of the button and the card closes it
+    const out = (e: FocusEvent) => {
+      const to = e.relatedTarget as Node | null;
+      if (inside(e.target as Node) && to && !inside(to)) close();
+    };
+    document.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", key, true);
+    document.addEventListener("focusout", out);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("keydown", key, true);
+      document.removeEventListener("focusout", out);
+      el.removeEventListener("focusin", into);
+      el.removeEventListener("focusout", away);
+      // Closed while the focus was inside: back to the button – unless something moved it on purpose
+      const b = button.current;
+      if (within)
+        window.setTimeout(() => {
+          const at = document.activeElement;
+          if (b?.isConnected && (!at || at === document.body)) b.focus({ preventScroll: true });
+        });
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <span ref={wrap} className={["ui-clp", className].filter(Boolean).join(" ")} data-size={size === "sm" ? "sm" : "md"}>
+      {/* React 19 hoists this into <head> once, no matter how many pickers render */}
+      <style href="ui-color-picker" precedence="default">
+        {css}
+      </style>
+      <button
+        {...rest}
+        ref={(el) => {
+          button.current = el;
+          if (typeof ref === "function") ref(el);
+          else if (ref) ref.current = el;
+        }}
+        type="button"
+        className="ui-clp__trigger"
+        data-bare={!showValue || undefined}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? \`\${uid}-card\` : undefined}
+        onClick={(e) => {
+          onClick?.(e);
+          if (!e.defaultPrevented) setOpen(!open);
+        }}
+      >
+        <span className="ui-clp__swatch" style={{ "--ui-clp-c": rgba ? paint(rgba) : value } as CSSProperties} aria-hidden="true" />
+        <span className={showValue ? "ui-clp__value" : "ui-clp__sr"}>
+          <span className="ui-clp__sr">{label}: </span>
+          {shown}
+          {opacity && <span className="ui-clp__alpha"> {opacity}</span>}
+        </span>
+      </button>
+      {name && <input type="hidden" name={name} value={rgba ? format(rgba, !!alpha) : value} />}
+      {open && (
+        <div ref={card} id={\`\${uid}-card\`} className="ui-clp__pop" role="dialog" aria-label={label} popover="manual" data-side={side} data-align={align}>
+          <Panel value={value} onChange={setValue} alpha={alpha} presets={presets} />
+        </div>
+      )}
+    </span>
+  );
+}
+
+/* ---------- The card on its own ---------- */
+
+export function ColorPickerPanel({ value: valueProp, defaultValue, onValueChange, alpha, presets, className, ...rest }: ColorPickerPanelProps) {
+  const [value, setValue] = useControllable(valueProp, defaultValue ?? FALLBACK, onValueChange);
+  return (
+    <div {...rest} className={["ui-clp", "ui-clp--inline", className].filter(Boolean).join(" ")}>
+      <style href="ui-color-picker" precedence="default">
+        {css}
+      </style>
+      <Panel value={value} onChange={setValue} alpha={alpha} presets={presets} />
+    </div>
+  );
+}
+
+/* ---------- The area, the sliders, the hex field and the presets ---------- */
+
+function Panel({ value, onChange, alpha, presets }: { value: string; onChange: (v: string) => void; alpha?: boolean; presets?: ColorPreset[] }) {
+  const [c, setC] = useState<Hsva>(() => toHsva(parse(value) ?? parse(FALLBACK)!, 0, alpha));
+  const [seen, setSeen] = useState(value);
+  const [draft, setDraft] = useState<string | null>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const hue = useRef<HTMLDivElement>(null);
+  const opa = useRef<HTMLDivElement>(null);
+
+  // A new value from outside: follow it, but keep the hue when the color is a gray (it has none of its own)
+  if (value !== seen) {
+    setSeen(value);
+    const p = parse(value);
+    if (p && format(p, !!alpha) !== format(toRgba(c), !!alpha)) setC(toHsva(p, c.h, alpha, c.s));
+  }
+
+  const rgb = toRgba(c);
+  const hex = format(rgb, !!alpha);
+  const set = (next: Hsva) => {
+    setC(next);
+    const out = format(toRgba(next), !!alpha);
+    if (out !== value) onChange(out);
+  };
+
+  const S = Math.round(c.s * 100);
+  const V = Math.round(c.v * 100);
+  const H = Math.round(c.h);
+  const A = Math.round(c.a * 100);
+
+  const list = (presets ?? []).map((p) => (typeof p === "string" ? { value: p, label: p.toUpperCase() } : p));
+  const picked = list.findIndex((p) => {
+    const q = parse(p.value);
+    return !!q && format(q, !!alpha) === hex;
+  });
+
+  const [bad, setBad] = useState(false);
+  const commit = (t: string) => {
+    const p = parse(t);
+    if (p) set(toHsva(alpha ? p : { ...p, a: 1 }, c.h, alpha, c.s));
+    return !!p;
+  };
+
+  return (
+    <div className="ui-clp__panel" style={{ "--ui-clp-c": paint(rgb), "--ui-clp-solid": paint({ ...rgb, a: 1 }), "--ui-clp-hue": \`hsl(\${H} 100% 50%)\` } as CSSProperties}>
+      <div
+        ref={area}
+        className="ui-clp__area"
+        role="slider"
+        tabIndex={0}
+        dir="ltr"
+        aria-label="Saturation and brightness"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={S}
+        aria-valuetext={\`Saturation \${S}%, brightness \${V}%\`}
+        {...drag(area, (x, y) => set({ ...c, s: x, v: 1 - y }), true)}
+        onKeyDown={(e) => {
+          const step = e.shiftKey ? 10 : 1;
+          const moves: Record<string, [number, number]> = {
+            ArrowRight: [step, 0],
+            ArrowLeft: [-step, 0],
+            ArrowUp: [0, step],
+            ArrowDown: [0, -step],
+            PageUp: [0, 10],
+            PageDown: [0, -10],
+            Home: [-100, 0],
+            End: [100, 0],
+          };
+          const m = moves[e.key];
+          if (!m) return;
+          e.preventDefault();
+          set({ ...c, s: clamp(S + m[0], 0, 100) / 100, v: clamp(V + m[1], 0, 100) / 100 });
+        }}
+      >
+        <span className="ui-clp__thumb" style={{ left: \`\${c.s * 100}%\`, top: \`\${(1 - c.v) * 100}%\` }} />
+      </div>
+
+      <div
+        ref={hue}
+        className="ui-clp__slider ui-clp__slider--hue"
+        role="slider"
+        tabIndex={0}
+        dir="ltr"
+        aria-label="Hue"
+        aria-orientation="horizontal"
+        aria-valuemin={0}
+        aria-valuemax={360}
+        aria-valuenow={H}
+        aria-valuetext={\`\${H}°, \${hueName(H)}\`}
+        {...drag(hue, (x) => set({ ...c, h: x * 360 }))}
+        onKeyDown={(e) => {
+          const v = keyStep(e, H, 360);
+          if (v != null) set({ ...c, h: v });
+        }}
+      >
+        <span className="ui-clp__knob" style={{ "--p": c.h / 360, background: \`hsl(\${H} 100% 50%)\` } as CSSProperties} />
+      </div>
+
+      {alpha && (
+        <div
+          ref={opa}
+          className="ui-clp__slider ui-clp__slider--alpha"
+          role="slider"
+          tabIndex={0}
+          dir="ltr"
+          aria-label="Opacity"
+          aria-orientation="horizontal"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={A}
+          aria-valuetext={\`\${A}%\`}
+          {...drag(opa, (x) => set({ ...c, a: Math.round(x * 100) / 100 }))}
+          onKeyDown={(e) => {
+            const v = keyStep(e, A, 100);
+            if (v != null) set({ ...c, a: v / 100 });
+          }}
+        >
+          <span className="ui-clp__knob" style={{ "--p": c.a } as CSSProperties} />
+        </div>
+      )}
+
+      <div className="ui-clp__fields">
+        <span className="ui-clp__preview" aria-hidden="true" />
+        <label className="ui-clp__hex" data-invalid={bad || undefined}>
+          <span className="ui-clp__hash" aria-hidden="true">
+            #
+          </span>
+          <input
+            className="ui-clp__input"
+            value={draft ?? hex.slice(1).toUpperCase()}
+            aria-label="Hex color"
+            aria-invalid={bad || undefined}
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
+            onChange={(e) => {
+              const t = e.target.value;
+              setDraft(t);
+              setBad(false);
+              // Six or eight digits, or a closed rgb(…), apply as you type; #rgb waits for Enter, so it doesn't flash
+              if (COMPLETE.test(t.trim())) commit(t);
+            }}
+            onBlur={() => {
+              if (draft != null) commit(draft);
+              setDraft(null);
+              setBad(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || draft == null) return;
+              e.preventDefault();
+              if (commit(draft)) setDraft(null);
+              else setBad(true);
+            }}
+          />
+        </label>
+        {alpha && <span className="ui-clp__pct">{A}%</span>}
+      </div>
+
+      {list.length > 0 && (
+        <div className="ui-clp__presets" role="radiogroup" aria-label="Presets">
+          {list.map((p, i) => (
+            <button
+              key={\`\${p.value}-\${i}\`}
+              type="button"
+              role="radio"
+              className="ui-clp__preset"
+              aria-checked={i === picked}
+              aria-label={p.label}
+              title={p.label}
+              tabIndex={i === (picked >= 0 ? picked : 0) ? 0 : -1}
+              style={{ "--ui-clp-p": p.value } as CSSProperties}
+              onClick={() => {
+                const q = parse(p.value);
+                if (q) set(toHsva(alpha ? q : { ...q, a: 1 }, c.h, alpha, c.s));
+              }}
+              onKeyDown={(e) => {
+                const back = getComputedStyle(e.currentTarget).direction === "rtl";
+                const d = { ArrowRight: back ? -1 : 1, ArrowDown: 1, ArrowLeft: back ? 1 : -1, ArrowUp: -1 }[e.key];
+                const to = e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : d != null ? (i + d + list.length) % list.length : null;
+                if (to == null) return;
+                e.preventDefault();
+                const next = e.currentTarget.parentElement?.children[to] as HTMLButtonElement | undefined;
+                next?.focus();
+                next?.click();
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Pointer and keys ---------- */
+
+/** Press and drag on an area or a slider: the pointer is captured, so dragging past the card keeps working */
+function drag(ref: { current: HTMLElement | null }, to: (x: number, y: number) => void, area = false) {
+  const at = (e: ReactPointerEvent) => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    // A slider's knob stops half its track's height from each end; the area's thumb reaches the corners
+    const inset = area ? 0 : r.height / 2;
+    const x = clamp((e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2), 0, 1);
+    const y = clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
+    to(x, y);
+  };
+  return {
+    onPointerDown: (e: ReactPointerEvent) => {
+      if (e.button !== 0) return;
+      ref.current?.setPointerCapture(e.pointerId);
+      ref.current?.focus({ preventScroll: true });
+      e.preventDefault();
+      at(e);
+    },
+    onPointerMove: (e: ReactPointerEvent) => {
+      if (ref.current?.hasPointerCapture(e.pointerId)) at(e);
+    },
+    onPointerUp: (e: ReactPointerEvent) => {
+      if (ref.current?.hasPointerCapture(e.pointerId)) ref.current.releasePointerCapture(e.pointerId);
+    },
+  };
+}
+
+/** Arrows ±1, with Shift ±10, Page Up / Down ±10, Home and End – the new value, or null for any other key */
+function keyStep(e: ReactKeyboardEvent, now: number, max: number) {
+  const step = e.shiftKey ? 10 : 1;
+  const next: Record<string, number> = {
+    ArrowRight: now + step,
+    ArrowUp: now + step,
+    ArrowLeft: now - step,
+    ArrowDown: now - step,
+    PageUp: now + 10,
+    PageDown: now - 10,
+    Home: 0,
+    End: max,
+  };
+  if (!(e.key in next)) return null;
+  e.preventDefault();
+  return clamp(next[e.key], 0, max);
+}
+
+function useControllable<T>(value: T | undefined, initial: T, onChange?: (v: T) => void) {
+  const [own, setOwn] = useState(initial);
+  const controlled = value !== undefined;
+  const set = (v: T) => {
+    if (!controlled) setOwn(v);
+    onChange?.(v);
+  };
+  return [controlled ? value : own, set] as const;
+}
+
+/* ---------- Placing the card ---------- */
+
+/** Under the button, or over it when there is more room there; the edge it lines up with switches when it would stick out */
+function place(el: HTMLElement, r: DOMRect, side: "top" | "bottom", align: "start" | "end") {
+  const pad = 8;
+  const gap = 6;
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  el.style.maxHeight = "";
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad };
+  let s = side;
+  if (room[s] < h && room[s === "top" ? "bottom" : "top"] > room[s]) s = s === "top" ? "bottom" : "top";
+  const fit = Math.min(h, Math.max(160, room[s]));
+  const top = s === "bottom" ? r.bottom + gap : r.top - gap - fit;
+  let a = align;
+  let left = a === "start" ? r.left : r.right - w;
+  if (a === "start" && left + w > vw - pad && r.right - w >= pad) (a = "end"), (left = r.right - w);
+  else if (a === "end" && left < pad && r.left + w <= vw - pad) (a = "start"), (left = r.left);
+  left = Math.min(Math.max(pad, left), vw - pad - w);
+  if (h > fit) el.style.maxHeight = \`\${fit}px\`;
+  el.style.top = \`\${Math.round(top)}px\`;
+  el.style.left = \`\${Math.round(left)}px\`;
+  el.dataset.side = s;
+  el.dataset.align = a;
+}
+
+/* ---------- Color math ---------- */
+
+type Rgba = { r: number; g: number; b: number; a: number };
+type Hsva = { h: number; s: number; v: number; a: number };
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const hex2 = (n: number) => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, "0");
+const COMPLETE = /^(#?([0-9a-f]{6}|[0-9a-f]{8})|rgba?\\(.*\\))$/i;
+const NUM = /^-?(\\d+\\.?\\d*|\\.\\d+)%?$/;
+
+/** "#0190fe", "0190FE", "#09f", "#0190fecc", "rgb(1, 144, 254)", "rgb(1 144 254 / 80%)", "rgba(1,144,254,.8)" – or null */
+function parse(input: string): Rgba | null {
+  const s = String(input ?? "").trim().toLowerCase();
+  const h = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(s)?.[1];
+  if (h) {
+    const full = h.length <= 4 ? [...h].map((ch) => ch + ch).join("") : h;
+    const n = (i: number) => parseInt(full.slice(i, i + 2), 16);
+    return { r: n(0), g: n(2), b: n(4), a: full.length === 8 ? n(6) / 255 : 1 };
+  }
+  const body = /^rgba?\\(([^)]*)\\)$/.exec(s)?.[1];
+  if (body == null) return null;
+  const parts = body.trim().split(/\\s*[,/]\\s*|\\s+/).filter(Boolean);
+  if ((parts.length !== 3 && parts.length !== 4) || !parts.every((p) => NUM.test(p))) return null;
+  const ch = (p: string) => clamp(Math.round(p.endsWith("%") ? parseFloat(p) * 2.55 : parseFloat(p)), 0, 255);
+  const a = parts[3] == null ? 1 : clamp(parts[3].endsWith("%") ? parseFloat(parts[3]) / 100 : parseFloat(parts[3]), 0, 1);
+  return { r: ch(parts[0]), g: ch(parts[1]), b: ch(parts[2]), a };
+}
+
+/** Lowercase #rrggbb – with alpha on and below 100%, #rrggbbaa */
+const format = (c: Rgba, withAlpha: boolean) => \`#\${hex2(c.r)}\${hex2(c.g)}\${hex2(c.b)}\${withAlpha && c.a < 1 ? hex2(c.a * 255) : ""}\`;
+const paint = (c: Rgba) => \`rgb(\${Math.round(c.r)} \${Math.round(c.g)} \${Math.round(c.b)} / \${c.a})\`;
+
+function toRgba({ h, s, v, a }: Hsva): Rgba {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
+  };
+  return { r: f(5), g: f(3), b: f(1), a };
+}
+
+/** Grays have no hue (and black no saturation) – those keep what the picker had, so the thumbs don't jump */
+function toHsva({ r, g, b, a }: Rgba, keepH: number, alpha?: boolean, keepS = 0): Hsva {
+  const R = r / 255;
+  const G = g / 255;
+  const B = b / 255;
+  const max = Math.max(R, G, B);
+  const d = max - Math.min(R, G, B);
+  let h = keepH;
+  if (d > 0) {
+    h = max === R ? ((G - B) / d) % 6 : max === G ? (B - R) / d + 2 : (R - G) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  return { h, s: max === 0 ? keepS : d / max, v: max, a: alpha ? a : 1 };
+}
+
+const hueName = (h: number) =>
+  h < 15 ? "red" : h < 45 ? "orange" : h < 70 ? "yellow" : h < 165 ? "green" : h < 195 ? "cyan" : h < 255 ? "blue" : h < 290 ? "purple" : h < 335 ? "pink" : "red";
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-clp (see Theming in the docs) */
+.ui-clp {
+  --ui-clp-ink: var(--aui-ink, #171717);
+  --ui-clp-strong: var(--aui-ink, #171717);
+  --ui-clp-muted: var(--aui-muted, #8f8f8f);
+  --ui-clp-surface: var(--aui-surface, #ffffff);
+  --ui-clp-overlay: var(--aui-overlay, var(--aui-surface, #ffffff));
+  --ui-clp-hover: rgba(0, 0, 0, 0.04);
+  --ui-clp-hairline: rgba(0, 0, 0, 0.08);
+  --ui-clp-check: #e6e6e6;
+  --ui-clp-shadow: 0 0 0 1px var(--aui-border, #e6e6e8), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --ui-clp-shadow-hover: 0 0 0 1px var(--aui-border-strong, #d4d4d8), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --ui-clp-edge-focus: 0 0 0 1px var(--aui-border-strong, #b4b4bb), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --ui-clp-danger-edge: #f04438;
+  --ui-clp-pop-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(0, 0, 0, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.06));
+  --ui-clp-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-clp-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-clp-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --h: 32px;
+  --radius: var(--aui-radius, 9px);
+
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  vertical-align: middle;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ui-clp-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-clp[data-size="sm"] { --h: 28px; --radius: calc(var(--aui-radius, 9px) - 1px); }
+.ui-clp--inline { display: block; }
+.ui-clp *, .ui-clp *::before, .ui-clp *::after { box-sizing: border-box; }
+.ui-clp__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* The button: white with a 1px edge, the swatch and the hex in a fixed-width face, so it never jumps */
+.ui-clp__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: var(--h);
+  margin: 0;
+  padding: 0 12px 0 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--ui-clp-surface);
+  box-shadow: var(--ui-clp-shadow);
+  font: inherit;
+  color: var(--ui-clp-strong);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 140ms ease;
+}
+.ui-clp[data-size="sm"] .ui-clp__trigger { padding: 0 10px 0 6px; }
+.ui-clp__trigger[data-bare] { justify-content: center; width: var(--h); padding: 0; }
+.ui-clp__trigger:hover:not(:disabled), .ui-clp__trigger[aria-expanded="true"] { box-shadow: var(--ui-clp-shadow-hover); }
+.ui-clp__trigger:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-clp__trigger:focus-visible { outline: 2px solid var(--ui-clp-focus); outline-offset: 2px; }
+
+/* A swatch over a checkerboard, so a see-through color reads as see-through */
+.ui-clp__swatch, .ui-clp__preview {
+  flex: none;
+  background: linear-gradient(var(--ui-clp-c), var(--ui-clp-c)), repeating-conic-gradient(var(--ui-clp-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+  box-shadow: inset 0 0 0 0.5px var(--ui-clp-hairline);
+}
+.ui-clp__swatch { width: 18px; height: 18px; border-radius: 6px; }
+.ui-clp[data-size="sm"] .ui-clp__swatch { width: 16px; height: 16px; border-radius: 5px; }
+.ui-clp__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ui-clp-mono); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+.ui-clp__alpha { color: var(--ui-clp-muted); }
+
+/* The card in the top layer: a 1px edge and a deeper drop */
+.ui-clp__pop {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-lg, 10px) + 6px);
+  background: var(--ui-clp-overlay);
+  box-shadow: var(--ui-clp-pop-shadow);
+  color: var(--ui-clp-ink);
+  font: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform-origin: top left;
+  animation: ui-clp-in 220ms var(--ui-clp-ease) both;
+}
+.ui-clp__pop::backdrop { display: none; }
+.ui-clp__pop[data-align="end"] { transform-origin: top right; }
+.ui-clp__pop[data-side="top"] { transform-origin: bottom left; animation-name: ui-clp-in-up; }
+.ui-clp__pop[data-side="top"][data-align="end"] { transform-origin: bottom right; }
+
+.ui-clp__panel { display: grid; gap: 14px; width: 236px; max-width: 100%; }
+.ui-clp--inline .ui-clp__panel { width: 100%; }
+
+/* Saturation left to right, brightness bottom to top, over the hue */
+.ui-clp__area {
+  position: relative;
+  height: 152px;
+  border-radius: calc(var(--radius) + 1px);
+  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, rgba(255, 255, 255, 0)), var(--ui-clp-hue);
+  box-shadow: inset 0 0 0 1px var(--ui-clp-hairline);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ui-clp__thumb, .ui-clp__knob {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 2.5px rgba(0, 0, 0, 0.18), 0 1px 4px 1px rgba(0, 0, 0, 0.24);
+}
+.ui-clp__thumb { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--ui-clp-solid); }
+
+/* The sliders: a 12px rail, the knob stops half its height from each end */
+.ui-clp__slider { position: relative; height: 12px; border-radius: 999px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: inset 0 0 0 1px var(--ui-clp-hairline); }
+.ui-clp__slider--hue { background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%); }
+.ui-clp__slider--alpha { background: linear-gradient(to right, transparent, var(--ui-clp-solid)), repeating-conic-gradient(var(--ui-clp-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
+.ui-clp__knob { top: 50%; left: calc(6px + (100% - 12px) * var(--p)); width: 16px; height: 16px; margin: -8px 0 0 -8px; background: transparent; }
+.ui-clp__slider--alpha .ui-clp__knob { background: linear-gradient(var(--ui-clp-c), var(--ui-clp-c)), repeating-conic-gradient(var(--ui-clp-check) 0 25%, #fff 0 50%) 0 0 / 6px 6px; }
+.ui-clp__area:focus-visible, .ui-clp__slider:focus-visible { outline: 2px solid var(--ui-clp-focus); outline-offset: 2px; }
+
+/* The hex field: no ring, only its edge firms up */
+.ui-clp__fields { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ui-clp__preview { width: 32px; height: 32px; border-radius: var(--radius); }
+.ui-clp__hex {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  background: var(--ui-clp-surface);
+  box-shadow: var(--ui-clp-shadow);
+  cursor: text;
+  transition: box-shadow 140ms ease;
+}
+.ui-clp__hex:hover { box-shadow: var(--ui-clp-shadow-hover); }
+.ui-clp__hex:focus-within { box-shadow: var(--ui-clp-edge-focus); }
+.ui-clp__hex[data-invalid] { box-shadow: 0 0 0 1px var(--ui-clp-danger-edge); }
+.ui-clp__hash { flex: none; font-family: var(--ui-clp-mono); font-size: 12px; color: var(--ui-clp-muted); }
+.ui-clp__input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-family: var(--ui-clp-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ui-clp-strong);
+}
+.ui-clp__pct { flex: none; width: 36px; font-size: 12px; line-height: 16px; text-align: end; font-variant-numeric: tabular-nums; color: var(--ui-clp-muted); }
+
+/* Presets: round swatches; the chosen one gets a ring in its own color */
+.ui-clp__presets { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; }
+.ui-clp__preset {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(var(--ui-clp-p), var(--ui-clp-p)), repeating-conic-gradient(var(--ui-clp-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+  box-shadow: inset 0 0 0 0.5px var(--ui-clp-hairline);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms var(--ui-clp-ease), box-shadow 140ms ease;
+}
+.ui-clp__preset:hover { transform: scale(1.1); }
+.ui-clp__preset[aria-checked="true"] { box-shadow: inset 0 0 0 0.5px var(--ui-clp-hairline), 0 0 0 2px var(--ui-clp-overlay), 0 0 0 3.5px var(--ui-clp-p); }
+.ui-clp__preset:focus-visible { outline: 2px solid var(--ui-clp-focus); outline-offset: 2px; }
+
+@keyframes ui-clp-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes ui-clp-in-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+
+/* Touch screens: a bigger button, thumbs and swatches, and 16px in the field so iOS doesn't zoom in */
+@media (pointer: coarse) {
+  .ui-clp { --h: 40px; }
+  .ui-clp[data-size="sm"] { --h: 36px; }
+  .ui-clp__area { height: 176px; }
+  .ui-clp__slider { height: 14px; }
+  .ui-clp__knob { left: calc(7px + (100% - 14px) * var(--p)); width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+  .ui-clp__thumb { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+  .ui-clp__panel { gap: 14px; }
+  .ui-clp__hex, .ui-clp__preview { height: 40px; }
+  .ui-clp__preview { width: 40px; }
+  .ui-clp__input { font-size: 16px; }
+  .ui-clp__presets { gap: 10px; }
+  .ui-clp__preset { width: 28px; height: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-clp__pop { animation-duration: 1ms; }
+  .ui-clp__preset { transition: none; }
+  .ui-clp__preset:hover { transform: none; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-clp {
+  --ui-clp-ink: var(--aui-ink, #ededed);
+  --ui-clp-strong: var(--aui-ink, #ededed);
+  --ui-clp-muted: var(--aui-muted, #8b8b92);
+  --ui-clp-surface: var(--aui-surface, #1c1c1e);
+  --ui-clp-overlay: var(--aui-overlay, var(--aui-surface, #19191b));
+  --ui-clp-hover: rgba(255, 255, 255, 0.06);
+  --ui-clp-hairline: rgba(255, 255, 255, 0.1);
+  --ui-clp-shadow: 0 0 0 1px var(--aui-border, #2a2a2e);
+  --ui-clp-shadow-hover: 0 0 0 1px var(--aui-border-strong, #3a3a40);
+  --ui-clp-edge-focus: 0 0 0 1px var(--aui-border-strong, #4a4a52);
+  --ui-clp-danger-edge: rgba(255, 99, 105, 0.8);
+  --ui-clp-pop-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.6));
+  --ui-clp-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  color-scheme: dark;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+
+/*
+ * Comment Thread (Clean) – one comment with its replies, including an assistant that reports what it did, in a single
+ * self-contained file. Clean style: no tray – one white card with hairline shadows: the heading on top, the
+ * conversation in the middle and the reply field lying right in the card as its last row.
+ * Assistant replies can fold open to show the details; replying shows a shimmering thinking state
+ * while an async answer comes back. The styles are injected below, so no extra files are needed.
+ */
+
+export type ThreadAuthor = { name: string; avatar?: ReactNode | string; assistant?: boolean };
+
+export type ThreadMessage = {
+  id: string;
+  author: ThreadAuthor;
+  createdAt: Date | number;
+  text: string;
+  /** Assistant replies: a short status line that folds open to show these details */
+  status?: string;
+  details?: string[];
+};
+
+export type CommentThreadProps = {
+  title?: string;
+  messages: ThreadMessage[];
+  currentUser: ThreadAuthor;
+  /** The assistant that answers – used for the thinking state */
+  assistant?: ThreadAuthor;
+  /**
+   * Called with every new reply. Return a message (or a promise of one) to let the assistant answer;
+   * return nothing to just post the reply.
+   */
+  onReply?: (text: string) => ThreadMessage | Promise<ThreadMessage | void> | void;
+  onClose?: () => void;
+  className?: string;
+};
+
+function ago(time: number, now: number) {
+  const s = Math.max(0, Math.round((now - time) / 1000));
+  if (s < 45) return "just now";
+  const m = Math.round(s / 60);
+  if (m < 60) return \`\${m}min ago\`;
+  const h = Math.round(m / 60);
+  if (h < 24) return \`\${h}h ago\`;
+  const d = Math.round(h / 24);
+  if (d < 30) return \`\${d}d ago\`;
+  return d < 365 ? \`\${Math.round(d / 30)}mo ago\` : \`\${Math.round(d / 365)}y ago\`;
+}
+
+// 1284 → "1,284"
+const count = new Intl.NumberFormat("en");
+
+/** Two initials from whole letters – skips emoji and stray spaces, so "🦊 Fox" gives "F" */
+const initials = (name: string) =>
+  name
+    .split(/\\s+/)
+    .map((w) => Array.from(w).find((c) => /[\\p{L}\\p{N}]/u.test(c)))
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+export function CommentThread({
+  title = "Comment",
+  messages: initial,
+  currentUser,
+  assistant,
+  onReply,
+  onClose,
+  className,
+}: CommentThreadProps) {
+  const [messages, setMessages] = useState(initial);
+  // Assistant replies that are there from the start come in a beat after the comment above them
+  const [firstIds] = useState(() => new Set(initial.filter((m) => m.author.assistant).map((m) => m.id)));
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [draft, setDraft] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const listRef = useRef<HTMLDivElement>(null);
+  const morphRef = useSmoothHeight(listRef);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  // Follow the conversation as it grows
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages.length, thinking]);
+
+  const send = async () => {
+    const text = draft.trim();
+    if (!text || thinking) return;
+    setDraft("");
+    setNow(Date.now());
+    lockHeight(true);
+    setMessages((m) => [...m, { id: \`m-\${Date.now()}\`, author: currentUser, createdAt: Date.now(), text }]);
+    const answer = onReply?.(text);
+    if (!answer) return;
+    setThinking(true);
+    try {
+      const reply = await answer;
+      if (reply) setMessages((m) => [...m, { ...reply, createdAt: Date.now() }]);
+    } finally {
+      setThinking(false);
+      setNow(Date.now());
+    }
+  };
+
+  // New messages keep the card at its height and the conversation scrolls up; folding details lets it grow again
+  const lockHeight = (on: boolean) => {
+    const list = listRef.current;
+    if (list) list.style.maxHeight = on ? \`\${list.offsetHeight}px\` : "";
+  };
+
+  const toggle = (id: string) => {
+    lockHeight(false);
+    setOpen((o) => {
+      const next = new Set(o);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  return (
+    <>
+      <style href="ui-comment-thread-clean" precedence="default">
+        {css}
+      </style>
+      <section className={["ui-ctc", className].filter(Boolean).join(" ")} aria-label={title}>
+        <header className="ui-ctc__head">
+          <h3 className="ui-ctc__title" title={title} dir="auto">
+            {title}
+          </h3>
+          <span className="ui-ctc__count">
+            {count.format(messages.length)} {messages.length === 1 ? "message" : "messages"}
+          </span>
+          {onClose && (
+            <button type="button" className="ui-ctc__icon-btn" aria-label="Close comment" onClick={onClose}>
+              <Icon d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
+            </button>
+          )}
+        </header>
+
+        {/* Only the conversation glides to its new height – the reply row below always stays in view */}
+        <div className="ui-ctc__morph" ref={morphRef}>
+          <div className="ui-ctc__scroll" ref={listRef} aria-live="polite">
+            {messages.map((m) => {
+              const isOpen = open.has(m.id);
+              const command = /^\\/edit\\b/i.test(m.text.trim());
+              return (
+                <article key={m.id} className="ui-ctc__msg" data-delayed={firstIds.has(m.id) || undefined}>
+                  <div className="ui-ctc__meta">
+                    <Avatar author={m.author} />
+                    <span className="ui-ctc__name" title={m.author.name} dir="auto">
+                    {m.author.name}
+                  </span>
+                    <time className="ui-ctc__time" dateTime={new Date(m.createdAt).toISOString()}>
+                      {ago(+m.createdAt, now)}
+                    </time>
+                  </div>
+                  {m.text && (
+                    <p className="ui-ctc__text" dir="auto">
+                      {command ? (
+                        <>
+                          <span className="ui-ctc__command">/edit</span> {m.text.trim().replace(/^\\/edit\\s*/i, "")}
+                        </>
+                      ) : (
+                        m.text
+                      )}
+                    </p>
+                  )}
+                  {m.status && (
+                    <div className="ui-ctc__status">
+                      <button
+                        type="button"
+                        className="ui-ctc__status-btn"
+                        aria-expanded={isOpen}
+                        disabled={!m.details?.length}
+                        onClick={() => toggle(m.id)}
+                      >
+                        <svg viewBox="0 0 16 16" className="ui-ctc__check" aria-hidden="true">
+                          <path d="M1.5 8a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0Zm8.9-1.2a.5.5 0 0 0-.8-.6L7.44 9.23 6.35 8.15a.5.5 0 1 0-.7.7l1.5 1.5a.5.5 0 0 0 .76-.06l2.5-3.5Z" />
+                        </svg>
+                        <span className="ui-ctc__status-text" title={m.status} dir="auto">
+                          {m.status}
+                        </span>
+                        {!!m.details?.length && (
+                          <span className="ui-ctc__chevron">
+                            <Icon d="m5 6.5 3 3 3-3" />
+                          </span>
+                        )}
+                      </button>
+                      {!!m.details?.length && (
+                        <div className="ui-ctc__details" data-open={isOpen || undefined} inert={!isOpen}>
+                          <ul>
+                            {m.details.map((d, i) => (
+                              <li key={i} dir="auto" style={{ "--i": i } as CSSProperties}>
+                                {d}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+            {thinking && assistant && (
+              <article className="ui-ctc__msg" aria-label={\`\${assistant.name} is thinking\`}>
+                <div className="ui-ctc__meta">
+                  <Avatar author={assistant} />
+                  <span className="ui-ctc__name">{assistant.name}</span>
+                </div>
+                <p className="ui-ctc__text">
+                  <span className="ui-ctc__thinking" data-text="Thinking…">
+                    Thinking…
+                  </span>
+                </p>
+              </article>
+            )}
+          </div>
+        </div>
+
+        {/* The reply row lies right in the card – no own fill, no line above */}
+        <form
+          className="ui-ctc__composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+        >
+          <input
+            className="ui-ctc__input"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={assistant ? \`Reply, or ask @\${assistant.name}…\` : "Add comment…"}
+            aria-label="Reply"
+          />
+          <button type="submit" className="ui-ctc__send" aria-label="Send reply" disabled={!draft.trim() || thinking}>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 12.5v-9M4.25 7.25 8 3.5l3.75 3.75" />
+            </svg>
+          </button>
+        </form>
+      </section>
+    </>
+  );
+}
+
+function Avatar({ author }: { author: ThreadAuthor }) {
+  // A picture that fails to load falls back to the initials
+  const [failed, setFailed] = useState(false);
+  if (author.avatar && typeof author.avatar !== "string") return <span className="ui-ctc__avatar">{author.avatar}</span>;
+  if (typeof author.avatar === "string" && !failed) {
+    return <img className="ui-ctc__avatar" src={author.avatar} alt="" width={20} height={20} loading="lazy" onError={() => setFailed(true)} />;
+  }
+  return (
+    <span className="ui-ctc__avatar ui-ctc__avatar--initials" aria-hidden="true">
+      {initials(author.name)}
+    </span>
+  );
+}
+
+/** A simple assistant mark: a full circle with a blue-to-violet gradient – pass your own logo as \`avatar\` instead */
+export function AssistantMark() {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <defs>
+        <linearGradient id={\`\${id}-fill\`} x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#5b9dff" />
+          <stop offset="0.5" stopColor="#2f6bff" />
+          <stop offset="1" stopColor="#8b5cf6" />
+        </linearGradient>
+      </defs>
+      <circle cx="12" cy="12" r="12" fill={\`url(#\${id}-fill)\`} />
+    </svg>
+  );
+}
+
+/** 16px icons with thin, round lines */
+const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 16 16" className="ui-ctc__glyph" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+
+/**
+ * Lets a box glide to the height of its content instead of jumping: the outer box follows the inner one
+ * with a height transition whenever the content grows or shrinks.
+ */
+function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
+  const outer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const sync = () => {
+      o.style.height = \`\${i.offsetHeight}px\`;
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(i);
+    // Transitions switch on after the first measurement, so the first render doesn't animate
+    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [inner]);
+  return outer;
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-ctc */
+.ui-ctc {
+  --ui-ctc-card: var(--aui-surface, #ffffff);
+  --ui-ctc-strong: var(--aui-ink, #000000);
+  --ui-ctc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-ctc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
+  --ui-ctc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-ctc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
+  --ui-ctc-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
+  --ui-ctc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
+  --ui-ctc-tree: rgba(0, 0, 0, 0.1);
+  --ui-ctc-fill: rgba(0, 0, 0, 0.06);
+  --ui-ctc-wash: var(--aui-subtle, rgba(0, 0, 0, 0.03));
+  --ui-ctc-solid: var(--aui-primary, rgba(0, 0, 0, 0.88));
+  --ui-ctc-on-solid: var(--aui-on-primary, #fcfcfc);
+  --ui-ctc-accent: rgba(0, 96, 226, 0.765);
+  --ui-ctc-ok: var(--aui-success, #1e8a4f);
+  --ui-ctc-shine: rgba(255, 255, 255, 0.82);
+  --ui-ctc-avatar-ring: rgba(0, 0, 0, 0.08);
+  /* Strokes are shadows: a 0.5px hairline plus a soft lift */
+  --ui-ctc-shadow: var(--aui-shadow-card, 0 0 0 0.5px var(--aui-border, rgba(0, 0, 0, 0.06)), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05));
+  --ui-ctc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-ctc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 420px;
+  overflow: hidden;
+  border-radius: var(--aui-radius-lg, 10px);
+  background: var(--ui-ctc-card);
+  box-shadow: var(--ui-ctc-shadow);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ui-ctc-ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-ctc *, .ui-ctc *::before, .ui-ctc *::after { box-sizing: border-box; }
+:where(.ui-ctc) button {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.ui-ctc) svg { display: block; flex: none; }
+.ui-ctc button:focus-visible { outline: 2px solid var(--ui-ctc-focus); outline-offset: 2px; }
+.ui-ctc__glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Header ---------- */
+.ui-ctc__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 0.5px solid var(--ui-ctc-line);
+}
+/* A long title takes two lines at most – the count and close stay in place */
+.ui-ctc__title { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; margin: 0; font-size: 13px; font-weight: 500; line-height: 20px; color: var(--ui-ctc-strong); }
+.ui-ctc__count { flex: none; margin-right: auto; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--ui-ctc-muted); font-variant-numeric: tabular-nums; }
+/* Close: a ghost icon button */
+.ui-ctc__icon-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  color: var(--ui-ctc-icon);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-ctc__icon-btn:hover { background: var(--ui-ctc-wash); color: var(--ui-ctc-ink); }
+
+/* ---------- The conversation ---------- */
+.ui-ctc__scroll {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-height: var(--ui-ctc-min-height, 0px);
+  max-height: var(--ui-ctc-max-height, 340px);
+  padding: 16px 16px 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  /* Soft edges at the top and towards the reply row, so nothing ends in a hard cut */
+  -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 10px), transparent);
+  mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 10px), transparent);
+}
+.ui-ctc__scroll::-webkit-scrollbar { display: none; }
+/* Each message builds up piece by piece: name row, text, status – the assistant's first reply a beat later */
+.ui-ctc__msg { --ui-ctc-d: 0ms; min-width: 0; }
+.ui-ctc__msg[data-delayed] { --ui-ctc-d: 700ms; }
+.ui-ctc__msg > * { animation: ui-ctc-in 420ms var(--ui-ctc-ease) both; animation-delay: var(--ui-ctc-d); }
+.ui-ctc__msg > :nth-child(2) { animation-delay: calc(var(--ui-ctc-d) + 80ms); }
+.ui-ctc__msg > :nth-child(3) { animation-delay: calc(var(--ui-ctc-d) + 160ms); }
+.ui-ctc__meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ui-ctc__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  overflow: hidden;
+}
+img.ui-ctc__avatar { box-shadow: 0 0 0 0.5px var(--ui-ctc-avatar-ring); }
+.ui-ctc__avatar svg { width: 100%; height: 100%; }
+.ui-ctc__avatar--initials { background: var(--ui-ctc-fill); font-size: 9px; font-weight: 500; line-height: 1; color: var(--ui-ctc-text); }
+.ui-ctc__name { min-width: 0; overflow: hidden; font-size: 13px; font-weight: 500; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; color: var(--ui-ctc-strong); }
+.ui-ctc__time { flex: none; margin-left: auto; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--ui-ctc-faint); font-variant-numeric: tabular-nums; }
+/* Text and status line up with the name, not the avatar */
+.ui-ctc__text { margin: 4px 0 0 28px; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; white-space: pre-line; text-align: start; color: var(--ui-ctc-ink); }
+/* "/edit": a small gray tag */
+.ui-ctc__command {
+  display: inline-block;
+  margin-right: 1px;
+  padding: 0 5px;
+  border-radius: var(--aui-radius-sm, 5px);
+  background: var(--aui-subtle, var(--ui-ctc-fill));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ui-ctc-text);
+}
+
+/* Status: a ghost row – a green check, the line, and a chevron to fold the details open */
+.ui-ctc__status { margin: 4px 0 0 22px; }
+.ui-ctc__status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 4px 0 6px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ui-ctc-ink);
+  transition: background-color 160ms ease;
+}
+.ui-ctc__status-btn:hover:not(:disabled) { background: var(--ui-ctc-wash); }
+.ui-ctc__status-btn:disabled { cursor: default; }
+.ui-ctc__status-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-ctc__check { width: 16px; height: 16px; fill: var(--ui-ctc-ok); }
+.ui-ctc__chevron { display: grid; flex: none; color: var(--ui-ctc-icon); transition: transform 260ms var(--ui-ctc-ease), color 160ms ease; }
+.ui-ctc__status-btn:hover .ui-ctc__chevron { color: var(--ui-ctc-ink); }
+.ui-ctc__status-btn[aria-expanded="true"] .ui-ctc__chevron { transform: rotate(180deg); }
+.ui-ctc__details {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms var(--ui-ctc-ease);
+}
+.ui-ctc__details[data-open] { grid-template-rows: 1fr; }
+.ui-ctc__details ul {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0 0 0 28px;
+  list-style: none;
+}
+.ui-ctc__details li {
+  position: relative;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  text-align: start;
+  color: var(--ui-ctc-text);
+  /* Closing: lines fade out quickly while the box folds */
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 160ms ease, transform 220ms var(--ui-ctc-ease);
+}
+/* Opening: lines come in one after another */
+.ui-ctc__details[data-open] li {
+  opacity: 1;
+  transform: none;
+  transition-duration: 320ms, 420ms;
+  transition-delay: calc(60ms + var(--i, 0) * 60ms);
+}
+/* Thin tree lines: each line gets its own corner – down on the axis of the check icon, then a rounded turn right */
+.ui-ctc__details li:first-child { margin-top: 2px; }
+.ui-ctc__details li::before {
+  content: "";
+  position: absolute;
+  left: -14.5px;
+  top: -3px;
+  width: 9px;
+  height: 13.5px;
+  border-left: 1px solid var(--ui-ctc-tree);
+  border-bottom: 1px solid var(--ui-ctc-tree);
+  border-bottom-left-radius: 5px;
+}
+/* The first branch starts with a small gap under the check icon */
+.ui-ctc__details li:first-child::before { top: -6px; height: 16.5px; }
+
+/* "Thinking…": a lighter band sweeps across the gray text */
+.ui-ctc__thinking { position: relative; display: inline-block; color: var(--ui-ctc-muted); }
+.ui-ctc__thinking::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(90deg, transparent 38%, var(--ui-ctc-shine) 50%, transparent 62%) 100% 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ui-ctc-sweep 1.4s linear infinite;
+  pointer-events: none;
+}
+
+/* ---------- Reply row: lies right in the card ---------- */
+.ui-ctc__composer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 10px 10px 16px;
+}
+.ui-ctc__input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ui-ctc-strong);
+  caret-color: var(--ui-ctc-accent);
+}
+.ui-ctc__input::placeholder { color: var(--ui-ctc-faint); opacity: 1; }
+/* Send: the dark chip – a quiet gray tile until there is something to send */
+.ui-ctc__send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  background: var(--ui-ctc-solid);
+  color: var(--ui-ctc-on-solid);
+  transition: background-color 180ms ease, color 180ms ease, transform 160ms var(--ui-ctc-ease);
+}
+.ui-ctc__send:disabled { background: var(--ui-ctc-fill); color: var(--ui-ctc-faint); cursor: default; }
+.ui-ctc__send:not(:disabled):active { transform: scale(0.94); }
+.ui-ctc__send svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+@keyframes ui-ctc-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes ui-ctc-sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+
+/* Height changes glide instead of jumping */
+.ui-ctc__morph { flex: none; overflow: hidden; }
+.ui-ctc__morph[data-smooth] { transition: height 380ms var(--ui-ctc-ease); }
+
+/* Narrow containers: a little less padding */
+@container (max-width: 340px) {
+  .ui-ctc__head { padding-left: 12px; }
+  .ui-ctc__scroll { padding-left: 12px; padding-right: 12px; }
+  .ui-ctc__composer { padding-left: 12px; }
+}
+/* Touch screens: taller hit targets */
+@media (pointer: coarse) {
+  .ui-ctc__icon-btn, .ui-ctc__send { width: 34px; height: 34px; }
+  .ui-ctc__status-btn { height: 34px; }
+  .ui-ctc__input { height: 34px; }
+  .ui-ctc__details li:first-child::before { top: -9px; height: 19.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-ctc__msg > *, .ui-ctc__thinking::after { animation: none; }
+  .ui-ctc__details, .ui-ctc__details li, .ui-ctc__chevron, .ui-ctc__morph[data-smooth] { transition: none; }
+}
+
+/* Text fields: no focus box while typing – also against global :focus-visible rules of the host page */
+.ui-ctc input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.ui-ctc textarea:focus-visible,
+.ui-ctc [contenteditable]:focus-visible { outline: none; }
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-ctc {
+  --ui-ctc-card: var(--aui-surface, #1c1c1e);
+  --ui-ctc-strong: var(--aui-ink, #ffffff);
+  --ui-ctc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-ctc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
+  --ui-ctc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
+  --ui-ctc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
+  --ui-ctc-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
+  --ui-ctc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-ctc-tree: rgba(255, 255, 255, 0.14);
+  --ui-ctc-fill: rgba(255, 255, 255, 0.08);
+  --ui-ctc-wash: var(--aui-subtle, rgba(255, 255, 255, 0.04));
+  --ui-ctc-solid: var(--aui-primary, rgba(255, 255, 255, 0.92));
+  --ui-ctc-on-solid: var(--aui-on-primary, #161618);
+  --ui-ctc-accent: var(--aui-blue, #4fb0fe);
+  --ui-ctc-ok: var(--aui-green, #5fc88a);
+  --ui-ctc-shine: #ffffff;
+  --ui-ctc-avatar-ring: rgba(255, 255, 255, 0.1);
+  --ui-ctc-shadow: var(--aui-shadow-card, 0 0 0 0.5px var(--aui-border, rgba(255, 255, 255, 0.1)), 0 1px 2px 0 rgba(0, 0, 0, 0.4));
+  --ui-ctc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+
+/*
+ * Comment Thread – one comment with its replies, including an assistant that reports what it did, in a single
+ * self-contained file. Assistant replies can fold open to show the details; replying shows a thinking state
+ * while an async answer comes back. The styles are injected below, so no extra files are needed.
+ */
+
+export type ThreadAuthor = { name: string; avatar?: ReactNode | string; assistant?: boolean };
+
+export type ThreadMessage = {
+  id: string;
+  author: ThreadAuthor;
+  createdAt: Date | number;
+  text: string;
+  /** Assistant replies: a short status line that folds open to show these details */
+  status?: string;
+  details?: string[];
+};
+
+export type CommentThreadProps = {
+  title?: string;
+  messages: ThreadMessage[];
+  currentUser: ThreadAuthor;
+  /** The assistant that answers – used for the thinking state */
+  assistant?: ThreadAuthor;
+  /**
+   * Called with every new reply. Return a message (or a promise of one) to let the assistant answer;
+   * return nothing to just post the reply.
+   */
+  onReply?: (text: string) => ThreadMessage | Promise<ThreadMessage | void> | void;
+  onClose?: () => void;
+  className?: string;
+};
+
+function ago(time: number, now: number) {
+  const s = Math.max(0, Math.round((now - time) / 1000));
+  if (s < 45) return "just now";
+  const m = Math.round(s / 60);
+  if (m < 60) return \`\${m}min ago\`;
+  const h = Math.round(m / 60);
+  if (h < 24) return \`\${h}h ago\`;
+  const d = Math.round(h / 24);
+  if (d < 30) return \`\${d}d ago\`;
+  return d < 365 ? \`\${Math.round(d / 30)}mo ago\` : \`\${Math.round(d / 365)}y ago\`;
+}
+
+// 1284 → "1,284"
+const count = new Intl.NumberFormat("en");
+
+/** Two initials from whole letters – skips emoji and stray spaces, so "🦊 Fox" gives "F" */
+const initials = (name: string) =>
+  name
+    .split(/\\s+/)
+    .map((w) => Array.from(w).find((c) => /[\\p{L}\\p{N}]/u.test(c)))
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+export function CommentThread({
+  title = "Comment",
+  messages: initial,
+  currentUser,
+  assistant,
+  onReply,
+  onClose,
+  className,
+}: CommentThreadProps) {
+  const [messages, setMessages] = useState(initial);
+  // Assistant replies that are there from the start come in a beat after the comment above them
+  const [firstIds] = useState(() => new Set(initial.filter((m) => m.author.assistant).map((m) => m.id)));
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [draft, setDraft] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const listRef = useRef<HTMLDivElement>(null);
+  const morphRef = useSmoothHeight(listRef);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  // Follow the conversation as it grows
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages.length, thinking]);
+
+  const send = async () => {
+    const text = draft.trim();
+    if (!text || thinking) return;
+    setDraft("");
+    setNow(Date.now());
+    lockHeight(true);
+    setMessages((m) => [...m, { id: \`m-\${Date.now()}\`, author: currentUser, createdAt: Date.now(), text }]);
+    const answer = onReply?.(text);
+    if (!answer) return;
+    setThinking(true);
+    try {
+      const reply = await answer;
+      if (reply) setMessages((m) => [...m, { ...reply, createdAt: Date.now() }]);
+    } finally {
+      setThinking(false);
+      setNow(Date.now());
+    }
+  };
+
+  // New messages keep the card at its height and the conversation scrolls up; folding details lets it grow again
+  const lockHeight = (on: boolean) => {
+    const list = listRef.current;
+    if (list) list.style.maxHeight = on ? \`\${list.offsetHeight}px\` : "";
+  };
+
+  const toggle = (id: string) => {
+    lockHeight(false);
+    setOpen((o) => {
+      const next = new Set(o);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  return (
+    <>
+      <style href="ui-comment-thread" precedence="default">
+        {css}
+      </style>
+      <section className={["ui-ct", className].filter(Boolean).join(" ")} aria-label={title}>
+        <header className="ui-ct__head">
+          <h3 className="ui-ct__title" title={title} dir="auto">
+            {title}
+          </h3>
+          <span className="ui-ct__count">
+            {count.format(messages.length)} {messages.length === 1 ? "message" : "messages"}
+          </span>
+          {onClose && (
+            <button type="button" className="ui-ct__icon-btn" aria-label="Close comment" onClick={onClose}>
+              <Icon d="m4 4 8 8M12 4l-8 8" />
+            </button>
+          )}
+        </header>
+
+        <div className="ui-ct__card ui-ct__morph" ref={morphRef}>
+        <div className="ui-ct__scroll" ref={listRef} aria-live="polite">
+          {messages.map((m) => {
+            const isOpen = open.has(m.id);
+            const command = /^\\/edit\\b/i.test(m.text.trim());
+            return (
+              <article key={m.id} className="ui-ct__msg" data-delayed={firstIds.has(m.id) || undefined}>
+                <div className="ui-ct__meta">
+                  <Avatar author={m.author} />
+                  <span className="ui-ct__name" title={m.author.name} dir="auto">
+                    {m.author.name}
+                  </span>
+                  <time className="ui-ct__time" dateTime={new Date(m.createdAt).toISOString()}>
+                    {ago(+m.createdAt, now)}
+                  </time>
+                </div>
+                {m.text && (
+                  <p className="ui-ct__text" dir="auto">
+                    {command ? (
+                      <>
+                        <span className="ui-ct__command">/Edit</span> {m.text.trim().replace(/^\\/edit\\s*/i, "")}
+                      </>
+                    ) : (
+                      m.text
+                    )}
+                  </p>
+                )}
+                {m.status && (
+                  <div className="ui-ct__status">
+                    <button
+                      type="button"
+                      className="ui-ct__status-btn"
+                      aria-expanded={isOpen}
+                      disabled={!m.details?.length}
+                      onClick={() => toggle(m.id)}
+                    >
+                      <span className="ui-ct__check">
+                        <Icon d="m4 8.3 2.6 2.6L12 5.4" size={12} />
+                      </span>
+                      <span className="ui-ct__status-text" title={m.status} dir="auto">
+                        {m.status}
+                      </span>
+                      {!!m.details?.length && (
+                        <span className="ui-ct__chevron">
+                          <Icon d="m4.5 6.25 3.5 3.5 3.5-3.5" size={14} />
+                        </span>
+                      )}
+                    </button>
+                    {!!m.details?.length && (
+                      <div className="ui-ct__details" data-open={isOpen || undefined} inert={!isOpen}>
+                        <ul>
+                          {m.details.map((d, i) => (
+                            <li key={i} dir="auto" style={{ "--i": i } as CSSProperties}>
+                              {d}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+          {thinking && assistant && (
+            <article className="ui-ct__msg" aria-label={\`\${assistant.name} is thinking\`}>
+              <div className="ui-ct__meta">
+                <Avatar author={assistant} />
+                <span className="ui-ct__name">{assistant.name}</span>
+              </div>
+              <p className="ui-ct__thinking">Thinking…</p>
+            </article>
+          )}
+        </div>
+        </div>
+
+        <form
+          className="ui-ct__composer"
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+        >
+          <input
+            className="ui-ct__input"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={assistant ? \`Reply, or ask @\${assistant.name}…\` : "Add comment…"}
+            aria-label="Reply"
+          />
+          <button type="submit" className="ui-ct__send" aria-label="Send reply" disabled={!draft.trim() || thinking}>
+            <Icon d="M8 13V3M3.5 7.5 8 3l4.5 4.5" size={14} />
+          </button>
+        </form>
+      </section>
+    </>
+  );
+}
+
+function Avatar({ author }: { author: ThreadAuthor }) {
+  // A picture that fails to load falls back to the initials
+  const [failed, setFailed] = useState(false);
+  if (author.avatar && typeof author.avatar !== "string") return <span className="ui-ct__avatar">{author.avatar}</span>;
+  if (typeof author.avatar === "string" && !failed) {
+    return <img className="ui-ct__avatar" src={author.avatar} alt="" width={24} height={24} loading="lazy" onError={() => setFailed(true)} />;
+  }
+  return (
+    <span className="ui-ct__avatar ui-ct__avatar--initials" aria-hidden="true">
+      {initials(author.name)}
+    </span>
+  );
+}
+
+/** A simple assistant mark: a full circle with a blue-to-violet gradient – pass your own logo as \`avatar\` instead */
+export function AssistantMark() {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <defs>
+        <linearGradient id={\`\${id}-fill\`} x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#5b9dff" />
+          <stop offset="0.5" stopColor="#2f6bff" />
+          <stop offset="1" stopColor="#8b5cf6" />
+        </linearGradient>
+      </defs>
+      <circle cx="12" cy="12" r="12" fill={\`url(#\${id}-fill)\`} />
+    </svg>
+  );
+}
+
+const Icon = ({ d, size = 16 }: { d: string; size?: number }) => (
+  <svg viewBox="0 0 16 16" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+
+/**
+ * Lets a box glide to the height of its content instead of jumping: the outer box follows the inner one
+ * with a height transition whenever the content grows or shrinks.
+ */
+function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
+  const outer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const sync = () => {
+      o.style.height = \`\${i.offsetHeight}px\`;
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(i);
+    // Transitions switch on after the first measurement, so the first render doesn't animate
+    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [inner]);
+  return outer;
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+.ui-ct {
+  --ui-ct-tray: var(--aui-subtle, #f0f0f0);
+  --ui-ct-card: var(--aui-surface, #ffffff);
+  --ui-ct-ink: var(--aui-ink, #171717);
+  --ui-ct-text: var(--aui-ink, #404040);
+  --ui-ct-muted: var(--aui-muted, #8f8f8f);
+  --ui-ct-accent: var(--aui-blue, #4fb0fe);
+  --ui-ct-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-ct-ok: var(--aui-success, #1e8a4f);
+  --ui-ct-accent-text: var(--aui-blue, #4fb0fe);
+  --ui-ct-border: var(--aui-border, #e5e5e5);
+  --ui-ct-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --ui-ct-hover: var(--aui-subtle, rgba(0, 0, 0, 0.05));
+  --ui-ct-row-hover: var(--aui-subtle, #f5f5f5);
+  --ui-ct-initials: #eef7ff;
+  --ui-ct-dot: #d4d4d4;
+  --ui-ct-subtle: var(--aui-placeholder, #a3a3a3);
+  --ui-ct-avatar-ring: rgba(0, 0, 0, 0.06);
+  --ui-ct-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  /* Like the Chat Composer: a gray tray with heading and reply field, the white card sits on top of it */
+  background: var(--ui-ct-tray);
+  /* The gray tray frames the white card on every side */
+  padding: 6px;
+  border-radius: calc(var(--aui-radius-lg, 16px) + 6px);
+  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  color: var(--ui-ct-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-ct *, .ui-ct *::before, .ui-ct *::after { box-sizing: border-box; }
+.ui-ct button { margin: 0; font: inherit; color: inherit; cursor: pointer; }
+.ui-ct button:focus-visible { outline: 2px solid var(--ui-ct-focus); outline-offset: 2px; }
+
+.ui-ct__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 10px 6px 18px;
+}
+/* A long title takes two lines at most – the count and close stay in place */
+.ui-ct__title { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; margin: 0; font-size: 15px; font-weight: 500; line-height: 22px; }
+.ui-ct__count { flex: none; margin-right: auto; white-space: nowrap; font-size: 12.5px; color: var(--ui-ct-muted); }
+.ui-ct__icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: transparent;
+  color: var(--ui-ct-muted) !important;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.ui-ct__icon-btn:hover { background: var(--ui-ct-hover); color: var(--ui-ct-ink) !important; }
+
+.ui-ct__card {
+  background: var(--ui-ct-card);
+  border: 1px solid var(--ui-ct-border);
+  border-radius: var(--aui-radius-lg, 16px);
+  box-shadow: var(--ui-ct-shadow);
+}
+.ui-ct__scroll {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-height: var(--ui-ct-min-height, 0px);
+  max-height: var(--ui-ct-max-height, 340px);
+  padding: 16px 18px 18px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* Each message builds up piece by piece: name row, text, status – the assistant's first reply a beat later */
+.ui-ct__msg { --ui-ct-d: 0ms; min-width: 0; }
+.ui-ct__msg[data-delayed] { --ui-ct-d: 700ms; }
+.ui-ct__msg > * { animation: ui-ct-in 420ms var(--ui-ct-ease) both; animation-delay: var(--ui-ct-d); }
+.ui-ct__msg > :nth-child(2) { animation-delay: calc(var(--ui-ct-d) + 80ms); }
+.ui-ct__msg > :nth-child(3) { animation-delay: calc(var(--ui-ct-d) + 160ms); }
+.ui-ct__meta { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.ui-ct__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  overflow: hidden;
+}
+img.ui-ct__avatar { box-shadow: 0 0 0 1px var(--ui-ct-avatar-ring); }
+.ui-ct__avatar svg { width: 100%; height: 100%; }
+.ui-ct__avatar--initials { background: var(--ui-ct-initials); font-size: 9px; font-weight: 600; color: var(--ui-ct-accent-text); }
+.ui-ct__name { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
+.ui-ct__time { flex: none; margin-left: auto; white-space: nowrap; font-size: 12.5px; color: var(--ui-ct-muted); font-variant-numeric: tabular-nums; }
+.ui-ct__text { margin: 8px 0 0; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; white-space: pre-line; text-align: start; color: var(--ui-ct-text); }
+.ui-ct__command { color: var(--ui-ct-muted); }
+
+.ui-ct__status { margin-top: 8px; }
+.ui-ct__status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: transparent;
+  font-size: 14px !important;
+  transition: background-color 140ms ease;
+}
+/* The global button reset sets margin: 0 – shift the row so the check icon sits centered under the avatars */
+.ui-ct .ui-ct__status-btn { margin-left: -4px; }
+.ui-ct__status-btn:hover:not(:disabled) { background: var(--ui-ct-row-hover); }
+.ui-ct__status-btn:disabled { cursor: default; }
+.ui-ct__status-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-ct__check, .ui-ct__chevron { flex: none; }
+.ui-ct__check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ui-ct-ok);
+  color: #fff;
+}
+.ui-ct__chevron { display: grid; color: var(--ui-ct-muted); transition: transform 260ms var(--ui-ct-ease); }
+.ui-ct__status-btn[aria-expanded="true"] .ui-ct__chevron { transform: rotate(180deg); }
+.ui-ct__details {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms var(--ui-ct-ease);
+}
+.ui-ct__details[data-open] { grid-template-rows: 1fr; }
+.ui-ct__details ul {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0 0 0 28px;
+  list-style: none;
+}
+.ui-ct__details li {
+  position: relative;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  text-align: start;
+  color: var(--ui-ct-muted);
+  /* Closing: lines fade out quickly while the box folds */
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 160ms ease, transform 220ms var(--ui-ct-ease);
+}
+/* Opening: lines come in one after another */
+.ui-ct__details[data-open] li {
+  opacity: 1;
+  transform: none;
+  transition-duration: 320ms, 420ms;
+  transition-delay: calc(60ms + var(--i, 0) * 60ms);
+}
+/* Tree lines instead of dots: each line gets its own corner – down on the axis of the check icon, then a rounded turn right */
+.ui-ct__details li:first-child { margin-top: 5px; }
+.ui-ct__details li::before {
+  content: "";
+  position: absolute;
+  left: -16.625px;
+  top: -3px;
+  width: 10.5px;
+  height: 13px;
+  border-left: 1.25px solid var(--ui-ct-dot);
+  border-bottom: 1.25px solid var(--ui-ct-dot);
+  border-bottom-left-radius: 5px;
+}
+/* The first branch starts with a small gap under the check icon */
+.ui-ct__details li:first-child::before {
+  top: -5px;
+  height: 15px;
+}
+
+.ui-ct__thinking {
+  display: inline-block;
+  margin: 8px 0 0;
+  font-size: 14px;
+  background: linear-gradient(90deg, var(--ui-ct-subtle) 0%, var(--ui-ct-subtle) 35%, rgba(255, 255, 255, 0.9) 50%, var(--ui-ct-subtle) 65%, var(--ui-ct-subtle) 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: ui-ct-shine 1.6s linear infinite;
+}
+
+.ui-ct__composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 9px 9px 18px;
+}
+.ui-ct__input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ui-ct-ink);
+}
+.ui-ct__input::placeholder { color: var(--ui-ct-subtle); }
+.ui-ct__send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(#323137, #201e25);
+  box-shadow: 0 0 0 1px #0d0d0d, 0 2px 4px rgba(0, 0, 0, 0.1);
+  color: #fff !important;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.ui-ct__send:disabled { opacity: 0.3; cursor: default; }
+.ui-ct__send:not(:disabled):active { transform: scale(0.94); }
+
+@keyframes ui-ct-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes ui-ct-shine { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ui-ct__msg > *, .ui-ct__thinking { animation: none; }
+  .ui-ct__details, .ui-ct__details li, .ui-ct__chevron { transition: none; }
+}
+
+/* Height changes glide instead of jumping */
+.ui-ct__morph { overflow: hidden; }
+.ui-ct__morph[data-smooth] { transition: height 380ms var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
+@media (prefers-reduced-motion: reduce) { .ui-ct__morph[data-smooth] { transition: none; } }
+
+
+/* Text fields: no focus box while typing – also against global :focus-visible rules of the host page */
+.ui-ct input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.ui-ct textarea:focus-visible,
+.ui-ct [contenteditable]:focus-visible { outline: none; }
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-ct {
+  --ui-ct-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  --ui-ct-tray: var(--aui-subtle, #161618);
+  --ui-ct-card: var(--aui-surface, #232326);
+  --ui-ct-ink: var(--aui-ink, #ededed);
+  --ui-ct-text: var(--aui-ink, #c4c4c4);
+  --ui-ct-muted: var(--aui-muted, #8f8f8f);
+  --ui-ct-ok: #1e8a4f;
+  --ui-ct-accent-text: var(--aui-info, #4fb0fe);
+  --ui-ct-border: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-ct-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ui-ct-hover: var(--aui-subtle, rgba(255, 255, 255, 0.06));
+  --ui-ct-row-hover: var(--aui-subtle, rgba(255, 255, 255, 0.06));
+  --ui-ct-initials: color-mix(in srgb, var(--aui-blue, #4fb0fe) 16%, transparent);
+  --ui-ct-dot: rgba(255, 255, 255, 0.14);
+  --ui-ct-subtle: var(--aui-placeholder, #6b6b70);
+  --ui-ct-avatar-ring: rgba(255, 255, 255, 0.08);
+}
+:where(.dark, [data-theme="dark"]) .ui-ct__send {
+  background: linear-gradient(#f4f4f5, #e4e4e7);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 #ffffff;
+  color: #121213 !important;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  cloneElement,
+  createElement,
+  Fragment,
+  isValidElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  type SyntheticEvent,
+} from "react";
+
+/*
+ * Context Menu – a single self-contained file, clean style.
+ * The menu a right-click opens, right at the pointer: on a file, a row, a canvas or a whole list. A long press opens
+ * it on touch screens, Shift F10 and the menu key from the focused element. Icons, a quiet second line, shortcuts,
+ * dividers, red items, checks and submenus, one soft highlight that glides between the rows and type-ahead – the same
+ * menu as the Dropdown Menu. It sits in the top layer, so no overflow cuts it, and opens to whichever side has room.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+/** An icon from Hugeicons (e.g. \`import { Copy01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
+export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
+
+export type ContextMenuItem = {
+  label: string;
+  /** A second line in a lighter color */
+  description?: string;
+  /** A 16px glyph before the label: an inline SVG or a Hugeicons icon object */
+  icon?: ReactNode | HugeIcon;
+  /** A brand mark (Gmail, Slack …) in place of the icon, in its own colors */
+  logo?: ReactNode;
+  /** Shows a check – the item becomes a choice (true or false; leave it out for a plain action) */
+  checked?: boolean;
+  /** How a choice is announced: one of a set (radio, the default) or on/off on its own (checkbox) */
+  type?: "radio" | "checkbox";
+  /** Red text and icon, e.g. Delete */
+  danger?: boolean;
+  /** A keyboard shortcut on the right, e.g. "⌘C" – shown only, wire the keys up yourself */
+  shortcut?: string;
+  /** A line above this item, to group the ones after it */
+  divider?: boolean;
+  /** Shown, but can't be picked; the arrow keys skip it */
+  disabled?: boolean;
+  /** The menu stays open after a pick – for checkboxes you tick several of */
+  keepOpen?: boolean;
+  /** More items that open to the side on hover, →, Enter or Space */
+  submenu?: ContextMenuItem[];
+  onSelect?: () => void;
+};
+
+export type ContextMenuProps = {
+  /** The area it opens on – exactly one element that takes a ref: a row, a card, a list, a canvas */
+  children: ReactElement;
+  /**
+   * The items – or a function that builds them for the element under the pointer (or the focused one), so one menu
+   * can cover a whole list: \`(target) => target.closest("[data-file]") ? fileItems : listItems\`. No items: the
+   * browser's own menu shows
+   */
+  items: ContextMenuItem[] | ((target: HTMLElement) => ContextMenuItem[]);
+  /** A small heading above the items – it also names the menu */
+  title?: string;
+  /** Names the menu when there is no title */
+  "aria-label"?: string;
+  /** Never opens – the browser's own menu shows */
+  disabled?: boolean;
+  /** Called when it opens (with the element it opened on) and when it closes – e.g. to mark the row it is about */
+  onOpenChange?: (open: boolean, target: HTMLElement | null) => void;
+  /** The menu's width – by default it fits its items (at least 168px) */
+  width?: number | string;
+  /** Classes on the menu panel */
+  menuClassName?: string;
+};
+
+type At = { x: number; y: number; target: HTMLElement; back: HTMLElement | null; keyboard: boolean; n: number };
+
+/** How long a finger rests before the menu opens, and how far it may drift meanwhile */
+const PRESS = 500;
+const SLOP = 10;
+
+/** Shift F10 and the menu key open it from the keyboard */
+const isMenuKey = (e: { key: string; shiftKey: boolean }) => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
+
+const FOCUSABLE = 'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
+/** Text fields keep the browser's menu – paste, spelling, autofill */
+const editable = (el: Element | null) => !!el?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
+
+export function ContextMenu({
+  children,
+  items,
+  title,
+  "aria-label": ariaLabel = "Actions",
+  disabled,
+  onOpenChange,
+  width,
+  menuClassName,
+}: ContextMenuProps) {
+  const uid = useId();
+  const area = useRef<HTMLElement | null>(null);
+  const [at, setAt] = useState<At | null>(null);
+  const count = useRef(0);
+  // The keyboard and a long press open it themselves – the browser's contextmenu event that may follow is swallowed
+  const handled = useRef(0);
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const report = useRef(onOpenChange);
+  report.current = onOpenChange;
+
+  const build = (target: HTMLElement) => {
+    const list = typeof items === "function" ? items(target) : items;
+    return Array.isArray(list) ? list.filter(Boolean) : [];
+  };
+
+  const openAt = (x: number, y: number, target: HTMLElement, keyboard: boolean) => {
+    if (disabled || !build(target).length) return false;
+    const now = document.activeElement as HTMLElement | null;
+    const root = area.current;
+    // The focus comes back here when it closes: what had it inside the area, or the control that was clicked, or the area
+    const hit = target.closest<HTMLElement>(FOCUSABLE);
+    const back = now && root?.contains(now) ? now : hit && root?.contains(hit) ? hit : root && root.tabIndex >= 0 ? root : null;
+    setAt({ x, y, target, back, keyboard, n: ++count.current });
+    report.current?.(true, target);
+    return true;
+  };
+
+  const close = (focusBack: boolean | "now") => {
+    const back = at?.back ?? null;
+    if (focusBack === "now") back?.focus({ preventScroll: true });
+    setAt(null);
+    report.current?.(false, null);
+    if (focusBack === true) refocus(back);
+  };
+
+  useEffect(() => () => window.clearTimeout(press.current?.timer), []);
+  const endPress = () => {
+    window.clearTimeout(press.current?.timer);
+    press.current = null;
+  };
+
+  if (!isValidElement(children)) return <>{children}</>;
+  const own = children.props as Record<string, unknown> & { ref?: Ref<HTMLElement>; style?: CSSProperties };
+  const call = (name: string, e: SyntheticEvent) => (own[name] as ((e: SyntheticEvent) => void) | undefined)?.(e);
+  // The child's handler runs first; when it calls preventDefault, the menu leaves the event alone
+  const wrap =
+    <E extends SyntheticEvent>(name: string, mine: (e: E) => void) =>
+    (e: E) => {
+      call(name, e);
+      if (!e.defaultPrevented) mine(e);
+    };
+
+  const area$ = cloneElement(children as ReactElement<Record<string, unknown>>, {
+    ref: (el: HTMLElement | null) => {
+      area.current = el;
+      const r = own.ref;
+      if (typeof r === "function") r(el);
+      else if (r) (r as { current: HTMLElement | null }).current = el;
+    },
+    // No callout or magnifier on a long press (iOS) – the menu takes its place
+    style: disabled ? own.style : { WebkitTouchCallout: "none", ...own.style },
+    onContextMenu: wrap("onContextMenu", (e: ReactMouseEvent) => {
+      if (Date.now() - handled.current < 600) return e.preventDefault();
+      const target = e.target as HTMLElement;
+      if (disabled || editable(target)) return;
+      // Android sends its own contextmenu on a long press – the press timer then stands down
+      const touch = !!press.current;
+      endPress();
+      if (openAt(e.clientX, e.clientY, target, false)) {
+        e.preventDefault();
+        if (touch) handled.current = Date.now();
+      }
+    }),
+    onKeyDown: wrap("onKeyDown", (e: ReactKeyboardEvent) => {
+      if (!isMenuKey(e) || disabled) return;
+      const target = e.target as HTMLElement;
+      if (editable(target)) return;
+      // Opens at the focused element, a little in from its corner
+      const r = target.getBoundingClientRect();
+      const rtl = getComputedStyle(target).direction === "rtl";
+      const x = rtl ? r.right - Math.min(12, r.width / 2) : r.left + Math.min(12, r.width / 2);
+      if (openAt(x, r.top + Math.min(r.height, 26), target, true)) {
+        e.preventDefault();
+        handled.current = Date.now();
+      }
+    }),
+    // A long press on a touch screen
+    onPointerDown: wrap("onPointerDown", (e: ReactPointerEvent) => {
+      endPress();
+      if (e.pointerType !== "touch" || disabled || editable(e.target as Element)) return;
+      const target = e.target as HTMLElement;
+      const { clientX: x, clientY: y } = e;
+      press.current = {
+        x,
+        y,
+        timer: window.setTimeout(() => {
+          press.current = null;
+          if (openAt(x, y, target, false)) handled.current = Date.now();
+        }, PRESS),
+      };
+    }),
+    onPointerMove: wrap("onPointerMove", (e: ReactPointerEvent) => {
+      const p = press.current;
+      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLOP) endPress();
+    }),
+    onPointerUp: wrap("onPointerUp", endPress),
+    onPointerCancel: wrap("onPointerCancel", endPress),
+    // The tap that ends a long press doesn't also press what is under the finger
+    onClickCapture: (e: ReactMouseEvent) => {
+      if (Date.now() - handled.current < 600) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      call("onClickCapture", e);
+    },
+  });
+
+  const list = at ? build(at.target) : [];
+
+  return (
+    <>
+      {/* React 19 hoists this into <head> once, no matter how many menus render */}
+      <style href="ui-context-menu-clean" precedence="default">
+        {css}
+      </style>
+      {area$}
+      {at && list.length > 0 && (
+        <MenuPanel
+          key={at.n}
+          id={\`\${uid}-menu\`}
+          at={at}
+          items={list}
+          title={title}
+          label={ariaLabel}
+          width={width}
+          className={menuClassName}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+}
+
+/* ---------- The menu at the pointer ---------- */
+
+function MenuPanel({
+  id,
+  at,
+  items,
+  title,
+  label,
+  width,
+  className,
+  onClose,
+}: {
+  id: string;
+  at: At;
+  items: ContextMenuItem[];
+  title?: string;
+  label: string;
+  width?: number | string;
+  className?: string;
+  onClose: (focusBack: boolean | "now") => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const titleId = \`\${id}-title\`;
+
+  // Into the top layer at the pointer, before paint: its corner on the point, or turned to whichever side has room
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    showLayer(el);
+    const rtl = getComputedStyle(at.target).direction === "rtl";
+    const update = () => place(el, new DOMRect(at.x, at.y, 0, 0), "bottom", rtl ? "end" : "start", 0);
+    update();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      hideLayer(el);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The focus moves in: onto the menu after a pointer (nothing looks picked yet), onto the first item from the keyboard
+  useEffect(() => {
+    const menu = panel.current?.querySelector<HTMLElement>(":scope > .ui-ctxc__list");
+    if (!menu) return;
+    if (!at.keyboard) return menu.focus({ preventScroll: true });
+    focusRow(itemsOf(menu)[0] ?? menu);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A press elsewhere, a scroll that moves the area, resizing or leaving the window closes it
+  useEffect(() => {
+    const inside = (t: EventTarget | null) => t instanceof Node && !!panel.current?.contains(t);
+    const down = (e: PointerEvent) => !inside(e.target) && close.current(false);
+    const scroll = (e: Event) => {
+      const t = e.target;
+      if (inside(t)) return;
+      if (t === document || (t instanceof Node && t.contains(at.target))) close.current(false);
+    };
+    const away = () => close.current(false);
+    document.addEventListener("pointerdown", down, true);
+    window.addEventListener("scroll", scroll, true);
+    window.addEventListener("resize", away);
+    window.addEventListener("blur", away);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("scroll", scroll, true);
+      window.removeEventListener("resize", away);
+      window.removeEventListener("blur", away);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // It sits beside the area in the tree – its clicks and right-clicks stop here instead of reaching the area's parents
+  const stop = (e: SyntheticEvent) => e.stopPropagation();
+
+  return (
+    <div
+      ref={panel}
+      className={["ui-ctxc", "ui-ctxc__panel", className].filter(Boolean).join(" ")}
+      popover="manual"
+      style={width != null ? { width, maxWidth: "calc(100vw - 16px)" } : undefined}
+      onClick={stop}
+      onDoubleClick={stop}
+      onPointerDown={stop}
+      onMouseDown={stop}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      {title && (
+        <span className="ui-ctxc__title" id={titleId}>
+          {title}
+        </span>
+      )}
+      <MenuLevel id={id} items={items} labelledBy={title ? titleId : undefined} label={title ? undefined : label} onPick={() => onClose(true)} onClose={onClose} />
+    </div>
+  );
+}
+
+/* ---------- One level of the menu: the root, or a submenu ---------- */
+
+type LevelProps = {
+  id: string;
+  items: ContextMenuItem[];
+  empty?: ReactNode;
+  labelledBy?: string;
+  label?: string;
+  /** A pick that closes the whole menu */
+  onPick: () => void;
+  /** Escape at the root, Tab anywhere – the focus goes back to where it was */
+  onClose: (focusBack: boolean | "now") => void;
+  /** ← or Escape in a submenu: back to the item that opened it */
+  onBack?: () => void;
+};
+
+function MenuLevel({ id, items, empty, labelledBy, label, onPick, onClose, onBack }: LevelProps) {
+  const uid = useId();
+  const list = useRef<HTMLDivElement>(null);
+  const [glow, setGlow] = useState<{ top: number; height: number; danger: boolean } | null>(null);
+  const [sub, setSub] = useState<{ index: number; focus: boolean } | null>(null);
+  const timer = useRef(0);
+  /** What the timer will do: open the submenu of this index, or -1 to close the open one */
+  const pending = useRef<number | null>(null);
+  const typed = useRef({ text: "", at: 0 });
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const stopTimer = () => {
+    window.clearTimeout(timer.current);
+    pending.current = null;
+  };
+  const later = (fn: () => void, ms: number, what: number) => {
+    window.clearTimeout(timer.current);
+    pending.current = what;
+    timer.current = window.setTimeout(() => {
+      pending.current = null;
+      fn();
+    }, ms);
+  };
+
+  const rowAt = (i: number) => list.current?.querySelector<HTMLElement>(\`:scope > [data-index="\${i}"]\`) ?? null;
+  const openSub = (index: number, focus: boolean) => {
+    stopTimer();
+    setSub((s) => (s?.index === index ? (focus ? { index, focus } : s) : { index, focus }));
+    // Already open from a hover: the keyboard steps into it right away
+    if (focus && sub?.index === index) focusRow(itemsOf(document.getElementById(\`\${uid}-sub\`)?.querySelector(".ui-ctxc__list") ?? null)[0]);
+  };
+  const back = () => {
+    const at = sub?.index;
+    setSub(null);
+    if (at != null) focusRow(rowAt(at));
+  };
+
+  const activate = (i: number, keyboard: boolean) => {
+    const item = items[i];
+    if (!item || item.disabled) return;
+    if (item.submenu) {
+      if (!keyboard && sub?.index === i && !sub.focus) setSub(null);
+      else openSub(i, keyboard);
+      return;
+    }
+    item.onSelect?.();
+    if (!item.keepOpen) onPick();
+  };
+
+  // Typing letters jumps to the next item that starts with them
+  const typeahead = (key: string) => {
+    const now = Date.now();
+    typed.current.text = now - typed.current.at > 700 ? key : typed.current.text + key;
+    typed.current.at = now;
+    const q = typed.current.text.toLowerCase();
+    const rows = itemsOf(list.current);
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    const from = q.length === 1 ? at + 1 : Math.max(at, 0);
+    for (let k = 0; k < rows.length; k++) {
+      const row = rows[(from + k) % rows.length];
+      if ((items[Number(row.dataset.index)]?.label ?? "").toLowerCase().startsWith(q)) return focusRow(row);
+    }
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const rows = itemsOf(list.current);
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    const index = at >= 0 ? Number(rows[at].dataset.index) : -1;
+    const item = index >= 0 ? items[index] : undefined;
+    const stop = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const go = (i: number) => {
+      stop();
+      // Moving on from an item closes a submenu the pointer had opened
+      if (sub) setSub(null);
+      if (rows.length) focusRow(rows[(i + rows.length) % rows.length]);
+    };
+    switch (e.key) {
+      case "ArrowDown":
+        return go(at + 1);
+      case "ArrowUp":
+        return go(at < 0 ? -1 : at - 1);
+      case "Home":
+      case "PageUp":
+        return go(0);
+      case "End":
+      case "PageDown":
+        return go(-1);
+      case "ArrowRight":
+        if (item?.submenu) {
+          stop();
+          openSub(index, true);
+        }
+        return;
+      case "ArrowLeft":
+        if (onBack) {
+          stop();
+          onBack();
+        }
+        return;
+      case "Escape":
+        stop();
+        return onBack ? onBack() : onClose("now");
+      case "Enter":
+      case " ":
+        stop();
+        if (e.key === " " && Date.now() - typed.current.at < 700) return typeahead(" ");
+        return activate(index, true);
+      case "Tab":
+        // The focus goes back first, so Tab moves on from there
+        return onClose("now");
+      default:
+        if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          stop();
+          typeahead(e.key);
+        }
+    }
+  };
+
+  // The highlight follows the focused row – the pointer focuses the row it is on
+  const onFocus = (e: ReactFocusEvent<HTMLDivElement>) => {
+    const row = e.target as HTMLElement;
+    if (row === list.current || row.parentElement !== list.current) return setGlow(null);
+    setGlow({ top: row.offsetTop, height: row.offsetHeight, danger: row.hasAttribute("data-danger") });
+  };
+  const onBlur = (e: ReactFocusEvent<HTMLDivElement>) => {
+    const to = e.relatedTarget as HTMLElement | null;
+    if (!to || to.parentElement !== list.current) setGlow(null);
+  };
+
+  const subItems = sub ? items[sub.index]?.submenu : undefined;
+
+  return (
+    <>
+      <div
+        ref={list}
+        id={id}
+        className="ui-ctxc__list"
+        role="menu"
+        aria-orientation="vertical"
+        aria-labelledby={labelledBy}
+        aria-label={label}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        onPointerLeave={() => {
+          stopTimer();
+          // The pointer left: the highlight goes, the keys start again from the menu
+          if (list.current?.contains(document.activeElement) && document.activeElement !== list.current) list.current?.focus({ preventScroll: true });
+        }}
+      >
+        {glow && <span className="ui-ctxc__glow" aria-hidden="true" data-danger={glow.danger || undefined} style={{ transform: \`translateY(\${glow.top}px)\`, height: glow.height }} />}
+        {items.length === 0 && <span className="ui-ctxc__empty">{empty}</span>}
+        {items.map((item, i) => {
+          const choice = item.checked !== undefined && !item.submenu;
+          const role = !choice ? "menuitem" : item.type === "checkbox" ? "menuitemcheckbox" : "menuitemradio";
+          const isOpen = sub?.index === i;
+          return (
+            <Fragment key={\`\${i}-\${item.label}\`}>
+              {item.divider && i > 0 && <span className="ui-ctxc__sep" role="separator" />}
+              <div
+                className="ui-ctxc__item"
+                role={role}
+                tabIndex={-1}
+                data-index={i}
+                aria-checked={choice ? Boolean(item.checked) : undefined}
+                aria-disabled={item.disabled || undefined}
+                aria-haspopup={item.submenu ? "menu" : undefined}
+                aria-expanded={item.submenu ? isOpen : undefined}
+                aria-controls={item.submenu && isOpen ? \`\${uid}-sub-list\` : undefined}
+                data-danger={item.danger || undefined}
+                data-rich={item.description ? "" : undefined}
+                data-open={isOpen || undefined}
+                onPointerDown={(e) => e.preventDefault()}
+                onPointerMove={(e) => {
+                  const row = e.currentTarget;
+                  if (item.disabled) {
+                    if (document.activeElement !== list.current) list.current?.focus({ preventScroll: true });
+                    return;
+                  }
+                  if (document.activeElement !== row) row.focus({ preventScroll: true });
+                  // Rest on an item with a submenu to open it; on another item the open one closes after a beat
+                  if (item.submenu) {
+                    if (isOpen) stopTimer();
+                    else if (pending.current !== i) later(() => openSub(i, false), 90, i);
+                  } else if (!sub) stopTimer();
+                  else if (pending.current !== -1) later(() => setSub(null), 220, -1);
+                }}
+                onClick={(e) => activate(i, e.detail === 0)}
+              >
+                {(item.logo || item.icon) && (
+                  <span className="ui-ctxc__icon" data-logo={item.logo ? "" : undefined} aria-hidden="true">
+                    {item.logo ?? <Glyph icon={item.icon} />}
+                  </span>
+                )}
+                <span className="ui-ctxc__label">
+                  <span className="ui-ctxc__text" title={item.label}>
+                    {item.label}
+                  </span>
+                  {item.description && <span className="ui-ctxc__desc" title={item.description}>{item.description}</span>}
+                </span>
+                {item.shortcut && <kbd className="ui-ctxc__kbd">{item.shortcut}</kbd>}
+                {item.submenu && (
+                  <span className="ui-ctxc__more" aria-hidden="true">
+                    <ChevronIcon />
+                  </span>
+                )}
+                {choice && (
+                  <span className="ui-ctxc__check" aria-hidden="true">
+                    {item.checked && <CheckIcon />}
+                  </span>
+                )}
+              </div>
+            </Fragment>
+          );
+        })}
+      </div>
+      {sub && subItems && (
+        <SubMenu
+          id={\`\${uid}-sub\`}
+          listId={\`\${uid}-sub-list\`}
+          row={() => rowAt(sub.index)}
+          items={subItems}
+          focus={sub.focus}
+          label={items[sub.index]?.label}
+          onEnter={() => stopTimer()}
+          onBack={back}
+          onPick={onPick}
+          onClose={onClose}
+        />
+      )}
+    </>
+  );
+}
+
+/** A submenu: its own small panel in the top layer, beside the item that opened it (or on the other side) */
+function SubMenu({
+  id,
+  listId,
+  row,
+  items,
+  focus,
+  label,
+  onEnter,
+  onBack,
+  onPick,
+  onClose,
+}: {
+  id: string;
+  listId: string;
+  row: () => HTMLElement | null;
+  items: ContextMenuItem[];
+  focus: boolean;
+  label?: string;
+  onEnter: () => void;
+  onBack: () => void;
+  onPick: () => void;
+  onClose: (focusBack: boolean | "now") => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    showLayer(el);
+    const update = () => {
+      const r = row()?.getBoundingClientRect();
+      // Its first item lines up with the item that opened it: the panel's 4px padding sits above it
+      if (r) place(el, new DOMRect(r.left - 4, r.top - 4, r.width + 8, r.height + 8), "right", "start", 4);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      hideLayer(el);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (focus) focusRow(itemsOf(panel.current?.querySelector(".ui-ctxc__list") ?? null)[0]);
+  }, [focus]);
+
+  return (
+    <div ref={panel} id={id} className="ui-ctxc__panel" data-sub="" popover="manual" onPointerEnter={onEnter}>
+      <MenuLevel id={listId} items={items} label={label} onPick={onPick} onClose={onClose} onBack={onBack} />
+    </div>
+  );
+}
+
+/* ---------- Helpers ---------- */
+
+/** The rows of one level that can be focused – not separators, not disabled ones, not a submenu's */
+const itemsOf = (menu: Element | null) =>
+  menu ? [...menu.querySelectorAll<HTMLElement>(':scope > [role^="menuitem"]:not([aria-disabled="true"])')] : [];
+
+function focusRow(row: HTMLElement | null | undefined) {
+  if (!row) return;
+  row.focus({ preventScroll: true });
+  row.scrollIntoView?.({ block: "nearest" });
+}
+
+/** After a pick the menu is gone – the focus goes back to where it was, unless the pick moved it somewhere (a rename field) */
+const refocus = (back: HTMLElement | null) =>
+  window.setTimeout(() => {
+    const at = document.activeElement;
+    if (back?.isConnected && (!at || at === document.body)) back.focus({ preventScroll: true });
+  });
+
+/** The top layer, so no overflow cuts it and no z-index fights it */
+function showLayer(el: HTMLElement) {
+  if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
+}
+function hideLayer(el: HTMLElement) {
+  if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
+}
+
+/**
+ * Puts a fixed panel next to a rectangle: on the preferred side, or the other one when that has more room; the
+ * edge it lines up with switches when it would stick out, and it is pushed inside the window as a last resort.
+ * Too tall for the room it gets: it scrolls.
+ */
+function place(el: HTMLElement, r: DOMRect, side: "top" | "bottom" | "left" | "right", align: "start" | "end", gap: number) {
+  const pad = 8;
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  el.style.maxHeight = "";
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad, right: vw - r.right - gap - pad, left: r.left - gap - pad };
+  const flip = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
+  let s: keyof typeof room = side;
+  let a = align;
+  let top: number;
+  let left: number;
+  const vertical = s === "top" || s === "bottom";
+  if (room[s] < (vertical ? h : w) && room[flip[s]] > room[s]) s = flip[s];
+  if (!vertical && room[s] < w) {
+    // No room beside it on a narrow screen: under the row, a little indented
+    s = "bottom";
+    top = r.bottom - 2;
+    left = Math.min(Math.max(pad, r.left + 16), vw - pad - w);
+    el.style.maxHeight = \`\${Math.max(120, vh - top - pad)}px\`;
+  } else if (s === "top" || s === "bottom") {
+    const fit = Math.min(h, Math.max(120, room[s]));
+    top = s === "bottom" ? r.bottom + gap : r.top - gap - fit;
+    left = a === "start" ? r.left : r.right - w;
+    if (a === "start" && left + w > vw - pad && r.right - w >= pad) (a = "end"), (left = r.right - w);
+    else if (a === "end" && left < pad && r.left + w <= vw - pad) (a = "start"), (left = r.left);
+    left = Math.min(Math.max(pad, left), vw - pad - w);
+    if (h > fit) el.style.maxHeight = \`\${fit}px\`;
+  } else {
+    left = s === "right" ? r.right + gap : r.left - gap - w;
+    top = a === "start" ? r.top : r.bottom - h;
+    if (top + h > vh - pad) top = Math.max(pad, vh - pad - h);
+    if (top < pad) top = pad;
+    if (h > vh - 2 * pad) el.style.maxHeight = \`\${vh - 2 * pad}px\`;
+  }
+  el.style.top = \`\${Math.round(top)}px\`;
+  el.style.left = \`\${Math.round(left)}px\`;
+  el.dataset.side = s;
+  el.dataset.align = a;
+}
+
+const isHugeIcon = (icon: unknown): icon is HugeIcon =>
+  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
+
+/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
+function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
+  if (!isHugeIcon(icon)) return <>{icon}</>;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+      {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { ...attrs, key: String(key ?? i) }))}
+    </svg>
+  );
+}
+
+/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 6s6 4.42 6 6-6 6-6 6" />
+    </svg>
+  );
+}
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path className="ui-ctxc__tick" d="M5 14 8.5 17.5 19 6.5" pathLength={1} />
+    </svg>
+  );
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-ctxc (see Theming in the docs) */
+.ui-ctxc {
+  --ui-ctxc-surface: var(--aui-overlay, var(--aui-surface, #ffffff));
+  --ui-ctxc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-ctxc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
+  --ui-ctxc-icon: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-ctxc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
+  --ui-ctxc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
+  --ui-ctxc-glow: rgba(0, 0, 0, 0.035);
+  --ui-ctxc-danger: var(--aui-red, #f04438);
+  --ui-ctxc-danger-glow: color-mix(in srgb, var(--aui-red, #f04438) 8%, transparent);
+  --ui-ctxc-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.1)), 0 12px 32px -8px rgba(0, 0, 0, 0.16));
+  --ui-ctxc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-ctxc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-ctxc-radius: calc(var(--aui-radius-lg, 10px) + 2px);
+  --ui-ctxc-row-radius: calc(var(--aui-radius-sm, 5px) + 3px);
+}
+
+/* The menu: a white card in the top layer, a 0.5px edge and a soft drop */
+.ui-ctxc__panel {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 168px;
+  /* Fits its content up to 320px – long items shorten with … (full text on hover) instead of stretching it; the width prop lifts the cap */
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--ui-ctxc-radius);
+  background: var(--ui-ctxc-surface);
+  box-shadow: var(--ui-ctxc-shadow);
+  color: var(--ui-ctxc-ink);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  text-align: start;
+  overflow: visible;
+  -webkit-font-smoothing: antialiased;
+  transform-origin: top left;
+  animation: ui-ctxc-in 220ms var(--ui-ctxc-ease) both;
+}
+.ui-ctxc__panel::backdrop { display: none; }
+.ui-ctxc__panel[data-align="end"] { transform-origin: top right; }
+.ui-ctxc__panel[data-side="top"] { transform-origin: bottom left; animation-name: ui-ctxc-in-up; }
+.ui-ctxc__panel[data-side="top"][data-align="end"] { transform-origin: bottom right; }
+.ui-ctxc__panel[data-side="right"] { transform-origin: top left; animation-name: ui-ctxc-in-side; animation-duration: 160ms; }
+.ui-ctxc__panel[data-side="left"] { transform-origin: top right; animation-name: ui-ctxc-in-side; animation-duration: 160ms; }
+
+.ui-ctxc__title { display: block; flex: none; padding: 6px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ui-ctxc-faint); }
+
+/* The rows; a long menu scrolls inside the card */
+.ui-ctxc__list {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ui-ctxc__list:focus { outline: none; }
+
+/* One soft highlight that glides between the rows */
+.ui-ctxc__glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-radius: var(--ui-ctxc-row-radius);
+  background: var(--ui-ctxc-glow);
+  pointer-events: none;
+  transition: transform 180ms var(--ui-ctxc-ease), height 180ms var(--ui-ctxc-ease), background-color 120ms ease;
+}
+.ui-ctxc__glow[data-danger] { background: var(--ui-ctxc-danger-glow); }
+
+.ui-ctxc__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--ui-ctxc-row-radius);
+  color: var(--ui-ctxc-text);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 120ms ease;
+}
+.ui-ctxc__item[data-rich] { min-height: 44px; padding: 6px 10px; }
+.ui-ctxc__item:focus { outline: none; color: var(--ui-ctxc-ink); }
+.ui-ctxc__item:focus-visible { outline: 2px solid var(--ui-ctxc-focus); outline-offset: -2px; }
+/* The item whose submenu is open keeps a highlight while the focus is in the submenu */
+.ui-ctxc__item[data-open] { color: var(--ui-ctxc-ink); }
+.ui-ctxc__item[data-open]:not(:focus) { background: var(--ui-ctxc-glow); }
+.ui-ctxc__item[aria-checked="true"] { color: var(--ui-ctxc-ink); font-weight: 500; }
+.ui-ctxc__item[data-danger], .ui-ctxc__item[data-danger]:focus { color: var(--ui-ctxc-danger); }
+.ui-ctxc__item[aria-disabled="true"] { color: var(--ui-ctxc-faint); cursor: default; }
+
+.ui-ctxc__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--ui-ctxc-icon); transition: color 120ms ease; }
+.ui-ctxc__icon > svg { display: block; width: 15px; height: 15px; }
+.ui-ctxc__icon[data-logo] > svg, .ui-ctxc__icon[data-logo] > img { width: 14px; height: 14px; }
+.ui-ctxc__item:focus .ui-ctxc__icon:not([data-logo]), .ui-ctxc__item[data-open] .ui-ctxc__icon:not([data-logo]) { color: var(--ui-ctxc-ink); }
+.ui-ctxc__item[data-danger] .ui-ctxc__icon { color: var(--ui-ctxc-danger); }
+.ui-ctxc__item[aria-disabled="true"] .ui-ctxc__icon { opacity: 0.5; color: var(--ui-ctxc-icon); }
+
+/* Long names stay on one line – the full name on hover */
+.ui-ctxc__label { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.ui-ctxc__text, .ui-ctxc__desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-ctxc__desc { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ui-ctxc-faint); }
+
+.ui-ctxc__kbd { flex: none; padding-left: 16px; font: inherit; font-size: 12px; font-weight: 400; letter-spacing: 0.04em; color: var(--ui-ctxc-faint); }
+.ui-ctxc__more, .ui-ctxc__check { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
+.ui-ctxc__more { color: var(--ui-ctxc-faint); }
+.ui-ctxc__check { color: var(--ui-ctxc-ink); }
+.ui-ctxc__more > svg, .ui-ctxc__check > svg { display: block; width: 14px; height: 14px; }
+.ui-ctxc__tick { stroke-dasharray: 1; animation: ui-ctxc-draw 280ms 40ms var(--ui-ctxc-ease) both; }
+
+.ui-ctxc__sep { display: block; height: 1px; margin: 4px 6px; background: var(--ui-ctxc-line); }
+.ui-ctxc__empty { display: block; padding: 6px 8px; color: var(--ui-ctxc-faint); }
+
+@keyframes ui-ctxc-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes ui-ctxc-in-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+@keyframes ui-ctxc-in-side { from { opacity: 0; transform: scale(0.98); } }
+@keyframes ui-ctxc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Touch screens: rows a finger can hit */
+@media (pointer: coarse) {
+  .ui-ctxc__item { min-height: 40px; }
+  .ui-ctxc__item[data-rich] { min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-ctxc__panel, .ui-ctxc__tick { animation-duration: 1ms; }
+  .ui-ctxc__glow, .ui-ctxc__item, .ui-ctxc__icon { transition-duration: 1ms; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-ctxc {
+  --ui-ctxc-surface: var(--aui-overlay, var(--aui-surface, #1b1b1e));
+  --ui-ctxc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-ctxc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
+  --ui-ctxc-icon: var(--aui-muted, rgba(255, 255, 255, 0.45));
+  --ui-ctxc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.28));
+  --ui-ctxc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-ctxc-glow: rgba(255, 255, 255, 0.06);
+  --ui-ctxc-danger: var(--aui-red, #ff6b5f);
+  --ui-ctxc-danger-glow: color-mix(in srgb, var(--aui-red, #ff6b5f) 14%, transparent);
+  --ui-ctxc-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.14)), 0 12px 32px -8px rgba(0, 0, 0, 0.6));
+  --ui-ctxc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  color-scheme: dark;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  cloneElement,
+  createElement,
+  Fragment,
+  isValidElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent as ReactFocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  type SyntheticEvent,
+} from "react";
+
+/*
+ * Context Menu – a single self-contained file.
+ * The menu a right-click opens, right at the pointer: on a file, a row, a canvas or a whole list. A long press opens
+ * it on touch screens, Shift F10 and the menu key from the focused element. Icons, a quiet second line, shortcuts,
+ * dividers, red items, checks and submenus, one soft highlight that glides between the rows and type-ahead – the same
+ * menu as the Dropdown Menu. It sits in the top layer, so no overflow cuts it, and opens to whichever side has room.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+/** An icon from Hugeicons (e.g. \`import { Copy01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
+export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
+
+export type ContextMenuItem = {
+  label: string;
+  /** A second line in a lighter color */
+  description?: string;
+  /** A 16px glyph before the label: an inline SVG or a Hugeicons icon object */
+  icon?: ReactNode | HugeIcon;
+  /** A brand mark (Gmail, Slack …) in place of the icon, in its own colors */
+  logo?: ReactNode;
+  /** Shows a check – the item becomes a choice (true or false; leave it out for a plain action) */
+  checked?: boolean;
+  /** How a choice is announced: one of a set (radio, the default) or on/off on its own (checkbox) */
+  type?: "radio" | "checkbox";
+  /** Red text and icon, e.g. Delete */
+  danger?: boolean;
+  /** A keyboard shortcut on the right, e.g. "⌘C" – shown only, wire the keys up yourself */
+  shortcut?: string;
+  /** A line above this item, to group the ones after it */
+  divider?: boolean;
+  /** Shown, but can't be picked; the arrow keys skip it */
+  disabled?: boolean;
+  /** The menu stays open after a pick – for checkboxes you tick several of */
+  keepOpen?: boolean;
+  /** More items that open to the side on hover, →, Enter or Space */
+  submenu?: ContextMenuItem[];
+  onSelect?: () => void;
+};
+
+export type ContextMenuProps = {
+  /** The area it opens on – exactly one element that takes a ref: a row, a card, a list, a canvas */
+  children: ReactElement;
+  /**
+   * The items – or a function that builds them for the element under the pointer (or the focused one), so one menu
+   * can cover a whole list: \`(target) => target.closest("[data-file]") ? fileItems : listItems\`. No items: the
+   * browser's own menu shows
+   */
+  items: ContextMenuItem[] | ((target: HTMLElement) => ContextMenuItem[]);
+  /** A small heading above the items – it also names the menu */
+  title?: string;
+  /** Names the menu when there is no title */
+  "aria-label"?: string;
+  /** Never opens – the browser's own menu shows */
+  disabled?: boolean;
+  /** Called when it opens (with the element it opened on) and when it closes – e.g. to mark the row it is about */
+  onOpenChange?: (open: boolean, target: HTMLElement | null) => void;
+  /** The menu's width – by default it fits its items (at least 168px) */
+  width?: number | string;
+  /** Classes on the menu panel */
+  menuClassName?: string;
+};
+
+type At = { x: number; y: number; target: HTMLElement; back: HTMLElement | null; keyboard: boolean; n: number };
+
+/** How long a finger rests before the menu opens, and how far it may drift meanwhile */
+const PRESS = 500;
+const SLOP = 10;
+
+/** Shift F10 and the menu key open it from the keyboard */
+const isMenuKey = (e: { key: string; shiftKey: boolean }) => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
+
+const FOCUSABLE = 'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
+/** Text fields keep the browser's menu – paste, spelling, autofill */
+const editable = (el: Element | null) => !!el?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
+
+export function ContextMenu({
+  children,
+  items,
+  title,
+  "aria-label": ariaLabel = "Actions",
+  disabled,
+  onOpenChange,
+  width,
+  menuClassName,
+}: ContextMenuProps) {
+  const uid = useId();
+  const area = useRef<HTMLElement | null>(null);
+  const [at, setAt] = useState<At | null>(null);
+  const count = useRef(0);
+  // The keyboard and a long press open it themselves – the browser's contextmenu event that may follow is swallowed
+  const handled = useRef(0);
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const report = useRef(onOpenChange);
+  report.current = onOpenChange;
+
+  const build = (target: HTMLElement) => {
+    const list = typeof items === "function" ? items(target) : items;
+    return Array.isArray(list) ? list.filter(Boolean) : [];
+  };
+
+  const openAt = (x: number, y: number, target: HTMLElement, keyboard: boolean) => {
+    if (disabled || !build(target).length) return false;
+    const now = document.activeElement as HTMLElement | null;
+    const root = area.current;
+    // The focus comes back here when it closes: what had it inside the area, or the control that was clicked, or the area
+    const hit = target.closest<HTMLElement>(FOCUSABLE);
+    const back = now && root?.contains(now) ? now : hit && root?.contains(hit) ? hit : root && root.tabIndex >= 0 ? root : null;
+    setAt({ x, y, target, back, keyboard, n: ++count.current });
+    report.current?.(true, target);
+    return true;
+  };
+
+  const close = (focusBack: boolean | "now") => {
+    const back = at?.back ?? null;
+    if (focusBack === "now") back?.focus({ preventScroll: true });
+    setAt(null);
+    report.current?.(false, null);
+    if (focusBack === true) refocus(back);
+  };
+
+  useEffect(() => () => window.clearTimeout(press.current?.timer), []);
+  const endPress = () => {
+    window.clearTimeout(press.current?.timer);
+    press.current = null;
+  };
+
+  if (!isValidElement(children)) return <>{children}</>;
+  const own = children.props as Record<string, unknown> & { ref?: Ref<HTMLElement>; style?: CSSProperties };
+  const call = (name: string, e: SyntheticEvent) => (own[name] as ((e: SyntheticEvent) => void) | undefined)?.(e);
+  // The child's handler runs first; when it calls preventDefault, the menu leaves the event alone
+  const wrap =
+    <E extends SyntheticEvent>(name: string, mine: (e: E) => void) =>
+    (e: E) => {
+      call(name, e);
+      if (!e.defaultPrevented) mine(e);
+    };
+
+  const area$ = cloneElement(children as ReactElement<Record<string, unknown>>, {
+    ref: (el: HTMLElement | null) => {
+      area.current = el;
+      const r = own.ref;
+      if (typeof r === "function") r(el);
+      else if (r) (r as { current: HTMLElement | null }).current = el;
+    },
+    // No callout or magnifier on a long press (iOS) – the menu takes its place
+    style: disabled ? own.style : { WebkitTouchCallout: "none", ...own.style },
+    onContextMenu: wrap("onContextMenu", (e: ReactMouseEvent) => {
+      if (Date.now() - handled.current < 600) return e.preventDefault();
+      const target = e.target as HTMLElement;
+      if (disabled || editable(target)) return;
+      // Android sends its own contextmenu on a long press – the press timer then stands down
+      const touch = !!press.current;
+      endPress();
+      if (openAt(e.clientX, e.clientY, target, false)) {
+        e.preventDefault();
+        if (touch) handled.current = Date.now();
+      }
+    }),
+    onKeyDown: wrap("onKeyDown", (e: ReactKeyboardEvent) => {
+      if (!isMenuKey(e) || disabled) return;
+      const target = e.target as HTMLElement;
+      if (editable(target)) return;
+      // Opens at the focused element, a little in from its corner
+      const r = target.getBoundingClientRect();
+      const rtl = getComputedStyle(target).direction === "rtl";
+      const x = rtl ? r.right - Math.min(12, r.width / 2) : r.left + Math.min(12, r.width / 2);
+      if (openAt(x, r.top + Math.min(r.height, 26), target, true)) {
+        e.preventDefault();
+        handled.current = Date.now();
+      }
+    }),
+    // A long press on a touch screen
+    onPointerDown: wrap("onPointerDown", (e: ReactPointerEvent) => {
+      endPress();
+      if (e.pointerType !== "touch" || disabled || editable(e.target as Element)) return;
+      const target = e.target as HTMLElement;
+      const { clientX: x, clientY: y } = e;
+      press.current = {
+        x,
+        y,
+        timer: window.setTimeout(() => {
+          press.current = null;
+          if (openAt(x, y, target, false)) handled.current = Date.now();
+        }, PRESS),
+      };
+    }),
+    onPointerMove: wrap("onPointerMove", (e: ReactPointerEvent) => {
+      const p = press.current;
+      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLOP) endPress();
+    }),
+    onPointerUp: wrap("onPointerUp", endPress),
+    onPointerCancel: wrap("onPointerCancel", endPress),
+    // The tap that ends a long press doesn't also press what is under the finger
+    onClickCapture: (e: ReactMouseEvent) => {
+      if (Date.now() - handled.current < 600) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      call("onClickCapture", e);
+    },
+  });
+
+  const list = at ? build(at.target) : [];
+
+  return (
+    <>
+      {/* React 19 hoists this into <head> once, no matter how many menus render */}
+      <style href="ui-context-menu" precedence="default">
+        {css}
+      </style>
+      {area$}
+      {at && list.length > 0 && (
+        <MenuPanel
+          key={at.n}
+          id={\`\${uid}-menu\`}
+          at={at}
+          items={list}
+          title={title}
+          label={ariaLabel}
+          width={width}
+          className={menuClassName}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+}
+
+/* ---------- The menu at the pointer ---------- */
+
+function MenuPanel({
+  id,
+  at,
+  items,
+  title,
+  label,
+  width,
+  className,
+  onClose,
+}: {
+  id: string;
+  at: At;
+  items: ContextMenuItem[];
+  title?: string;
+  label: string;
+  width?: number | string;
+  className?: string;
+  onClose: (focusBack: boolean | "now") => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const titleId = \`\${id}-title\`;
+
+  // Into the top layer at the pointer, before paint: its corner on the point, or turned to whichever side has room
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    showLayer(el);
+    const rtl = getComputedStyle(at.target).direction === "rtl";
+    const update = () => place(el, new DOMRect(at.x, at.y, 0, 0), "bottom", rtl ? "end" : "start", 0);
+    update();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      hideLayer(el);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The focus moves in: onto the menu after a pointer (nothing looks picked yet), onto the first item from the keyboard
+  useEffect(() => {
+    const menu = panel.current?.querySelector<HTMLElement>(":scope > .ui-ctx__list");
+    if (!menu) return;
+    if (!at.keyboard) return menu.focus({ preventScroll: true });
+    focusRow(itemsOf(menu)[0] ?? menu);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A press elsewhere, a scroll that moves the area, resizing or leaving the window closes it
+  useEffect(() => {
+    const inside = (t: EventTarget | null) => t instanceof Node && !!panel.current?.contains(t);
+    const down = (e: PointerEvent) => !inside(e.target) && close.current(false);
+    const scroll = (e: Event) => {
+      const t = e.target;
+      if (inside(t)) return;
+      if (t === document || (t instanceof Node && t.contains(at.target))) close.current(false);
+    };
+    const away = () => close.current(false);
+    document.addEventListener("pointerdown", down, true);
+    window.addEventListener("scroll", scroll, true);
+    window.addEventListener("resize", away);
+    window.addEventListener("blur", away);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("scroll", scroll, true);
+      window.removeEventListener("resize", away);
+      window.removeEventListener("blur", away);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // It sits beside the area in the tree – its clicks and right-clicks stop here instead of reaching the area's parents
+  const stop = (e: SyntheticEvent) => e.stopPropagation();
+
+  return (
+    <div
+      ref={panel}
+      className={["ui-ctx", "ui-ctx__panel", className].filter(Boolean).join(" ")}
+      popover="manual"
+      style={width != null ? { width, maxWidth: "calc(100vw - 16px)" } : undefined}
+      onClick={stop}
+      onDoubleClick={stop}
+      onPointerDown={stop}
+      onMouseDown={stop}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      {title && (
+        <span className="ui-ctx__title" id={titleId}>
+          {title}
+        </span>
+      )}
+      <MenuLevel id={id} items={items} labelledBy={title ? titleId : undefined} label={title ? undefined : label} onPick={() => onClose(true)} onClose={onClose} />
+    </div>
+  );
+}
+
+/* ---------- One level of the menu: the root, or a submenu ---------- */
+
+type LevelProps = {
+  id: string;
+  items: ContextMenuItem[];
+  empty?: ReactNode;
+  labelledBy?: string;
+  label?: string;
+  /** A pick that closes the whole menu */
+  onPick: () => void;
+  /** Escape at the root, Tab anywhere – the focus goes back to where it was */
+  onClose: (focusBack: boolean | "now") => void;
+  /** ← or Escape in a submenu: back to the item that opened it */
+  onBack?: () => void;
+};
+
+function MenuLevel({ id, items, empty, labelledBy, label, onPick, onClose, onBack }: LevelProps) {
+  const uid = useId();
+  const list = useRef<HTMLDivElement>(null);
+  const [glow, setGlow] = useState<{ top: number; height: number; danger: boolean } | null>(null);
+  const [sub, setSub] = useState<{ index: number; focus: boolean } | null>(null);
+  const timer = useRef(0);
+  /** What the timer will do: open the submenu of this index, or -1 to close the open one */
+  const pending = useRef<number | null>(null);
+  const typed = useRef({ text: "", at: 0 });
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const stopTimer = () => {
+    window.clearTimeout(timer.current);
+    pending.current = null;
+  };
+  const later = (fn: () => void, ms: number, what: number) => {
+    window.clearTimeout(timer.current);
+    pending.current = what;
+    timer.current = window.setTimeout(() => {
+      pending.current = null;
+      fn();
+    }, ms);
+  };
+
+  const rowAt = (i: number) => list.current?.querySelector<HTMLElement>(\`:scope > [data-index="\${i}"]\`) ?? null;
+  const openSub = (index: number, focus: boolean) => {
+    stopTimer();
+    setSub((s) => (s?.index === index ? (focus ? { index, focus } : s) : { index, focus }));
+    // Already open from a hover: the keyboard steps into it right away
+    if (focus && sub?.index === index) focusRow(itemsOf(document.getElementById(\`\${uid}-sub\`)?.querySelector(".ui-ctx__list") ?? null)[0]);
+  };
+  const back = () => {
+    const at = sub?.index;
+    setSub(null);
+    if (at != null) focusRow(rowAt(at));
+  };
+
+  const activate = (i: number, keyboard: boolean) => {
+    const item = items[i];
+    if (!item || item.disabled) return;
+    if (item.submenu) {
+      if (!keyboard && sub?.index === i && !sub.focus) setSub(null);
+      else openSub(i, keyboard);
+      return;
+    }
+    item.onSelect?.();
+    if (!item.keepOpen) onPick();
+  };
+
+  // Typing letters jumps to the next item that starts with them
+  const typeahead = (key: string) => {
+    const now = Date.now();
+    typed.current.text = now - typed.current.at > 700 ? key : typed.current.text + key;
+    typed.current.at = now;
+    const q = typed.current.text.toLowerCase();
+    const rows = itemsOf(list.current);
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    const from = q.length === 1 ? at + 1 : Math.max(at, 0);
+    for (let k = 0; k < rows.length; k++) {
+      const row = rows[(from + k) % rows.length];
+      if ((items[Number(row.dataset.index)]?.label ?? "").toLowerCase().startsWith(q)) return focusRow(row);
+    }
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const rows = itemsOf(list.current);
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    const index = at >= 0 ? Number(rows[at].dataset.index) : -1;
+    const item = index >= 0 ? items[index] : undefined;
+    const stop = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const go = (i: number) => {
+      stop();
+      // Moving on from an item closes a submenu the pointer had opened
+      if (sub) setSub(null);
+      if (rows.length) focusRow(rows[(i + rows.length) % rows.length]);
+    };
+    switch (e.key) {
+      case "ArrowDown":
+        return go(at + 1);
+      case "ArrowUp":
+        return go(at < 0 ? -1 : at - 1);
+      case "Home":
+      case "PageUp":
+        return go(0);
+      case "End":
+      case "PageDown":
+        return go(-1);
+      case "ArrowRight":
+        if (item?.submenu) {
+          stop();
+          openSub(index, true);
+        }
+        return;
+      case "ArrowLeft":
+        if (onBack) {
+          stop();
+          onBack();
+        }
+        return;
+      case "Escape":
+        stop();
+        return onBack ? onBack() : onClose("now");
+      case "Enter":
+      case " ":
+        stop();
+        if (e.key === " " && Date.now() - typed.current.at < 700) return typeahead(" ");
+        return activate(index, true);
+      case "Tab":
+        // The focus goes back first, so Tab moves on from there
+        return onClose("now");
+      default:
+        if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          stop();
+          typeahead(e.key);
+        }
+    }
+  };
+
+  // The highlight follows the focused row – the pointer focuses the row it is on
+  const onFocus = (e: ReactFocusEvent<HTMLDivElement>) => {
+    const row = e.target as HTMLElement;
+    if (row === list.current || row.parentElement !== list.current) return setGlow(null);
+    setGlow({ top: row.offsetTop, height: row.offsetHeight, danger: row.hasAttribute("data-danger") });
+  };
+  const onBlur = (e: ReactFocusEvent<HTMLDivElement>) => {
+    const to = e.relatedTarget as HTMLElement | null;
+    if (!to || to.parentElement !== list.current) setGlow(null);
+  };
+
+  const subItems = sub ? items[sub.index]?.submenu : undefined;
+
+  return (
+    <>
+      <div
+        ref={list}
+        id={id}
+        className="ui-ctx__list"
+        role="menu"
+        aria-orientation="vertical"
+        aria-labelledby={labelledBy}
+        aria-label={label}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        onPointerLeave={() => {
+          stopTimer();
+          // The pointer left: the highlight goes, the keys start again from the menu
+          if (list.current?.contains(document.activeElement) && document.activeElement !== list.current) list.current?.focus({ preventScroll: true });
+        }}
+      >
+        {glow && <span className="ui-ctx__glow" aria-hidden="true" data-danger={glow.danger || undefined} style={{ transform: \`translateY(\${glow.top}px)\`, height: glow.height }} />}
+        {items.length === 0 && <span className="ui-ctx__empty">{empty}</span>}
+        {items.map((item, i) => {
+          const choice = item.checked !== undefined && !item.submenu;
+          const role = !choice ? "menuitem" : item.type === "checkbox" ? "menuitemcheckbox" : "menuitemradio";
+          const isOpen = sub?.index === i;
+          return (
+            <Fragment key={\`\${i}-\${item.label}\`}>
+              {item.divider && i > 0 && <span className="ui-ctx__sep" role="separator" />}
+              <div
+                className="ui-ctx__item"
+                role={role}
+                tabIndex={-1}
+                data-index={i}
+                aria-checked={choice ? Boolean(item.checked) : undefined}
+                aria-disabled={item.disabled || undefined}
+                aria-haspopup={item.submenu ? "menu" : undefined}
+                aria-expanded={item.submenu ? isOpen : undefined}
+                aria-controls={item.submenu && isOpen ? \`\${uid}-sub-list\` : undefined}
+                data-danger={item.danger || undefined}
+                data-rich={item.description ? "" : undefined}
+                data-open={isOpen || undefined}
+                onPointerDown={(e) => e.preventDefault()}
+                onPointerMove={(e) => {
+                  const row = e.currentTarget;
+                  if (item.disabled) {
+                    if (document.activeElement !== list.current) list.current?.focus({ preventScroll: true });
+                    return;
+                  }
+                  if (document.activeElement !== row) row.focus({ preventScroll: true });
+                  // Rest on an item with a submenu to open it; on another item the open one closes after a beat
+                  if (item.submenu) {
+                    if (isOpen) stopTimer();
+                    else if (pending.current !== i) later(() => openSub(i, false), 90, i);
+                  } else if (!sub) stopTimer();
+                  else if (pending.current !== -1) later(() => setSub(null), 220, -1);
+                }}
+                onClick={(e) => activate(i, e.detail === 0)}
+              >
+                {(item.logo || item.icon) && (
+                  <span className="ui-ctx__icon" data-logo={item.logo ? "" : undefined} aria-hidden="true">
+                    {item.logo ?? <Glyph icon={item.icon} />}
+                  </span>
+                )}
+                <span className="ui-ctx__label">
+                  <span className="ui-ctx__text" title={item.label}>
+                    {item.label}
+                  </span>
+                  {item.description && <span className="ui-ctx__desc" title={item.description}>{item.description}</span>}
+                </span>
+                {item.shortcut && <kbd className="ui-ctx__kbd">{item.shortcut}</kbd>}
+                {item.submenu && (
+                  <span className="ui-ctx__more" aria-hidden="true">
+                    <ChevronIcon />
+                  </span>
+                )}
+                {choice && (
+                  <span className="ui-ctx__check" aria-hidden="true">
+                    {item.checked && <CheckIcon />}
+                  </span>
+                )}
+              </div>
+            </Fragment>
+          );
+        })}
+      </div>
+      {sub && subItems && (
+        <SubMenu
+          id={\`\${uid}-sub\`}
+          listId={\`\${uid}-sub-list\`}
+          row={() => rowAt(sub.index)}
+          items={subItems}
+          focus={sub.focus}
+          label={items[sub.index]?.label}
+          onEnter={() => stopTimer()}
+          onBack={back}
+          onPick={onPick}
+          onClose={onClose}
+        />
+      )}
+    </>
+  );
+}
+
+/** A submenu: its own small panel in the top layer, beside the item that opened it (or on the other side) */
+function SubMenu({
+  id,
+  listId,
+  row,
+  items,
+  focus,
+  label,
+  onEnter,
+  onBack,
+  onPick,
+  onClose,
+}: {
+  id: string;
+  listId: string;
+  row: () => HTMLElement | null;
+  items: ContextMenuItem[];
+  focus: boolean;
+  label?: string;
+  onEnter: () => void;
+  onBack: () => void;
+  onPick: () => void;
+  onClose: (focusBack: boolean | "now") => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    showLayer(el);
+    const update = () => {
+      const r = row()?.getBoundingClientRect();
+      // Its first item lines up with the item that opened it: the panel's 4px padding sits above it
+      if (r) place(el, new DOMRect(r.left - 4, r.top - 4, r.width + 8, r.height + 8), "right", "start", 4);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      hideLayer(el);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (focus) focusRow(itemsOf(panel.current?.querySelector(".ui-ctx__list") ?? null)[0]);
+  }, [focus]);
+
+  return (
+    <div ref={panel} id={id} className="ui-ctx__panel" data-sub="" popover="manual" onPointerEnter={onEnter}>
+      <MenuLevel id={listId} items={items} label={label} onPick={onPick} onClose={onClose} onBack={onBack} />
+    </div>
+  );
+}
+
+/* ---------- Helpers ---------- */
+
+/** The rows of one level that can be focused – not separators, not disabled ones, not a submenu's */
+const itemsOf = (menu: Element | null) =>
+  menu ? [...menu.querySelectorAll<HTMLElement>(':scope > [role^="menuitem"]:not([aria-disabled="true"])')] : [];
+
+function focusRow(row: HTMLElement | null | undefined) {
+  if (!row) return;
+  row.focus({ preventScroll: true });
+  row.scrollIntoView?.({ block: "nearest" });
+}
+
+/** After a pick the menu is gone – the focus goes back to where it was, unless the pick moved it somewhere (a rename field) */
+const refocus = (back: HTMLElement | null) =>
+  window.setTimeout(() => {
+    const at = document.activeElement;
+    if (back?.isConnected && (!at || at === document.body)) back.focus({ preventScroll: true });
+  });
+
+/** The top layer, so no overflow cuts it and no z-index fights it */
+function showLayer(el: HTMLElement) {
+  if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
+}
+function hideLayer(el: HTMLElement) {
+  if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
+}
+
+/**
+ * Puts a fixed panel next to a rectangle: on the preferred side, or the other one when that has more room; the
+ * edge it lines up with switches when it would stick out, and it is pushed inside the window as a last resort.
+ * Too tall for the room it gets: it scrolls.
+ */
+function place(el: HTMLElement, r: DOMRect, side: "top" | "bottom" | "left" | "right", align: "start" | "end", gap: number) {
+  const pad = 8;
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  el.style.maxHeight = "";
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad, right: vw - r.right - gap - pad, left: r.left - gap - pad };
+  const flip = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
+  let s: keyof typeof room = side;
+  let a = align;
+  let top: number;
+  let left: number;
+  const vertical = s === "top" || s === "bottom";
+  if (room[s] < (vertical ? h : w) && room[flip[s]] > room[s]) s = flip[s];
+  if (!vertical && room[s] < w) {
+    // No room beside it on a narrow screen: under the row, a little indented
+    s = "bottom";
+    top = r.bottom - 2;
+    left = Math.min(Math.max(pad, r.left + 16), vw - pad - w);
+    el.style.maxHeight = \`\${Math.max(120, vh - top - pad)}px\`;
+  } else if (s === "top" || s === "bottom") {
+    const fit = Math.min(h, Math.max(120, room[s]));
+    top = s === "bottom" ? r.bottom + gap : r.top - gap - fit;
+    left = a === "start" ? r.left : r.right - w;
+    if (a === "start" && left + w > vw - pad && r.right - w >= pad) (a = "end"), (left = r.right - w);
+    else if (a === "end" && left < pad && r.left + w <= vw - pad) (a = "start"), (left = r.left);
+    left = Math.min(Math.max(pad, left), vw - pad - w);
+    if (h > fit) el.style.maxHeight = \`\${fit}px\`;
+  } else {
+    left = s === "right" ? r.right + gap : r.left - gap - w;
+    top = a === "start" ? r.top : r.bottom - h;
+    if (top + h > vh - pad) top = Math.max(pad, vh - pad - h);
+    if (top < pad) top = pad;
+    if (h > vh - 2 * pad) el.style.maxHeight = \`\${vh - 2 * pad}px\`;
+  }
+  el.style.top = \`\${Math.round(top)}px\`;
+  el.style.left = \`\${Math.round(left)}px\`;
+  el.dataset.side = s;
+  el.dataset.align = a;
+}
+
+const isHugeIcon = (icon: unknown): icon is HugeIcon =>
+  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
+
+/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
+function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
+  if (!isHugeIcon(icon)) return <>{icon}</>;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+      {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { ...attrs, key: String(key ?? i) }))}
+    </svg>
+  );
+}
+
+/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 6s6 4.42 6 6-6 6-6 6" />
+    </svg>
+  );
+}
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path className="ui-ctx__tick" d="M5 14 8.5 17.5 19 6.5" pathLength={1} />
+    </svg>
+  );
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-ctx (see Theming in the docs) */
+.ui-ctx {
+  --ui-ctx-surface: var(--aui-overlay, var(--aui-surface, #ffffff));
+  --ui-ctx-ink: var(--aui-ink, #171717);
+  --ui-ctx-text: var(--aui-ink, #262626);
+  --ui-ctx-icon: var(--aui-muted, #8f8f8f);
+  --ui-ctx-faint: var(--aui-placeholder, #a3a3a3);
+  --ui-ctx-line: var(--aui-border, #ececec);
+  --ui-ctx-glow: #f4f4f5;
+  --ui-ctx-danger: var(--aui-danger, #d92d20);
+  --ui-ctx-danger-glow: color-mix(in srgb, var(--aui-red, #f04438) 8%, transparent);
+  --ui-ctx-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(0, 0, 0, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.06));
+  --ui-ctx-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-ctx-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-ctx-radius: calc(var(--aui-radius-lg, 10px) + 4px);
+  --ui-ctx-row-radius: calc(var(--aui-radius-sm, 5px) + 4px);
+}
+
+/* The menu: a white card in the top layer, a 1px edge and a deeper drop */
+.ui-ctx__panel {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 180px;
+  /* Fits its content up to 320px – long items shorten with … (full text on hover) instead of stretching it; the width prop lifts the cap */
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 5px;
+  border: 0;
+  border-radius: var(--ui-ctx-radius);
+  background: var(--ui-ctx-surface);
+  box-shadow: var(--ui-ctx-shadow);
+  color: var(--ui-ctx-ink);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 400;
+  text-align: start;
+  overflow: visible;
+  -webkit-font-smoothing: antialiased;
+  transform-origin: top left;
+  animation: ui-ctx-in 220ms var(--ui-ctx-ease) both;
+}
+.ui-ctx__panel::backdrop { display: none; }
+.ui-ctx__panel[data-align="end"] { transform-origin: top right; }
+.ui-ctx__panel[data-side="top"] { transform-origin: bottom left; animation-name: ui-ctx-in-up; }
+.ui-ctx__panel[data-side="top"][data-align="end"] { transform-origin: bottom right; }
+.ui-ctx__panel[data-side="right"] { transform-origin: top left; animation-name: ui-ctx-in-side; animation-duration: 160ms; }
+.ui-ctx__panel[data-side="left"] { transform-origin: top right; animation-name: ui-ctx-in-side; animation-duration: 160ms; }
+
+.ui-ctx__title { display: block; flex: none; padding: 7px 10px 5px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ui-ctx-icon); }
+
+/* The rows; a long menu scrolls inside the card */
+.ui-ctx__list {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ui-ctx__list:focus { outline: none; }
+
+/* One soft highlight that glides between the rows */
+.ui-ctx__glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-radius: var(--ui-ctx-row-radius);
+  background: var(--ui-ctx-glow);
+  pointer-events: none;
+  transition: transform 180ms var(--ui-ctx-ease), height 180ms var(--ui-ctx-ease), background-color 120ms ease;
+}
+.ui-ctx__glow[data-danger] { background: var(--ui-ctx-danger-glow); }
+
+.ui-ctx__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: var(--ui-ctx-row-radius);
+  color: var(--ui-ctx-text);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 120ms ease;
+}
+.ui-ctx__item[data-rich] { min-height: 46px; padding: 7px 10px; }
+.ui-ctx__item:focus { outline: none; color: var(--ui-ctx-ink); }
+.ui-ctx__item:focus-visible { outline: 2px solid var(--ui-ctx-focus); outline-offset: -2px; }
+/* The item whose submenu is open keeps a highlight while the focus is in the submenu */
+.ui-ctx__item[data-open] { color: var(--ui-ctx-ink); }
+.ui-ctx__item[data-open]:not(:focus) { background: var(--ui-ctx-glow); }
+.ui-ctx__item[aria-checked="true"] { color: var(--ui-ctx-ink); font-weight: 500; }
+.ui-ctx__item[data-danger], .ui-ctx__item[data-danger]:focus { color: var(--ui-ctx-danger); }
+.ui-ctx__item[aria-disabled="true"] { color: var(--ui-ctx-faint); cursor: default; }
+
+.ui-ctx__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--ui-ctx-icon); transition: color 120ms ease; }
+.ui-ctx__icon > svg { display: block; width: 16px; height: 16px; }
+.ui-ctx__icon[data-logo] > svg, .ui-ctx__icon[data-logo] > img { width: 14px; height: 14px; }
+.ui-ctx__item:focus .ui-ctx__icon:not([data-logo]), .ui-ctx__item[data-open] .ui-ctx__icon:not([data-logo]) { color: var(--ui-ctx-ink); }
+.ui-ctx__item[data-danger] .ui-ctx__icon { color: var(--ui-ctx-danger); }
+.ui-ctx__item[aria-disabled="true"] .ui-ctx__icon { opacity: 0.5; color: var(--ui-ctx-icon); }
+
+/* Long names stay on one line – the full name on hover */
+.ui-ctx__label { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.ui-ctx__text, .ui-ctx__desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-ctx__desc { font-size: 12.5px; line-height: 17px; font-weight: 400; color: var(--ui-ctx-icon); }
+
+.ui-ctx__kbd { flex: none; padding-left: 16px; font: inherit; font-size: 12px; font-weight: 400; letter-spacing: 0.04em; color: var(--ui-ctx-faint); }
+.ui-ctx__more, .ui-ctx__check { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
+.ui-ctx__more { color: var(--ui-ctx-faint); }
+.ui-ctx__check { color: var(--ui-ctx-ink); }
+.ui-ctx__more > svg, .ui-ctx__check > svg { display: block; width: 14px; height: 14px; }
+.ui-ctx__tick { stroke-dasharray: 1; animation: ui-ctx-draw 280ms 40ms var(--ui-ctx-ease) both; }
+
+.ui-ctx__sep { display: block; height: 1px; margin: 5px 4px; background: var(--ui-ctx-line); }
+.ui-ctx__empty { display: block; padding: 6px 8px; color: var(--ui-ctx-faint); }
+
+@keyframes ui-ctx-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes ui-ctx-in-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+@keyframes ui-ctx-in-side { from { opacity: 0; transform: scale(0.98); } }
+@keyframes ui-ctx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Touch screens: rows a finger can hit */
+@media (pointer: coarse) {
+  .ui-ctx__item { min-height: 40px; }
+  .ui-ctx__item[data-rich] { min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-ctx__panel, .ui-ctx__tick { animation-duration: 1ms; }
+  .ui-ctx__glow, .ui-ctx__item, .ui-ctx__icon { transition-duration: 1ms; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-ctx {
+  --ui-ctx-surface: var(--aui-overlay, var(--aui-surface, #19191b));
+  --ui-ctx-ink: var(--aui-ink, #ededed);
+  --ui-ctx-text: var(--aui-ink, #e4e4e7);
+  --ui-ctx-icon: var(--aui-muted, #8b8b92);
+  --ui-ctx-faint: var(--aui-placeholder, #5c5c63);
+  --ui-ctx-line: var(--aui-border, #2a2a2e);
+  --ui-ctx-glow: #26262a;
+  --ui-ctx-danger: var(--aui-danger, #ff8a7a);
+  --ui-ctx-danger-glow: color-mix(in srgb, var(--aui-red, #ff6b5f) 14%, transparent);
+  --ui-ctx-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.6));
+  --ui-ctx-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  color-scheme: dark;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),e("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 
@@ -690,7 +6397,7 @@ const css = /* css */ \`
   color-scheme: dark;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 
@@ -1380,7 +7087,7 @@ const css = /* css */ \`
   color-scheme: dark;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("k",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useState } from "react";
 
@@ -1768,7 +7475,7 @@ const css = /* css */ \`
   --ui-dic-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("l",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useState } from "react";
 
@@ -2124,7 +7831,7 @@ const css = /* css */ \`
 }
 :where(.dark, [data-theme="dark"]) .ui-di__btn--primary:hover { background: linear-gradient(#ffffff, #ececef); }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("m",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   cloneElement,
@@ -2886,7 +8593,7 @@ const css = /* css */ \`
   .ui-dlgc { --ui-dlgc-solid-hover: color-mix(in srgb, var(--ui-dlgc-solid) 91%, transparent); }
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("n",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   cloneElement,
@@ -3683,7 +9390,7 @@ const css = /* css */ \`
   color-scheme: dark;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("o",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   createElement,
@@ -4522,7 +10229,7 @@ const css = /* css */ \`
   color-scheme: dark;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("p",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   createElement,
@@ -5359,3612 +11066,6 @@ const css = /* css */ \`
   --ui-dm-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.6));
   --ui-dm-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
   color-scheme: dark;
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),e("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-
-/*
- * Email Draft (Clean) – an agent-written email waiting for review, in a single self-contained file.
- * Clean style: no tray – one white card with hairline shadows. The record it's about (reference, status, amount)
- * heads the card; below it the email: recipient you can switch, an attachment you can remove, tone variants,
- * inline editing. The last row holds who wrote it, its state, Discard and Send.
- * Sending or discarding folds the email into a one-line receipt with Undo; only the content glides to its new height.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type DraftContact = { name: string; email: string };
-
-export type DraftTone = { id: string; label: string; body: (contact: DraftContact) => string };
-
-export type EmailDraftProps = {
-  /** Reference of the record, e.g. a subscription or invoice number */
-  reference?: string;
-  /** Account or company under the reference */
-  account?: string;
-  /** Amount shown on the right */
-  amount?: string;
-  /** Status chip next to the reference */
-  status?: string;
-  /** Who wrote the draft */
-  agent?: string;
-  contacts?: DraftContact[];
-  attachment?: string | null;
-  /** Text variants to switch between – the first one is shown first */
-  tones?: DraftTone[];
-  /** Label and target of the link appended to the email */
-  link?: { label: string; href: string };
-  onSend?: (email: { to: DraftContact; body: string; attachment: string | null }) => void;
-  onDiscard?: () => void;
-  className?: string;
-};
-
-const defaultContacts: DraftContact[] = [
-  { name: "Jonas Weber", email: "jonas@northwind.io" },
-  { name: "Lena Hart", email: "lena@northwind.io" },
-  { name: "Finance team", email: "billing@northwind.io" },
-];
-
-const first = (c: DraftContact) => c.name.trim().split(/\\s+/)[0] ?? "";
-// Two capitals from whole letters – emoji and stray spaces are skipped
-const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\\s+/)
-    .map((w) => w.match(/[\\p{L}\\p{N}]/u)?.[0] ?? "")
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-const escape = (s: string) => s.replace(/[.*+?^\${}()|[\\]\\\\]/g, "\\\\$&");
-// Without contacts there is no one to send to – the recipient button and Send step back
-const NO_ONE: DraftContact = { name: "", email: "" };
-
-const defaultTones: DraftTone[] = [
-  {
-    id: "friendly",
-    label: "Friendly",
-    body: (c) =>
-      \`Hi \${first(c)}, a heads-up that your Growth plan renews on October 9 for $8,900 a year. If you'd like to add seats or switch to monthly billing, you can review the quote here:\`,
-  },
-  {
-    id: "short",
-    label: "Short",
-    body: (c) => \`Hi \${first(c)}, your Growth plan renews on October 9 ($8,900/year). Quote for changes:\`,
-  },
-  {
-    id: "formal",
-    label: "Formal",
-    body: (c) =>
-      \`Dear \${c.name}, this is a reminder that your Growth subscription is scheduled to renew on October 9 at $8,900 per year. Should you wish to adjust seats or billing, please review the attached quote:\`,
-  },
-];
-
-type Phase = "draft" | "sending" | "sent" | "discarded";
-
-export function EmailDraft({
-  reference = "SUB-1182",
-  account = "Northwind Logistics",
-  amount = "$8,900",
-  status = "Renews in 5 days",
-  agent = "Renewal agent",
-  contacts = defaultContacts,
-  attachment = "Renewal-quote.pdf",
-  tones = defaultTones,
-  link = { label: "Review quote", href: "#" },
-  onSend,
-  onDiscard,
-  className,
-}: EmailDraftProps) {
-  const [to, setTo] = useState<DraftContact>(contacts[0] ?? NO_ONE);
-  const [file, setFile] = useState<string | null>(attachment);
-  const [tone, setTone] = useState(tones[0]?.id ?? "");
-  // Edited text wins over the generated variant until the tone or recipient changes
-  const [edited, setEdited] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [phase, setPhase] = useState<Phase>("draft");
-  const [toneKey, setToneKey] = useState(0);
-  const inner = useRef<HTMLDivElement>(null);
-  const outer = useSmoothHeight(inner);
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const timers = useRef<number[]>([]);
-
-  const generated = tones.find((t) => t.id === tone)?.body(to) ?? "";
-  const body = edited ?? generated;
-
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
-
-  // Close the recipient menu on outside click or Escape
-  useEffect(() => {
-    if (!menu) return;
-    const onDown = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenu(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menu]);
-
-  // The edit field grows with its text
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = \`\${el.scrollHeight}px\`;
-  }, [editing, body]);
-
-  const startEditing = () => {
-    setEdited(body);
-    setEditing(true);
-    requestAnimationFrame(() => {
-      const el = textRef.current;
-      if (el) {
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      }
-    });
-  };
-
-  const pickTone = (id: string) => {
-    if (id === tone && edited === null) return;
-    setTone(id);
-    setEdited(null);
-    setEditing(false);
-    setToneKey((k) => k + 1);
-  };
-
-  const pickContact = (c: DraftContact) => {
-    setTo(c);
-    setMenu(false);
-    // Keep manual edits, but follow the new name in the generated text – the full name first, then the first name alone
-    const full = to.name.trim();
-    const parts = [full && escape(full), first(to) && \`\\\\b\${escape(first(to))}\\\\b\`].filter(Boolean);
-    if (edited !== null && parts.length) setEdited(edited.replace(new RegExp(parts.join("|"), "g"), (m) => (m === full ? c.name.trim() : first(c))));
-  };
-
-  const send = () => {
-    if (phase !== "draft" || !to.email) return;
-    setEditing(false);
-    setPhase("sending");
-    timers.current.push(
-      window.setTimeout(() => {
-        setPhase("sent");
-        onSend?.({ to, body: \`\${body} \${link.label}: \${link.href}\`, attachment: file });
-      }, 900),
-    );
-  };
-
-  const discard = () => {
-    setEditing(false);
-    setPhase("discarded");
-    onDiscard?.();
-  };
-
-  const undo = () => setPhase("draft");
-
-  const open = phase === "draft" || phase === "sending";
-  const badge =
-    phase === "sent" ? { text: "Sent", tone: "ok" } : phase === "discarded" ? { text: "Discarded", tone: "muted" } : { text: "Ready for review", tone: "ok" };
-
-  return (
-    <div className={["ui-edc", className].filter(Boolean).join(" ")} data-phase={phase}>
-      <style href="ui-email-draft-clean" precedence="default">
-        {css}
-      </style>
-
-      {/* The record the email is about */}
-      <div className="ui-edc__record">
-        <div className="ui-edc__ref">
-          <span className="ui-edc__id" title={reference}>
-            {reference}
-          </span>
-          {status && (
-            <span className="ui-edc__status" dir="auto" title={status}>
-              {status}
-            </span>
-          )}
-          <span className="ui-edc__amount">{amount}</span>
-        </div>
-        <span className="ui-edc__account" dir="auto">
-          {account}
-        </span>
-      </div>
-
-      {/* Email ↔ receipt – only this part glides to its new height, the last row below always stays in view */}
-      <div className="ui-edc__outer" ref={outer} data-menu={menu ? "" : undefined}>
-        <div ref={inner}>
-          {open ? (
-            <div className="ui-edc__draft" data-sending={phase === "sending" ? "" : undefined}>
-              <div className="ui-edc__meta">
-                <div className="ui-edc__to" ref={menuRef}>
-                  <span className="ui-edc__label">To</span>
-                  {to.email ? (
-                    <button
-                      type="button"
-                      className="ui-edc__recipient"
-                      aria-haspopup="listbox"
-                      aria-expanded={menu}
-                      title={\`\${to.name} <\${to.email}>\`}
-                      onClick={() => setMenu((m) => !m)}
-                    >
-                      <span className="ui-edc__name" dir="auto">
-                        {to.name}
-                      </span>
-                      <span className="ui-edc__email">{to.email}</span>
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m8 10 4 4 4-4" />
-                      </svg>
-                    </button>
-                  ) : (
-                    <span className="ui-edc__email">No recipient</span>
-                  )}
-                  {menu && (
-                    <ul className="ui-edc__menu" role="listbox" aria-label="Recipient">
-                      {contacts.map((c, i) => (
-                        <li key={\`\${c.email}-\${i}\`}>
-                          <button type="button" role="option" aria-selected={c.email === to.email} onClick={() => pickContact(c)}>
-                            <span className="ui-edc__avatar" aria-hidden="true">
-                              {initials(c.name)}
-                            </span>
-                            <span className="ui-edc__menu-text" dir="auto">
-                              {c.name}
-                              <small>{c.email}</small>
-                            </span>
-                            {c.email === to.email && (
-                              <svg className="ui-edc__tick" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="m6 12.5 4 4 8-9" />
-                              </svg>
-                            )}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                {file ? (
-                  <span className="ui-edc__file">
-                    <Icon>
-                      <path d="m15.5 7.5-6.4 6.4a1.8 1.8 0 0 0 2.5 2.5l6.7-6.7a3.5 3.5 0 0 0-5-5l-6.9 6.9a5.2 5.2 0 0 0 7.4 7.4l6-6" />
-                    </Icon>
-                    <span className="ui-edc__file-name" title={file}>
-                      {file}
-                    </span>
-                    <button type="button" aria-label={\`Remove \${file}\`} onClick={() => setFile(null)}>
-                      <Icon>
-                        <path d="M7 7l10 10M17 7 7 17" />
-                      </Icon>
-                    </button>
-                  </span>
-                ) : (
-                  attachment && (
-                    <button type="button" className="ui-edc__attach" onClick={() => setFile(attachment)}>
-                      <Icon>
-                        <path d="M12 6v12M6 12h12" />
-                      </Icon>
-                      <span className="ui-edc__file-name" title={attachment}>
-                        Attach {attachment}
-                      </span>
-                    </button>
-                  )
-                )}
-              </div>
-
-              <div className="ui-edc__body">
-                {editing ? (
-                  <textarea
-                    ref={textRef}
-                    className="ui-edc__edit"
-                    dir="auto"
-                    value={edited ?? ""}
-                    onChange={(e) => setEdited(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                        e.preventDefault();
-                        send();
-                      }
-                      if (e.key === "Escape") setEditing(false);
-                    }}
-                    onBlur={() => setEditing(false)}
-                    aria-label="Email text"
-                  />
-                ) : (
-                  <p key={toneKey} className="ui-edc__text" dir="auto" onClick={startEditing} title="Click to edit">
-                    {body}{" "}
-                    <a href={link.href} onClick={(e) => e.stopPropagation()}>
-                      {link.label}
-                    </a>
-                  </p>
-                )}
-              </div>
-
-              <div className="ui-edc__tune">
-                <div className="ui-edc__tones" role="group" aria-label="Tone">
-                  {tones.map((t) => (
-                    <button key={t.id} type="button" aria-pressed={tone === t.id && edited === null} onClick={() => pickTone(t.id)}>
-                      {t.label}
-                    </button>
-                  ))}
-                  <button type="button" className="ui-edc__edit-btn" aria-pressed={editing} aria-label="Edit text" onClick={startEditing}>
-                    <Icon>
-                      <path d="M14.5 5.5 18.5 9.5M5 19l1-4L15.5 5.5l4 4L10 19l-5 0Z" />
-                    </Icon>
-                  </button>
-                </div>
-                <span className="ui-edc__hint">⌘ Enter to send</span>
-              </div>
-            </div>
-          ) : (
-            <div className="ui-edc__receipt" role="status">
-              <span className="ui-edc__receipt-icon" data-tone={phase === "sent" ? "ok" : "muted"} aria-hidden="true">
-                <Icon>{phase === "sent" ? <path d="m6 12.5 4 4 8-9" /> : <path d="M7 7l10 10M17 7 7 17" />}</Icon>
-              </span>
-              <span className="ui-edc__receipt-text">
-                {phase === "sent" ? (
-                  <>
-                    Sent to <b dir="auto">{to.name}</b>
-                    {file ? \` with \${file}\` : ""}
-                  </>
-                ) : (
-                  "Draft discarded"
-                )}
-              </span>
-              <button type="button" className="ui-edc__undo" onClick={undo}>
-                Undo
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* The last row of the card: who wrote it, its state, and the decision */}
-      <div className="ui-edc__foot">
-        <span className="ui-edc__agent" title={agent}>
-          {agent}
-        </span>
-        <span className="ui-edc__badge" data-tone={badge.tone} key={badge.text}>
-          {badge.text}
-        </span>
-        {open && (
-          <div className="ui-edc__buttons">
-            <button type="button" className="ui-edc__secondary" onClick={discard} disabled={phase === "sending"}>
-              Discard
-            </button>
-            <button type="button" className="ui-edc__primary" onClick={send} disabled={phase === "sending" || !to.email}>
-              {phase === "sending" ? (
-                <>
-                  <span className="ui-edc__spinner" aria-hidden="true" />
-                  Sending
-                </>
-              ) : (
-                "Send email"
-              )}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    {children}
-  </svg>
-);
-
-/** The outer box follows the inner box's height, with a transition after the first frame */
-function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
-  const outer = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const o = outer.current;
-    const i = inner.current;
-    if (!o || !i) return;
-    const sync = () => {
-      o.style.height = \`\${i.offsetHeight}px\`;
-    };
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(i);
-    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [inner]);
-  return outer;
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-edc */
-.ui-edc {
-  --ui-edc-card: #ffffff;
-  --ui-edc-strong: #000000;
-  --ui-edc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-edc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
-  --ui-edc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-edc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
-  --ui-edc-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
-  --ui-edc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
-  --ui-edc-fill: rgba(0, 0, 0, 0.06);
-  --ui-edc-wash: var(--aui-subtle, rgba(0, 0, 0, 0.03));
-  --ui-edc-solid: var(--aui-primary, rgba(0, 0, 0, 0.88));
-  --ui-edc-on-solid: var(--aui-on-primary, #fcfcfc);
-  --ui-edc-accent: rgba(0, 96, 226, 0.765);
-  --ui-edc-ok: var(--aui-success, #1e8a4f);
-  --ui-edc-ok-bg: color-mix(in srgb, var(--aui-green, #5fc88a) 8%, transparent);
-  --ui-edc-warn: #b48906;
-  --ui-edc-warn-bg: color-mix(in srgb, var(--aui-amber, #e8b000) 12%, transparent);
-  /* Strokes are shadows: a 0.5px hairline plus a soft lift */
-  --ui-edc-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-edc-shadow-pop: var(--aui-shadow-popover, 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 12px 28px -10px rgba(0, 0, 0, 0.16), 0 1px 2px 0 rgba(0, 0, 0, 0.05));
-  --ui-edc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-edc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  position: relative;
-  box-sizing: border-box;
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 480px;
-  border-radius: var(--aui-radius-lg, 10px);
-  background: var(--aui-surface, var(--ui-edc-card));
-  box-shadow: var(--aui-shadow-card, var(--ui-edc-shadow));
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  color: var(--ui-edc-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-edc *, .ui-edc *::before, .ui-edc *::after { box-sizing: border-box; }
-:where(.ui-edc) button {
-  appearance: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.ui-edc button:focus-visible, .ui-edc a:focus-visible { outline: 2px solid var(--ui-edc-focus); outline-offset: 2px; }
-:where(.ui-edc) svg {
-  display: block;
-  width: 16px;
-  height: 16px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* ---------- The record, heading the card ---------- */
-
-.ui-edc__record { display: grid; padding: 12px 16px; border-bottom: 0.5px solid var(--ui-edc-line); }
-.ui-edc__ref { display: flex; align-items: center; gap: 8px; min-width: 0; }
-/* The status gives way first, then the reference – the amount never does */
-.ui-edc__id { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; font-weight: 500; line-height: 24px; color: var(--ui-edc-strong); }
-.ui-edc__status {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  padding: 2px 6px;
-  border-radius: var(--aui-radius-sm, 5px);
-  background: var(--ui-edc-warn-bg);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--ui-edc-warn);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ui-edc__amount {
-  flex: none;
-  margin-left: auto;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 24px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-edc-strong);
-}
-.ui-edc__account { overflow-wrap: anywhere; font-size: 12px; line-height: 16px; color: var(--ui-edc-text); }
-
-/* ---------- The email: only this part changes height ---------- */
-
-.ui-edc__outer { position: relative; overflow: hidden; overflow: clip; }
-/* The recipient menu may reach out of the card while it's open – the height doesn't move then */
-.ui-edc__outer[data-menu] { overflow: visible; z-index: 2; }
-.ui-edc__outer[data-smooth] { transition: height 360ms var(--ui-edc-ease); }
-
-.ui-edc__draft { animation: ui-edc-in 320ms var(--ui-edc-ease) both; transition: opacity 220ms ease; }
-.ui-edc__draft[data-sending] { opacity: 0.6; pointer-events: none; }
-
-.ui-edc__meta {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px 10px 16px;
-  border-bottom: 0.5px solid var(--ui-edc-line);
-}
-.ui-edc__to { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ui-edc__label { flex: none; font-size: 13px; color: var(--ui-edc-muted); }
-/* Recipient: the button-switch look – a hairline, the address in gray */
-.ui-edc__recipient {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 28px;
-  padding: 0 6px 0 10px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  box-shadow: inset 0 0 0 0.5px var(--ui-edc-line);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--ui-edc-ink);
-  transition: background-color 160ms ease;
-}
-.ui-edc__recipient:hover,
-.ui-edc__recipient[aria-expanded="true"] { background: var(--ui-edc-wash); }
-/* A long name shortens; the address gives way before it */
-.ui-edc__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ui-edc__email { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--ui-edc-muted); }
-.ui-edc__recipient svg { color: var(--ui-edc-icon); transition: transform 220ms var(--ui-edc-ease); }
-.ui-edc__recipient[aria-expanded="true"] svg { transform: rotate(180deg); }
-
-/* Recipient menu: a white popover */
-.ui-edc__menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 26px;
-  z-index: 5;
-  display: grid;
-  gap: 2px;
-  width: 260px;
-  max-width: calc(100cqw - 40px);
-  max-height: 288px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-  border-radius: var(--aui-radius-lg, 10px);
-  background: var(--aui-overlay, var(--ui-edc-card));
-  box-shadow: var(--ui-edc-shadow-pop);
-  animation: ui-edc-menu 200ms var(--ui-edc-ease) both;
-  transform-origin: top left;
-}
-.ui-edc__menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 6px 8px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  text-align: left;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ui-edc-ink);
-}
-.ui-edc__menu button:hover { background: var(--ui-edc-fill); }
-.ui-edc__avatar {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  border-radius: 6px;
-  background: var(--ui-edc-fill);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
-  color: var(--ui-edc-text);
-}
-.ui-edc__menu-text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ui-edc__menu-text small { overflow: hidden; font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; color: var(--ui-edc-muted); }
-.ui-edc__tick { color: var(--ui-edc-accent); stroke-width: 1.8; }
-
-/* Attachment */
-.ui-edc__file {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 13px;
-  white-space: nowrap;
-  color: var(--ui-edc-text);
-}
-.ui-edc__file > svg { color: var(--ui-edc-icon); }
-.ui-edc__file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ui-edc__file button {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin-left: -2px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  color: var(--ui-edc-icon);
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.ui-edc__file button svg { width: 14px; height: 14px; }
-.ui-edc__file button:hover { background: var(--ui-edc-wash); color: var(--ui-edc-ink); }
-.ui-edc__attach {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 28px;
-  padding: 0 8px 0 6px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  font-size: 13px;
-  white-space: nowrap;
-  color: var(--ui-edc-text);
-  transition: background-color 160ms ease, color 160ms ease;
-  animation: ui-edc-fade 220ms ease both;
-}
-.ui-edc__attach svg { color: var(--ui-edc-icon); }
-.ui-edc__attach:hover { background: var(--ui-edc-wash); color: var(--ui-edc-ink); }
-
-/* Body */
-.ui-edc__body { padding: 14px 16px 2px; }
-.ui-edc__text {
-  margin: -4px -6px;
-  padding: 4px 6px;
-  border-radius: calc(var(--aui-radius, 7px) - 1px);
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ui-edc-ink);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  cursor: text;
-  transition: background-color 160ms ease;
-  animation: ui-edc-fade 280ms ease both;
-}
-.ui-edc__text:hover { background: var(--ui-edc-wash); }
-.ui-edc__text a {
-  color: var(--ui-edc-strong);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: var(--ui-edc-faint);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  transition: text-decoration-color 160ms ease;
-}
-.ui-edc__text a:hover { text-decoration-color: currentColor; }
-.ui-edc__edit {
-  display: block;
-  width: calc(100% + 12px);
-  margin: -4px -6px;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: calc(var(--aui-radius, 7px) - 1px);
-  background: var(--ui-edc-wash);
-  box-shadow: inset 0 0 0 0.5px var(--ui-edc-line);
-  outline: none;
-  resize: none;
-  overflow: hidden;
-  font: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ui-edc-strong);
-  caret-color: var(--ui-edc-accent);
-}
-
-/* Tones and the pencil */
-.ui-edc__tune {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 12px 14px 16px;
-}
-.ui-edc__tones { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.ui-edc__tones button {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 4px 10px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  box-shadow: inset 0 0 0 0.5px var(--ui-edc-line);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-  white-space: nowrap;
-  color: var(--ui-edc-text);
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.ui-edc__tones button:hover { background: var(--ui-edc-wash); color: var(--ui-edc-ink); }
-.ui-edc__tones button[aria-pressed="true"] { background: var(--ui-edc-fill); color: var(--ui-edc-ink); }
-/* Edit: a ghost icon button */
-.ui-edc__tones .ui-edc__edit-btn {
-  justify-content: center;
-  width: 28px;
-  margin-left: 4px;
-  padding: 0;
-  box-shadow: none;
-  color: var(--ui-edc-icon);
-}
-.ui-edc__tones .ui-edc__edit-btn:hover { color: var(--ui-edc-ink); }
-.ui-edc__tones .ui-edc__edit-btn[aria-pressed="true"] { background: var(--ui-edc-fill); color: var(--ui-edc-ink); }
-.ui-edc__hint { flex: none; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--ui-edc-faint); }
-
-/* ---------- Receipt after send / discard ---------- */
-
-.ui-edc__receipt {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 12px 12px 16px;
-  font-size: 13px;
-  color: var(--ui-edc-text);
-  animation: ui-edc-in 320ms var(--ui-edc-ease) both;
-}
-.ui-edc__receipt b { font-weight: 500; color: var(--ui-edc-strong); }
-.ui-edc__receipt-icon {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  border-radius: 6px;
-  background: var(--ui-edc-fill);
-  color: var(--ui-edc-icon);
-}
-.ui-edc__receipt-icon[data-tone="ok"] { background: var(--ui-edc-ok-bg); color: var(--ui-edc-ok); }
-.ui-edc__receipt-icon svg { width: 14px; height: 14px; stroke-width: 2; }
-.ui-edc__receipt-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-edc__undo {
-  flex: none;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ui-edc-ink);
-  transition: background-color 160ms ease;
-}
-.ui-edc__undo:hover { background: var(--ui-edc-wash); }
-
-/* ---------- The last row ---------- */
-
-/* Discard and Send drop to their own row when the row runs out of room */
-.ui-edc__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 10px 10px 10px 16px;
-  border-top: 0.5px solid var(--ui-edc-line);
-}
-.ui-edc__agent { min-width: 0; overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; color: var(--ui-edc-ink); }
-.ui-edc__badge {
-  flex: none;
-  padding: 2px 6px;
-  border-radius: var(--aui-radius-sm, 5px);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-  white-space: nowrap;
-  animation: ui-edc-fade 260ms ease both;
-}
-.ui-edc__badge[data-tone="ok"] { background: var(--ui-edc-ok-bg); color: var(--ui-edc-ok); }
-.ui-edc__badge[data-tone="muted"] { background: var(--ui-edc-fill); color: var(--ui-edc-text); }
-.ui-edc__buttons { display: flex; flex: none; gap: 8px; margin-left: auto; }
-.ui-edc__secondary,
-.ui-edc__primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: calc(var(--aui-radius, 7px) - 1px);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-  white-space: nowrap;
-  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--ui-edc-ease);
-}
-/* Discard: white with the card's hairline shadow */
-.ui-edc__secondary { background: var(--ui-edc-card); box-shadow: var(--ui-edc-shadow); color: var(--ui-edc-strong); }
-.ui-edc__secondary:hover:not(:disabled) { background: linear-gradient(var(--ui-edc-wash), var(--ui-edc-wash)), var(--ui-edc-card); }
-/* Send: the dark chip */
-.ui-edc__primary { background: var(--ui-edc-solid); color: var(--ui-edc-on-solid); }
-.ui-edc__primary:hover:not(:disabled) { background: var(--ui-edc-strong); }
-.ui-edc__secondary:disabled, .ui-edc__primary:disabled { cursor: default; }
-.ui-edc__secondary:not(:disabled):active, .ui-edc__primary:not(:disabled):active { transform: scale(0.97); }
-.ui-edc__spinner {
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid color-mix(in srgb, var(--ui-edc-on-solid) 30%, transparent);
-  border-top-color: var(--ui-edc-on-solid);
-  border-radius: 50%;
-  animation: ui-edc-spin 700ms linear infinite;
-}
-
-@keyframes ui-edc-in { from { opacity: 0; transform: translateY(4px); } }
-@keyframes ui-edc-fade { from { opacity: 0; } }
-@keyframes ui-edc-menu { from { opacity: 0; transform: scale(0.97) translateY(-4px); } }
-@keyframes ui-edc-spin { to { transform: rotate(360deg); } }
-
-/* Narrow containers (phones): the address, hint and author step back */
-@container (max-width: 440px) {
-  .ui-edc__email, .ui-edc__hint { display: none; }
-}
-@container (max-width: 380px) {
-  .ui-edc__record { padding: 12px 14px; }
-  .ui-edc__meta, .ui-edc__tune, .ui-edc__receipt, .ui-edc__foot { padding-left: 14px; }
-  .ui-edc__body { padding-left: 14px; padding-right: 14px; }
-  .ui-edc[data-phase="draft"] .ui-edc__agent,
-  .ui-edc[data-phase="sending"] .ui-edc__agent { display: none; }
-  .ui-edc__tones { gap: 2px; }
-  .ui-edc__tones button { padding: 4px 8px; }
-  .ui-edc__tones .ui-edc__edit-btn { margin-left: 2px; }
-}
-/* Touch screens: taller hit targets */
-@media (pointer: coarse) {
-  .ui-edc__recipient, .ui-edc__tones button, .ui-edc__secondary, .ui-edc__primary, .ui-edc__undo, .ui-edc__attach { height: 34px; }
-  .ui-edc__tones .ui-edc__edit-btn { width: 34px; }
-  .ui-edc__file button { width: 30px; height: 30px; }
-  .ui-edc__menu button { padding: 9px 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-edc__outer[data-smooth] { transition: none; }
-  .ui-edc__draft, .ui-edc__receipt, .ui-edc__text, .ui-edc__badge, .ui-edc__menu, .ui-edc__attach { animation: none; }
-}
-
-/* Text fields: no focus box while typing – also against global :focus-visible rules of the host page */
-.ui-edc input:not([type="checkbox"]):not([type="radio"]):focus-visible,
-.ui-edc textarea:focus-visible,
-.ui-edc [contenteditable]:focus-visible { outline: none; }
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-edc {
-  --ui-edc-card: #1c1c1e;
-  --ui-edc-strong: #ffffff;
-  --ui-edc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-edc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
-  --ui-edc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-edc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
-  --ui-edc-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
-  --ui-edc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
-  --ui-edc-fill: rgba(255, 255, 255, 0.08);
-  --ui-edc-wash: var(--aui-subtle, rgba(255, 255, 255, 0.04));
-  --ui-edc-solid: var(--aui-primary, rgba(255, 255, 255, 0.92));
-  --ui-edc-on-solid: var(--aui-on-primary, #161618);
-  --ui-edc-accent: var(--aui-blue, #4fb0fe);
-  --ui-edc-ok: var(--aui-green, #5fc88a);
-  --ui-edc-ok-bg: color-mix(in srgb, var(--aui-green, #7dcf9f) 14%, transparent);
-  --ui-edc-warn: var(--aui-amber, #e6c24d);
-  --ui-edc-warn-bg: color-mix(in srgb, var(--aui-amber, #e6c24d) 14%, transparent);
-  --ui-edc-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --ui-edc-shadow-pop: var(--aui-shadow-popover, 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 12px 28px -10px rgba(0, 0, 0, 0.6));
-  --ui-edc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-:where(.dark, [data-theme="dark"]) .ui-edc__primary:hover:not(:disabled) { background: #ffffff; }
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),e("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-
-/*
- * Email Draft – an agent-written email waiting for review, in a single self-contained file.
- * The record it's about sits on the gray tray (reference, status, amount); the white card holds the email:
- * recipient you can switch, an attachment you can remove, tone variants, inline editing, Discard and Send.
- * Sending or discarding folds the card into a one-line receipt with Undo; heights glide throughout.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type DraftContact = { name: string; email: string };
-
-export type DraftTone = { id: string; label: string; body: (contact: DraftContact) => string };
-
-export type EmailDraftProps = {
-  /** Reference of the record, e.g. a subscription or invoice number */
-  reference?: string;
-  /** Account or company under the reference */
-  account?: string;
-  /** Amount shown on the right */
-  amount?: string;
-  /** Status chip next to the reference */
-  status?: string;
-  /** Who wrote the draft */
-  agent?: string;
-  contacts?: DraftContact[];
-  attachment?: string | null;
-  /** Text variants to switch between – the first one is shown first */
-  tones?: DraftTone[];
-  /** Label and target of the link appended to the email */
-  link?: { label: string; href: string };
-  onSend?: (email: { to: DraftContact; body: string; attachment: string | null }) => void;
-  onDiscard?: () => void;
-  className?: string;
-};
-
-const defaultContacts: DraftContact[] = [
-  { name: "Jonas Weber", email: "jonas@northwind.io" },
-  { name: "Lena Hart", email: "lena@northwind.io" },
-  { name: "Finance team", email: "billing@northwind.io" },
-];
-
-const first = (c: DraftContact) => c.name.trim().split(/\\s+/)[0] ?? "";
-// Two capitals from whole letters – emoji and stray spaces are skipped
-const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\\s+/)
-    .map((w) => w.match(/[\\p{L}\\p{N}]/u)?.[0] ?? "")
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-const escape = (s: string) => s.replace(/[.*+?^\${}()|[\\]\\\\]/g, "\\\\$&");
-// Without contacts there is no one to send to – the recipient button and Send step back
-const NO_ONE: DraftContact = { name: "", email: "" };
-
-const defaultTones: DraftTone[] = [
-  {
-    id: "friendly",
-    label: "Friendly",
-    body: (c) =>
-      \`Hi \${first(c)}, a heads-up that your Growth plan renews on October 9 for $8,900 a year. If you'd like to add seats or switch to monthly billing, you can review the quote here:\`,
-  },
-  {
-    id: "short",
-    label: "Short",
-    body: (c) => \`Hi \${first(c)}, your Growth plan renews on October 9 ($8,900/year). Quote for changes:\`,
-  },
-  {
-    id: "formal",
-    label: "Formal",
-    body: (c) =>
-      \`Dear \${c.name}, this is a reminder that your Growth subscription is scheduled to renew on October 9 at $8,900 per year. Should you wish to adjust seats or billing, please review the attached quote:\`,
-  },
-];
-
-type Phase = "draft" | "sending" | "sent" | "discarded";
-
-export function EmailDraft({
-  reference = "SUB-1182",
-  account = "Northwind Logistics",
-  amount = "$8,900",
-  status = "Renews in 5 days",
-  agent = "Renewal agent",
-  contacts = defaultContacts,
-  attachment = "Renewal-quote.pdf",
-  tones = defaultTones,
-  link = { label: "Review quote", href: "#" },
-  onSend,
-  onDiscard,
-  className,
-}: EmailDraftProps) {
-  const [to, setTo] = useState<DraftContact>(contacts[0] ?? NO_ONE);
-  const [file, setFile] = useState<string | null>(attachment);
-  const [tone, setTone] = useState(tones[0]?.id ?? "");
-  // Edited text wins over the generated variant until the tone or recipient changes
-  const [edited, setEdited] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const [phase, setPhase] = useState<Phase>("draft");
-  const [toneKey, setToneKey] = useState(0);
-  const inner = useRef<HTMLDivElement>(null);
-  const outer = useSmoothHeight(inner);
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const timers = useRef<number[]>([]);
-
-  const generated = tones.find((t) => t.id === tone)?.body(to) ?? "";
-  const body = edited ?? generated;
-
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
-
-  // Close the recipient menu on outside click or Escape
-  useEffect(() => {
-    if (!menu) return;
-    const onDown = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenu(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menu]);
-
-  // The edit field grows with its text
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = \`\${el.scrollHeight}px\`;
-  }, [editing, body]);
-
-  const startEditing = () => {
-    setEdited(body);
-    setEditing(true);
-    requestAnimationFrame(() => {
-      const el = textRef.current;
-      if (el) {
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      }
-    });
-  };
-
-  const pickTone = (id: string) => {
-    if (id === tone && edited === null) return;
-    setTone(id);
-    setEdited(null);
-    setEditing(false);
-    setToneKey((k) => k + 1);
-  };
-
-  const pickContact = (c: DraftContact) => {
-    setTo(c);
-    setMenu(false);
-    // Keep manual edits, but follow the new name in the generated text – the full name first, then the first name alone
-    const full = to.name.trim();
-    const parts = [full && escape(full), first(to) && \`\\\\b\${escape(first(to))}\\\\b\`].filter(Boolean);
-    if (edited !== null && parts.length) setEdited(edited.replace(new RegExp(parts.join("|"), "g"), (m) => (m === full ? c.name.trim() : first(c))));
-  };
-
-  const send = () => {
-    if (phase !== "draft" || !to.email) return;
-    setEditing(false);
-    setPhase("sending");
-    timers.current.push(
-      window.setTimeout(() => {
-        setPhase("sent");
-        onSend?.({ to, body: \`\${body} \${link.label}: \${link.href}\`, attachment: file });
-      }, 900),
-    );
-  };
-
-  const discard = () => {
-    setEditing(false);
-    setPhase("discarded");
-    onDiscard?.();
-  };
-
-  const undo = () => setPhase("draft");
-
-  const open = phase === "draft" || phase === "sending";
-  const badge =
-    phase === "sent" ? { text: "Sent", tone: "ok" } : phase === "discarded" ? { text: "Discarded", tone: "muted" } : { text: "Ready for review", tone: "ok" };
-
-  return (
-    <div className={["ui-ed", className].filter(Boolean).join(" ")}>
-      <style href="ui-email-draft" precedence="default">
-        {css}
-      </style>
-
-      {/* The record the email is about */}
-      <div className="ui-ed__record">
-        <div className="ui-ed__ref">
-          <span className="ui-ed__id" title={reference}>
-            {reference}
-          </span>
-          {status && (
-            <span className="ui-ed__status" dir="auto" title={status}>
-              {status}
-            </span>
-          )}
-          <span className="ui-ed__amount">{amount}</span>
-        </div>
-        <span className="ui-ed__account" dir="auto">
-          {account}
-        </span>
-      </div>
-
-      {/* Card ↔ receipt, the height glides between them */}
-      <div className="ui-ed__outer" ref={outer}>
-        <div ref={inner}>
-          {open ? (
-            <div className="ui-ed__card" data-sending={phase === "sending" ? "" : undefined}>
-              <div className="ui-ed__meta">
-                <div className="ui-ed__to" ref={menuRef}>
-                  <span className="ui-ed__label">to</span>
-                  {to.email ? (
-                    <button
-                      type="button"
-                      className="ui-ed__recipient"
-                      aria-haspopup="listbox"
-                      aria-expanded={menu}
-                      title={\`\${to.name} <\${to.email}>\`}
-                      onClick={() => setMenu((m) => !m)}
-                    >
-                      <span className="ui-ed__name" dir="auto">
-                        {to.name}
-                      </span>{" "}
-                      <span className="ui-ed__email">({to.email})</span>
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m7 10 5 5 5-5" />
-                      </svg>
-                    </button>
-                  ) : (
-                    <span className="ui-ed__email">No recipient</span>
-                  )}
-                  {menu && (
-                    <ul className="ui-ed__menu" role="listbox" aria-label="Recipient">
-                      {contacts.map((c, i) => (
-                        <li key={\`\${c.email}-\${i}\`}>
-                          <button type="button" role="option" aria-selected={c.email === to.email} onClick={() => pickContact(c)}>
-                            <span className="ui-ed__avatar" aria-hidden="true">
-                              {initials(c.name)}
-                            </span>
-                            <span className="ui-ed__menu-text" dir="auto">
-                              {c.name}
-                              <small>{c.email}</small>
-                            </span>
-                            {c.email === to.email && (
-                              <svg className="ui-ed__tick" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="m6 12.5 4 4 8-9" />
-                              </svg>
-                            )}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                {file ? (
-                  <span className="ui-ed__file">
-                    <Icon>
-                      <path d="m15.5 7.5-6.4 6.4a1.8 1.8 0 0 0 2.5 2.5l6.7-6.7a3.5 3.5 0 0 0-5-5l-6.9 6.9a5.2 5.2 0 0 0 7.4 7.4l6-6" />
-                    </Icon>
-                    <span className="ui-ed__file-name" title={file}>
-                      {file}
-                    </span>
-                    <button type="button" aria-label={\`Remove \${file}\`} onClick={() => setFile(null)}>
-                      <Icon>
-                        <path d="M7 7l10 10M17 7 7 17" />
-                      </Icon>
-                    </button>
-                  </span>
-                ) : (
-                  attachment && (
-                    <button type="button" className="ui-ed__attach" onClick={() => setFile(attachment)}>
-                      <Icon>
-                        <path d="M12 6v12M6 12h12" />
-                      </Icon>
-                      <span className="ui-ed__file-name" title={attachment}>
-                        Attach {attachment}
-                      </span>
-                    </button>
-                  )
-                )}
-              </div>
-
-              <div className="ui-ed__body">
-                {editing ? (
-                  <textarea
-                    ref={textRef}
-                    className="ui-ed__edit"
-                    dir="auto"
-                    value={edited ?? ""}
-                    onChange={(e) => setEdited(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                        e.preventDefault();
-                        send();
-                      }
-                      if (e.key === "Escape") setEditing(false);
-                    }}
-                    onBlur={() => setEditing(false)}
-                    aria-label="Email text"
-                  />
-                ) : (
-                  <p key={toneKey} className="ui-ed__text" dir="auto" onClick={startEditing} title="Click to edit">
-                    {body}{" "}
-                    <a href={link.href} onClick={(e) => e.stopPropagation()}>
-                      {link.label}
-                    </a>
-                  </p>
-                )}
-              </div>
-
-              <div className="ui-ed__actions">
-                <div className="ui-ed__tones" role="group" aria-label="Tone">
-                  {tones.map((t) => (
-                    <button key={t.id} type="button" aria-pressed={tone === t.id && edited === null} onClick={() => pickTone(t.id)}>
-                      {t.label}
-                    </button>
-                  ))}
-                  <button type="button" className="ui-ed__edit-btn" aria-pressed={editing} aria-label="Edit text" onClick={startEditing}>
-                    <Icon>
-                      <path d="M14.5 5.5 18.5 9.5M5 19l1-4L15.5 5.5l4 4L10 19l-5 0Z" />
-                    </Icon>
-                  </button>
-                </div>
-                <div className="ui-ed__buttons">
-                  <button type="button" className="ui-ed__secondary" onClick={discard} disabled={phase === "sending"}>
-                    Discard
-                  </button>
-                  <button type="button" className="ui-ed__primary" onClick={send} disabled={phase === "sending" || !to.email}>
-                    {phase === "sending" ? (
-                      <>
-                        <span className="ui-ed__spinner" aria-hidden="true" />
-                        Sending
-                      </>
-                    ) : (
-                      "Send email"
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="ui-ed__receipt" role="status">
-              <span className="ui-ed__receipt-icon" data-tone={phase === "sent" ? "ok" : "muted"} aria-hidden="true">
-                <Icon>{phase === "sent" ? <path d="m6 12.5 4 4 8-9" /> : <path d="M7 7l10 10M17 7 7 17" />}</Icon>
-              </span>
-              <span className="ui-ed__receipt-text">
-                {phase === "sent" ? (
-                  <>
-                    Sent to <b dir="auto">{to.name}</b>
-                    {file ? \` with \${file}\` : ""}
-                  </>
-                ) : (
-                  "Draft discarded"
-                )}
-              </span>
-              <button type="button" className="ui-ed__undo" onClick={undo}>
-                Undo
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="ui-ed__foot">
-        <span className="ui-ed__agent" title={agent}>
-          {agent}
-        </span>
-        <span className="ui-ed__badge" data-tone={badge.tone} key={badge.text}>
-          {badge.text}
-        </span>
-        {open && <span className="ui-ed__hint">⌘ Enter to send</span>}
-      </div>
-    </div>
-  );
-}
-
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    {children}
-  </svg>
-);
-
-/** The outer box follows the inner box's height, with a transition after the first frame */
-function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
-  const outer = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const o = outer.current;
-    const i = inner.current;
-    if (!o || !i) return;
-    const sync = () => {
-      o.style.height = \`\${i.offsetHeight}px\`;
-    };
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(i);
-    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [inner]);
-  return outer;
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-.ui-ed {
-  --ui-ed-tray: var(--aui-subtle, #f0f0f0);
-  --ui-ed-card: #ffffff;
-  --ui-ed-card-line: var(--aui-border, #e5e5e5);
-  --ui-ed-line: var(--aui-border, #ececec);
-  --ui-ed-ink: var(--aui-ink, #171717);
-  --ui-ed-text: var(--aui-ink, #404040);
-  --ui-ed-muted: var(--aui-muted, #8f8f8f);
-  --ui-ed-chip: #f5f5f5;
-  --ui-ed-chip-line: #ebebeb;
-  --ui-ed-hover: var(--aui-subtle, #f5f5f5);
-  --ui-ed-warn: var(--aui-warning, #b25e00);
-  --ui-ed-warn-bg: #fdeedd;
-  --ui-ed-ok: var(--aui-success, #1e8a4f);
-  --ui-ed-ok-bg: #e6f5ec;
-  --ui-ed-btn-top: #323137;
-  --ui-ed-btn-bottom: #201e25;
-  --ui-ed-btn-ring: #0d0d0d;
-  --ui-ed-btn-text: #ffffff;
-  --ui-ed-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-ed-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --ui-ed-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  width: 100%;
-  max-width: 520px;
-  container-type: inline-size;
-  padding: 6px;
-  border-radius: calc(var(--aui-radius-lg, 16px) + 4px);
-  background: var(--ui-ed-tray);
-  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  color: var(--ui-ed-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-ed *, .ui-ed *::before, .ui-ed *::after { box-sizing: border-box; }
-.ui-ed button { font: inherit; color: inherit; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.ui-ed button:focus-visible, .ui-ed a:focus-visible { outline: 2px solid var(--ui-ed-focus); outline-offset: 2px; }
-.ui-ed svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-
-/* ---------- Record on the tray ---------- */
-
-.ui-ed__record { display: grid; gap: 2px; padding: 8px 10px 10px; }
-.ui-ed__ref { display: flex; align-items: center; gap: 8px; min-width: 0; }
-/* The status gives way first, then the reference – the amount never does */
-.ui-ed__id { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
-.ui-ed__status {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 2px 8px;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  background: var(--ui-ed-warn-bg);
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ui-ed-warn);
-  white-space: nowrap;
-}
-.ui-ed__amount { flex: none; margin-left: auto; white-space: nowrap; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.ui-ed__account { overflow-wrap: anywhere; font-size: 13px; color: var(--ui-ed-muted); }
-
-.ui-ed__outer { position: relative; }
-.ui-ed__outer[data-smooth] { transition: height 360ms var(--ui-ed-ease); }
-
-/* ---------- Email card ---------- */
-
-.ui-ed__card {
-  border: 1px solid var(--ui-ed-card-line);
-  border-radius: var(--aui-radius-lg, 16px);
-  background: var(--aui-surface, var(--ui-ed-card));
-  box-shadow: var(--ui-ed-shadow);
-  animation: ui-ed-in 320ms var(--ui-ed-ease) both;
-  transition: opacity 220ms ease;
-}
-.ui-ed__card[data-sending] { opacity: 0.7; pointer-events: none; }
-
-.ui-ed__meta {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 14px;
-  padding: 12px 0 11px;
-  border-bottom: 1px solid var(--ui-ed-line);
-}
-.ui-ed__to { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.ui-ed__label { font-size: 13px; color: var(--ui-ed-muted); }
-.ui-ed__recipient {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  height: 26px;
-  padding: 0 6px 0 8px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  background: var(--ui-ed-chip);
-  box-shadow: inset 0 0 0 1px var(--aui-border, var(--ui-ed-chip-line));
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  transition: background-color 160ms ease;
-}
-.ui-ed__recipient:hover { background: color-mix(in srgb, var(--ui-ed-chip) 80%, var(--ui-ed-ink) 6%); }
-/* A long name shortens; the address gives way before it */
-.ui-ed__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ui-ed__email { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ui-ed-muted); }
-.ui-ed__recipient svg { width: 14px; height: 14px; color: var(--ui-ed-muted); transition: transform 220ms var(--ui-ed-ease); }
-.ui-ed__recipient[aria-expanded="true"] svg { transform: rotate(180deg); }
-
-.ui-ed__menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 18px;
-  z-index: 5;
-  display: grid;
-  gap: 2px;
-  min-width: 250px;
-  max-width: calc(100cqw - 36px);
-  max-height: 288px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: 0;
-  padding: 5px;
-  list-style: none;
-  border-radius: calc(var(--aui-radius-lg, 16px) - 4px);
-  background: var(--aui-overlay, var(--ui-ed-card));
-  box-shadow: var(--aui-shadow-popover, 0 0 0 1px var(--ui-ed-card-line), 0 10px 30px rgba(0, 0, 0, 0.1));
-  animation: ui-ed-menu 200ms var(--ui-ed-ease) both;
-  transform-origin: top left;
-}
-.ui-ed__menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 8px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  background: none;
-  text-align: left;
-  font-size: 13px;
-}
-.ui-ed__menu button:hover { background: var(--ui-ed-hover); }
-.ui-ed__avatar {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--ui-ed-chip);
-  box-shadow: inset 0 0 0 1px var(--ui-ed-chip-line);
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--ui-ed-text);
-}
-.ui-ed__menu-text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ui-ed__menu-text small { font-size: 12px; color: var(--ui-ed-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ui-ed__tick { color: var(--ui-ed-ink); }
-
-.ui-ed__file {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  font-size: 13px;
-  color: var(--ui-ed-muted);
-  white-space: nowrap;
-}
-/* The file name shortens, the remove button always stays in reach */
-.ui-ed__file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ui-ed__file button,
-.ui-ed__attach {
-  display: grid;
-  place-items: center;
-  border: 0;
-  background: none;
-  color: var(--ui-ed-muted) !important;
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.ui-ed__file button { flex: none; width: 20px; height: 20px; padding: 0; border-radius: calc(var(--aui-radius-sm, 7px) - 1px); }
-.ui-ed__file button svg { width: 13px; height: 13px; }
-.ui-ed__file button:hover { background: var(--ui-ed-hover); color: var(--ui-ed-ink) !important; }
-.ui-ed__attach { display: inline-flex; min-width: 0; gap: 4px; padding: 3px 6px; border-radius: calc(var(--aui-radius-sm, 7px) + 1px); font-size: 13px; white-space: nowrap; }
-.ui-ed__attach:hover { background: var(--ui-ed-hover); color: var(--ui-ed-ink) !important; }
-
-/* Body */
-.ui-ed__body { padding: 12px 14px 4px; }
-.ui-ed__text {
-  margin: -4px -6px;
-  padding: 4px 6px;
-  border-radius: calc(var(--aui-radius, 10px) - 2px);
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--ui-ed-text);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  cursor: text;
-  transition: background-color 160ms ease;
-  animation: ui-ed-fade 280ms ease both;
-}
-.ui-ed__text:hover { background: var(--ui-ed-hover); }
-.ui-ed__text a {
-  color: var(--ui-ed-text);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--ui-ed-text) 35%, transparent);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
-}
-.ui-ed__text a:hover { text-decoration-color: currentColor; }
-.ui-ed__edit {
-  display: block;
-  width: calc(100% + 12px);
-  margin: -4px -6px;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: calc(var(--aui-radius, 10px) - 2px);
-  background: var(--ui-ed-hover);
-  box-shadow: inset 0 0 0 1px var(--aui-border, var(--ui-ed-chip-line));
-  outline: none;
-  resize: none;
-  overflow: hidden;
-  font: inherit;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--ui-ed-ink);
-}
-
-/* Actions */
-.ui-ed__actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 10px 10px 14px;
-}
-.ui-ed__tones { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
-.ui-ed__tones button {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  background: none;
-  font-size: 12.5px;
-  color: var(--ui-ed-muted) !important;
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.ui-ed__tones button:hover { color: var(--ui-ed-ink) !important; }
-.ui-ed__tones button[aria-pressed="true"] { background: var(--aui-subtle, var(--ui-ed-chip)); color: var(--ui-ed-ink) !important; box-shadow: inset 0 0 0 1px var(--aui-border, var(--ui-ed-chip-line)); }
-.ui-ed__tones .ui-ed__edit-btn { width: 28px; padding: 0; justify-content: center; margin-left: 4px; }
-.ui-ed__buttons { display: flex; gap: 8px; margin-left: auto; }
-.ui-ed__secondary,
-.ui-ed__primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--aui-radius, 10px);
-  font-size: 14px;
-  font-weight: 500;
-  transition: background-color 160ms ease, transform 160ms ease, filter 160ms ease;
-}
-.ui-ed__secondary { background: var(--ui-ed-card); box-shadow: inset 0 0 0 1px var(--ui-ed-card-line); color: var(--ui-ed-text) !important; }
-.ui-ed__secondary:hover { background: var(--ui-ed-hover); }
-.ui-ed__primary {
-  background: linear-gradient(180deg, var(--ui-ed-btn-top), var(--ui-ed-btn-bottom));
-  box-shadow: 0 0 0 1px var(--ui-ed-btn-ring), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  color: var(--ui-ed-btn-text) !important;
-}
-.ui-ed__primary:hover { filter: brightness(1.12); }
-.ui-ed__secondary:active, .ui-ed__primary:active { transform: scale(0.98); }
-.ui-ed__spinner {
-  width: 13px;
-  height: 13px;
-  border: 1.8px solid color-mix(in srgb, var(--ui-ed-btn-text) 30%, transparent);
-  border-top-color: var(--ui-ed-btn-text);
-  border-radius: 50%;
-  animation: ui-ed-spin 700ms linear infinite;
-}
-
-/* ---------- Receipt after send / discard ---------- */
-
-.ui-ed__receipt {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 10px 12px 12px;
-  border: 1px solid var(--ui-ed-card-line);
-  border-radius: var(--aui-radius-lg, 16px);
-  background: var(--aui-surface, var(--ui-ed-card));
-  box-shadow: var(--ui-ed-shadow);
-  font-size: 14px;
-  color: var(--ui-ed-text);
-  animation: ui-ed-in 320ms var(--ui-ed-ease) both;
-}
-.ui-ed__receipt b { font-weight: 500; color: var(--ui-ed-ink); }
-.ui-ed__receipt-icon {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--ui-ed-chip);
-  color: var(--ui-ed-muted);
-}
-.ui-ed__receipt-icon[data-tone="ok"] { background: var(--ui-ed-ok-bg); color: var(--ui-ed-ok); }
-.ui-ed__receipt-icon svg { width: 14px; height: 14px; stroke-width: 2.2; }
-.ui-ed__receipt-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-ed__undo {
-  padding: 4px 8px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  background: none;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ui-ed-ink) !important;
-  transition: background-color 160ms ease;
-}
-.ui-ed__undo:hover { background: var(--ui-ed-hover); }
-
-/* ---------- Footer on the tray ---------- */
-
-.ui-ed__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 10px 6px; }
-.ui-ed__agent { min-width: 0; overflow-wrap: anywhere; font-size: 14px; color: var(--ui-ed-ink); }
-.ui-ed__badge {
-  flex: none;
-  white-space: nowrap;
-  padding: 2px 8px;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  font-size: 12.5px;
-  font-weight: 500;
-  animation: ui-ed-fade 260ms ease both;
-}
-.ui-ed__badge[data-tone="ok"] { background: var(--ui-ed-ok-bg); color: var(--ui-ed-ok); }
-.ui-ed__badge[data-tone="muted"] { background: var(--aui-subtle, var(--ui-ed-chip)); color: var(--ui-ed-muted); }
-.ui-ed__hint { margin-left: auto; font-size: 12px; color: var(--ui-ed-muted); }
-
-@keyframes ui-ed-in { from { opacity: 0; transform: translateY(4px) scale(0.99); } }
-@keyframes ui-ed-fade { from { opacity: 0; } }
-@keyframes ui-ed-menu { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
-@keyframes ui-ed-spin { to { transform: rotate(360deg); } }
-
-@media (max-width: 480px) {
-  .ui-ed__email, .ui-ed__hint { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-ed__outer[data-smooth] { transition: none; }
-  .ui-ed__card, .ui-ed__receipt, .ui-ed__text, .ui-ed__badge, .ui-ed__menu { animation: none; }
-}
-
-
-/* Text fields: no focus box while typing – also against global :focus-visible rules of the host page */
-.ui-ed input:not([type="checkbox"]):not([type="radio"]):focus-visible,
-.ui-ed textarea:focus-visible,
-.ui-ed [contenteditable]:focus-visible { outline: none; }
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-ed {
-  --ui-ed-tray: var(--aui-subtle, #161618);
-  --ui-ed-card: #232326;
-  --ui-ed-card-line: var(--aui-border, rgba(255, 255, 255, 0.08));
-  --ui-ed-line: var(--aui-border, rgba(255, 255, 255, 0.07));
-  --ui-ed-ink: var(--aui-ink, #ededed);
-  --ui-ed-text: var(--aui-ink, #c4c4c4);
-  --ui-ed-muted: var(--aui-muted, #8f8f8f);
-  --ui-ed-chip: #2a2a2d;
-  --ui-ed-chip-line: rgba(255, 255, 255, 0.08);
-  --ui-ed-hover: var(--aui-subtle, rgba(255, 255, 255, 0.05));
-  --ui-ed-warn: var(--aui-orange, #f2a15c);
-  --ui-ed-warn-bg: color-mix(in srgb, var(--aui-orange, #f2a15c) 14%, transparent);
-  --ui-ed-ok: var(--aui-success, #7dcf9f);
-  --ui-ed-ok-bg: color-mix(in srgb, var(--aui-green, #7dcf9f) 14%, transparent);
-  --ui-ed-btn-top: #f4f4f5;
-  --ui-ed-btn-bottom: #e4e4e7;
-  --ui-ed-btn-ring: rgba(0, 0, 0, 0.6);
-  --ui-ed-btn-text: #121213;
-  --ui-ed-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  --ui-ed-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),e("k",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { createElement, type ComponentPropsWithRef, type ReactNode } from "react";
-
-/*
- * Empty State – a single self-contained file, clean style.
- * What a list, table or panel shows while there is nothing in it: an icon on a soft tile, a title, one line on what
- * will show up here, and a button for the first step. Framed in a quiet drop area, or bare inside a panel.
- * The styles are injected below, so no extra files are needed.
- */
-
-/** An icon from Hugeicons (e.g. \`import { Plug01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
-export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
-
-export type EmptyStateProps = Omit<ComponentPropsWithRef<"div">, "title"> & {
-  /** What's empty, e.g. "No schedules yet" */
-  title: ReactNode;
-  /** One line on what will show up here, or how to get there */
-  text?: ReactNode;
-  /** The first step – usually a small secondary Button; several buttons sit in a row */
-  action?: ReactNode;
-  /** The glyph on the tile: an inline SVG or a Hugeicons icon object. Defaults to a file; null shows no tile */
-  icon?: ReactNode | HugeIcon;
-  /** Without the frame – for a panel or page where it is the only content */
-  bare?: boolean;
-  /** Fills its parent's height and centres itself in it – for a list or table area that keeps its size */
-  tall?: boolean;
-};
-
-export function EmptyState({ title, text, action, icon = FILE, bare, tall, className, ...rest }: EmptyStateProps) {
-  return (
-    <>
-      {/* React 19 hoists this into <head> once, no matter how many render */}
-      <style href="ui-empty-state-clean" precedence="default">
-        {css}
-      </style>
-      <div className={["ui-estc", className].filter(Boolean).join(" ")} data-bare={bare || undefined} data-tall={tall || undefined} {...rest}>
-        {/* icon={null}: no tile at all, the title moves up */}
-        {icon != null && icon !== false && (
-          <span className="ui-estc__icon" aria-hidden="true">
-            <Glyph icon={icon} />
-          </span>
-        )}
-        <p className="ui-estc__title">{title}</p>
-        {text != null && text !== false && <p className="ui-estc__text">{text}</p>}
-        {action != null && action !== false && <div className="ui-estc__action">{action}</div>}
-      </div>
-    </>
-  );
-}
-
-const isHugeIcon = (icon: unknown): icon is HugeIcon =>
-  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
-
-/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
-function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
-  if (!isHugeIcon(icon)) return <>{icon}</>;
-  return (
-    <svg viewBox="0 0 24 24" fill="none" focusable="false">
-      {icon.map(([tag, { key, ...attrs }], i) =>
-        createElement(tag, { ...attrs, key: String(key ?? i), ...("strokeWidth" in attrs ? { strokeWidth: STROKE } : null) }),
-      )}
-    </svg>
-  );
-}
-const STROKE = 1.9;
-
-/** The default glyph: a file – Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
-const line = { stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5" };
-const FILE: HugeIcon = [
-  ["path", { d: "M8 17H16", ...line }],
-  ["path", { d: "M8 13H12", ...line }],
-  [
-    "path",
-    {
-      d: "M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5M20 10.6569V14C20 17.7712 20 19.6569 18.8284 20.8284C17.6569 22 15.7712 22 12 22C8.22876 22 6.34315 22 5.17157 20.8284C4 19.6569 4 17.7712 4 14V9.45584C4 6.21082 4 4.58831 4.88607 3.48933C5.06508 3.26731 5.26731 3.06508 5.48933 2.88607C6.58831 2 8.21082 2 11.4558 2C12.1614 2 12.5141 2 12.8372 2.11401C12.9044 2.13772 12.9702 2.165 13.0345 2.19575C13.3436 2.34355 13.593 2.593 14.0919 3.09188L18.8284 7.82843C19.4065 8.40649 19.6955 8.69552 19.8478 9.06306C20 9.4306 20 9.83935 20 10.6569Z",
-      ...line,
-    },
-  ],
-];
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-estc (see Theming in the docs) */
-.ui-estc {
-  --ui-estc-title: var(--aui-ink, #000000);
-  --ui-estc-text: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-estc-icon: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-estc-tile: var(--aui-subtle, rgba(0, 0, 0, 0.04));
-  --ui-estc-frame: rgba(0, 0, 0, 0.02);
-  --ui-estc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  box-sizing: border-box;
-  min-width: 0;
-  padding: 48px 24px 52px;
-  border-radius: calc(var(--aui-radius-lg, 10px) + 2px);
-  background: var(--ui-estc-frame);
-  box-shadow: inset 0 0 0 0.5px var(--ui-estc-line);
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  text-align: center;
-  -webkit-font-smoothing: antialiased;
-}
-/* bare: no frame – the panel or page around it is the frame */
-.ui-estc[data-bare] {
-  padding: 0;
-  background: none;
-  box-shadow: none;
-}
-/* tall: fills its parent's height, the content in the middle */
-.ui-estc[data-tall] {
-  justify-content: center;
-  min-height: 100%;
-}
-
-.ui-estc__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 11px;
-  background: var(--ui-estc-tile);
-  color: var(--ui-estc-icon);
-}
-.ui-estc__icon > svg,
-.ui-estc__icon > img {
-  display: block;
-  width: 18px;
-  height: 18px;
-}
-.ui-estc__title {
-  max-width: 100%;
-  margin: 0;
-  font-weight: 500;
-  color: var(--ui-estc-title);
-  overflow-wrap: anywhere;
-}
-.ui-estc__icon + .ui-estc__title { margin-top: 16px; }
-.ui-estc__text {
-  max-width: 430px;
-  margin: 4px 0 0;
-  color: var(--ui-estc-text);
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.ui-estc__action {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-/* Small screens: a tighter frame */
-@media (max-width: 560px) {
-  .ui-estc:not([data-bare]) {
-    padding: 36px 18px 40px;
-  }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-estc {
-  --ui-estc-title: var(--aui-ink, #ffffff);
-  --ui-estc-text: var(--aui-muted, rgba(255, 255, 255, 0.45));
-  --ui-estc-icon: var(--aui-muted, rgba(255, 255, 255, 0.45));
-  --ui-estc-tile: var(--aui-subtle, rgba(255, 255, 255, 0.06));
-  --ui-estc-frame: rgba(255, 255, 255, 0.03);
-  --ui-estc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),e("l",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { createElement, type ComponentPropsWithRef, type ReactNode } from "react";
-
-/*
- * Empty State – a single self-contained file.
- * What a list, table or panel shows while there is nothing in it: an icon on a soft tile, a title, one line on what
- * will show up here, and a button for the first step. Framed in a dashed drop area, or bare inside a panel.
- * The styles are injected below, so no extra files are needed.
- */
-
-/** An icon from Hugeicons (e.g. \`import { Plug01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
-export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
-
-export type EmptyStateProps = Omit<ComponentPropsWithRef<"div">, "title"> & {
-  /** What's empty, e.g. "No schedules yet" */
-  title: ReactNode;
-  /** One line on what will show up here, or how to get there */
-  text?: ReactNode;
-  /** The first step – usually a small secondary Button; several buttons sit in a row */
-  action?: ReactNode;
-  /** The glyph on the tile: an inline SVG or a Hugeicons icon object. Defaults to a file; null shows no tile */
-  icon?: ReactNode | HugeIcon;
-  /** Without the frame – for a panel or page where it is the only content */
-  bare?: boolean;
-  /** Fills its parent's height and centres itself in it – for a list or table area that keeps its size */
-  tall?: boolean;
-};
-
-export function EmptyState({ title, text, action, icon = FILE, bare, tall, className, ...rest }: EmptyStateProps) {
-  return (
-    <>
-      {/* React 19 hoists this into <head> once, no matter how many render */}
-      <style href="ui-empty-state" precedence="default">
-        {css}
-      </style>
-      <div className={["ui-est", className].filter(Boolean).join(" ")} data-bare={bare || undefined} data-tall={tall || undefined} {...rest}>
-        {/* icon={null}: no tile at all, the title moves up */}
-        {icon != null && icon !== false && (
-          <span className="ui-est__icon" aria-hidden="true">
-            <Glyph icon={icon} />
-          </span>
-        )}
-        <p className="ui-est__title">{title}</p>
-        {text != null && text !== false && <p className="ui-est__text">{text}</p>}
-        {action != null && action !== false && <div className="ui-est__action">{action}</div>}
-      </div>
-    </>
-  );
-}
-
-const isHugeIcon = (icon: unknown): icon is HugeIcon =>
-  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
-
-/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
-function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
-  if (!isHugeIcon(icon)) return <>{icon}</>;
-  return (
-    <svg viewBox="0 0 24 24" fill="none" focusable="false">
-      {icon.map(([tag, { key, ...attrs }], i) =>
-        createElement(tag, { ...attrs, key: String(key ?? i), ...("strokeWidth" in attrs ? { strokeWidth: STROKE } : null) }),
-      )}
-    </svg>
-  );
-}
-const STROKE = 1.75;
-
-/** The default glyph: a file – Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
-const line = { stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5" };
-const FILE: HugeIcon = [
-  ["path", { d: "M8 17H16", ...line }],
-  ["path", { d: "M8 13H12", ...line }],
-  [
-    "path",
-    {
-      d: "M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5M20 10.6569V14C20 17.7712 20 19.6569 18.8284 20.8284C17.6569 22 15.7712 22 12 22C8.22876 22 6.34315 22 5.17157 20.8284C4 19.6569 4 17.7712 4 14V9.45584C4 6.21082 4 4.58831 4.88607 3.48933C5.06508 3.26731 5.26731 3.06508 5.48933 2.88607C6.58831 2 8.21082 2 11.4558 2C12.1614 2 12.5141 2 12.8372 2.11401C12.9044 2.13772 12.9702 2.165 13.0345 2.19575C13.3436 2.34355 13.593 2.593 14.0919 3.09188L18.8284 7.82843C19.4065 8.40649 19.6955 8.69552 19.8478 9.06306C20 9.4306 20 9.83935 20 10.6569Z",
-      ...line,
-    },
-  ],
-];
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-est (see Theming in the docs) */
-.ui-est {
-  --ui-est-title: var(--aui-ink, #171717);
-  --ui-est-text: var(--aui-muted, #737373);
-  --ui-est-icon: var(--aui-muted, #737373);
-  --ui-est-tile: var(--aui-surface, #ffffff);
-  --ui-est-tile-line: var(--aui-border, #e5e5e5);
-  --ui-est-tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --ui-est-frame: #fafafa;
-  --ui-est-line: var(--aui-border, #e5e5e5);
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  box-sizing: border-box;
-  min-width: 0;
-  padding: 48px 24px 52px;
-  border: 1px dashed var(--ui-est-line);
-  border-radius: calc(var(--aui-radius, 12px) + 4px);
-  background: var(--ui-est-frame);
-  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 14px;
-  line-height: 21px;
-  letter-spacing: -0.01em;
-  text-align: center;
-  -webkit-font-smoothing: antialiased;
-}
-/* bare: no frame – the panel or page around it is the frame */
-.ui-est[data-bare] {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-/* tall: fills its parent's height, the content in the middle */
-.ui-est[data-tall] {
-  justify-content: center;
-  min-height: 100%;
-}
-
-/* The icon on a small white card */
-.ui-est__icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  box-sizing: border-box;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--ui-est-tile-line);
-  border-radius: 12px;
-  background: var(--ui-est-tile);
-  box-shadow: var(--ui-est-tile-shadow);
-  color: var(--ui-est-icon);
-}
-.ui-est__icon > svg,
-.ui-est__icon > img {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-.ui-est__title {
-  max-width: 100%;
-  margin: 0;
-  font-weight: 500;
-  color: var(--ui-est-title);
-  overflow-wrap: anywhere;
-}
-.ui-est__icon + .ui-est__title { margin-top: 16px; }
-.ui-est__text {
-  max-width: 430px;
-  margin: 4px 0 0;
-  font-size: 13.5px;
-  line-height: 20px;
-  color: var(--ui-est-text);
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.ui-est__action {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-/* Small screens: a tighter frame */
-@media (max-width: 560px) {
-  .ui-est:not([data-bare]) {
-    padding: 36px 18px 40px;
-  }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-est {
-  --ui-est-title: var(--aui-ink, #ededed);
-  --ui-est-text: var(--aui-muted, #8f8f8f);
-  --ui-est-icon: var(--aui-muted, #8f8f8f);
-  --ui-est-tile: var(--aui-surface, #232326);
-  --ui-est-tile-line: var(--aui-border, rgba(255, 255, 255, 0.1));
-  --ui-est-tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ui-est-frame: rgba(255, 255, 255, 0.02);
-  --ui-est-line: var(--aui-border, rgba(255, 255, 255, 0.12));
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),e("m",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-
-/*
- * Filter Menu (Clean) – grouped filters with chips, in a single self-contained file.
- * Clean style: no tray – one white card with hairline shadows, gray tab-like chips on one line ("+N" for the rest),
- * quiet rows with a subtle hover, blue checkboxes and the keyboard hints as the card's last row.
- * Active filters sit on top as removable chips; below, collapsible groups list their options as checkboxes
- * with a count of what's picked. Arrow keys move through groups and options, Enter or Space picks,
- * ← and → fold a group. Heights glide when groups open or chips come and go.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type FilterOption = { id: string; label: string };
-
-export type FilterGroup = {
-  id: string;
-  label: string;
-  options: FilterOption[];
-  /** Put in front of the option on its chip, e.g. "Score: " → "Score: 80–90" */
-  chipPrefix?: string;
-};
-
-/** Picked option ids per group id */
-export type FilterValue = Record<string, string[]>;
-
-export type FilterMenuProps = {
-  groups: FilterGroup[];
-  /** Controlled value */
-  value?: FilterValue;
-  /** Starting value when uncontrolled */
-  defaultValue?: FilterValue;
-  onChange?: (value: FilterValue) => void;
-  /** Groups that start open – by default the first one */
-  defaultOpen?: string[];
-  title?: string;
-  /** Show the keyboard hints as the last row of the card */
-  hints?: boolean;
-  className?: string;
-};
-
-type Row = { kind: "group"; group: FilterGroup; gi: number } | { kind: "option"; group: FilterGroup; option: FilterOption; gi: number; oi: number };
-
-/** Gap between chips, in px – matches the CSS */
-const CHIP_GAP = 4;
-
-export function FilterMenu({
-  groups: rawGroups,
-  value,
-  defaultValue = {},
-  onChange,
-  defaultOpen,
-  title = "Filters",
-  hints = true,
-  className,
-}: FilterMenuProps) {
-  // Gaps, groups without an options list and options without a label are skipped; ids stay as given
-  const groups = (Array.isArray(rawGroups) ? rawGroups : [])
-    .filter((g): g is FilterGroup => !!g && typeof g === "object")
-    .map((g) => ({
-      ...g,
-      label: String(g.label ?? ""),
-      options: (Array.isArray(g.options) ? g.options : []).filter((o): o is FilterOption => !!o && typeof o === "object").map((o) => ({ ...o, label: String(o.label ?? "") })),
-    }));
-  const uid = useId();
-  const [inner, setInner] = useState<FilterValue>(defaultValue);
-  const picked = value ?? inner;
-  const [open, setOpen] = useState<Set<string>>(() => new Set(defaultOpen ?? groups.slice(0, 1).map((g) => g.id)));
-  const [focus, setFocus] = useState<string | null>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const chipsInner = useRef<HTMLDivElement>(null);
-  const chipsOuter = useSmoothHeight(chipsInner);
-  const measure = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(Infinity);
-
-  const commit = (next: FilterValue) => {
-    if (value === undefined) setInner(next);
-    onChange?.(next);
-  };
-  // Only lists count – a string or a stray value in \`value\` picks nothing
-  const pickedIn = (g: string) => (Array.isArray(picked[g]) ? picked[g] : []);
-  const isOn = (g: string, o: string) => pickedIn(g).includes(o);
-  const toggle = (g: string, o: string) => {
-    const cur = pickedIn(g);
-    commit({ ...picked, [g]: cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o] });
-  };
-  const toggleGroup = (g: string) =>
-    setOpen((s) => {
-      const next = new Set(s);
-      if (next.has(g)) next.delete(g);
-      else next.add(g);
-      return next;
-    });
-
-  // Chips in the order of the groups and their options – one per picked id, even if an id repeats
-  const seen = new Set<string>();
-  const chips = groups.flatMap((g) =>
-    g.options
-      .filter((o) => isOn(g.id, o.id) && !seen.has(\`\${g.id}\\u0000\${o.id}\`) && !!seen.add(\`\${g.id}\\u0000\${o.id}\`))
-      .map((o) => ({ group: g, option: o, label: \`\${g.chipPrefix ?? ""}\${o.label}\` })),
-  );
-  const chipKey = chips.map((c) => \`\${c.group.id}:\${c.option.id}:\${c.label}\`).join("|");
-
-  // One line only: as many chips as fit, the rest hide behind "+N".
-  // A hidden copy of the chips (plus a "+99" sample) is measured to know their widths before they are placed.
-  useLayoutEffect(() => {
-    const row = chipsInner.current;
-    const list = measure.current;
-    if (!row || !list) return;
-    const place = () => {
-      const widths = [...list.children].map((el) => (el as HTMLElement).offsetWidth + CHIP_GAP);
-      const more = widths.pop() ?? 0;
-      const style = getComputedStyle(row);
-      const room = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + CHIP_GAP;
-      let used = 0;
-      let n = 0;
-      for (; n < widths.length; n++) {
-        const rest = n + 1 < widths.length ? more : 0;
-        if (used + widths[n] + rest > room) break;
-        used += widths[n];
-      }
-      setFit(n);
-    };
-    place();
-    const ro = new ResizeObserver(place);
-    ro.observe(row);
-    return () => ro.disconnect();
-  }, [chipKey]);
-
-  const shown = chips.slice(0, fit);
-  const hidden = chips.slice(fit);
-
-  // Everything the arrow keys can reach, top to bottom
-  // Keys come from positions, so groups or options that share an id stay reachable
-  const rows: Row[] = groups.flatMap((g, gi) => [
-    { kind: "group", group: g, gi } as Row,
-    ...(open.has(g.id) ? g.options.map((o, oi) => ({ kind: "option", group: g, option: o, gi, oi }) as Row) : []),
-  ]);
-  const keyOf = (r: Row) => (r.kind === "group" ? \`g:\${r.gi}\` : \`o:\${r.gi}:\${r.oi}\`);
-
-  const moveTo = (key: string) => {
-    setFocus(key);
-    listRef.current?.querySelector<HTMLElement>(\`[data-key="\${CSS.escape(key)}"]\`)?.focus();
-  };
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = rows.findIndex((r) => keyOf(r) === focus);
-    const row = rows[i];
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const next = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))] ?? rows[0];
-      moveTo(keyOf(next));
-    } else if (e.key === "Home" || e.key === "End") {
-      e.preventDefault();
-      moveTo(keyOf(rows[e.key === "Home" ? 0 : rows.length - 1]));
-    } else if (row && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-      e.preventDefault();
-      const g = row.group.id;
-      if (e.key === "ArrowRight" && !open.has(g)) toggleGroup(g);
-      if (e.key === "ArrowLeft") {
-        if (open.has(g)) toggleGroup(g);
-        moveTo(\`g:\${row.gi}\`);
-      }
-    } else if (row && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      if (row.kind === "group") toggleGroup(row.group.id);
-      else toggle(row.group.id, row.option.id);
-    }
-  };
-
-  return (
-    <div className={["ui-fmc", className].filter(Boolean).join(" ")}>
-      {/* React 19 hoists this into <head> once, no matter how many menus render */}
-      <style href="ui-filter-menu-clean" precedence="default">
-        {css}
-      </style>
-
-      <div className="ui-fmc__head">
-        <span className="ui-fmc__title" dir="auto" title={title}>
-          {title}
-        </span>
-        <button type="button" className="ui-fmc__clear" disabled={chips.length === 0} onClick={() => commit({})}>
-          Clear all
-        </button>
-      </div>
-
-      {/* Active filters on one line – the box glides to its new height as the line appears or goes */}
-      <div className="ui-fmc__chips-outer" ref={chipsOuter}>
-        <div className="ui-fmc__chips" ref={chipsInner} data-empty={chips.length === 0 || undefined} aria-live="polite">
-          {/* Hidden copy, only to measure how many chips fit on the line */}
-          <div className="ui-fmc__measure" ref={measure} aria-hidden="true">
-            {chips.map((c, i) => (
-              <span key={i} className="ui-fmc__chip">
-                <span className="ui-fmc__chip-label">{c.label}</span>
-                <span className="ui-fmc__chip-x" />
-              </span>
-            ))}
-            <span className="ui-fmc__chip ui-fmc__more">+99</span>
-          </div>
-          {shown.map((c, i) => (
-            <span key={i} className="ui-fmc__chip">
-              <span className="ui-fmc__chip-label" dir="auto" title={c.label}>
-                {c.label}
-              </span>
-              <button type="button" className="ui-fmc__chip-x" aria-label={\`Remove \${c.label}\`} onClick={() => toggle(c.group.id, c.option.id)}>
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
-                </svg>
-              </button>
-            </span>
-          ))}
-          {hidden.length > 0 && (
-            <span
-              className="ui-fmc__chip ui-fmc__more"
-              title={hidden.map((c) => c.label).join(", ")}
-              aria-label={\`\${hidden.length} more: \${hidden.map((c) => c.label).join(", ")}\`}
-            >
-              <span key={hidden.length} className="ui-fmc__roll">
-                +{hidden.length}
-              </span>
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="ui-fmc__groups" ref={listRef} onKeyDown={onKeyDown}>
-        {groups.map((g, gi) => {
-          const isOpen = open.has(g.id);
-          const count = new Set(pickedIn(g.id).filter((id) => g.options.some((o) => o.id === id))).size;
-          const gKey = \`g:\${gi}\`;
-          return (
-            <section key={\`\${g.id}#\${gi}\`} className="ui-fmc__group" data-open={isOpen ? "" : undefined}>
-              <button
-                type="button"
-                className="ui-fmc__group-head"
-                data-key={gKey}
-                tabIndex={focus === gKey || (focus === null && gi === 0) ? 0 : -1}
-                aria-expanded={isOpen}
-                aria-controls={\`\${uid}-\${gi}\`}
-                onFocus={() => setFocus(gKey)}
-                onClick={() => toggleGroup(g.id)}
-              >
-                <svg className="ui-fmc__chevron" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M4.5 6.25 8 9.75l3.5-3.5" />
-                </svg>
-                <span className="ui-fmc__group-label" dir="auto" title={g.label}>
-                  {g.label}
-                </span>
-                <span className="ui-fmc__group-count">{g.options.length.toLocaleString("en-US")}</span>
-                <span className="ui-fmc__group-picked" aria-live="polite">
-                  {count > 0 && (
-                    <span key={count} className="ui-fmc__roll">
-                      {\`\${count} filter\${count === 1 ? "" : "s"}\`}
-                    </span>
-                  )}
-                </span>
-              </button>
-              {/* Opens and closes by animating its grid row from 0 to the content height */}
-              <div className="ui-fmc__panel" id={\`\${uid}-\${gi}\`} role="group" aria-label={g.label}>
-                <div className="ui-fmc__panel-inner">
-                  {g.options.map((o, oi) => {
-                    const key = \`o:\${gi}:\${oi}\`;
-                    const on = isOn(g.id, o.id);
-                    return (
-                      <button
-                        key={\`\${o.id}#\${oi}\`}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={on}
-                        className="ui-fmc__option"
-                        data-key={key}
-                        tabIndex={isOpen && focus === key ? 0 : -1}
-                        onFocus={() => setFocus(key)}
-                        onClick={() => toggle(g.id, o.id)}
-                      >
-                        <span className="ui-fmc__box" aria-hidden="true">
-                          <svg viewBox="0 0 16 16">
-                            <path d="m4.25 8.25 2.5 2.5 5-5.5" />
-                          </svg>
-                        </span>
-                        <span className="ui-fmc__option-label" dir="auto" title={o.label}>
-                          {o.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
-          );
-        })}
-      </div>
-
-      {/* The last row of the card, under a hairline */}
-      {hints && (
-        <div className="ui-fmc__hints" aria-hidden="true">
-          <span className="ui-fmc__hint">
-            <kbd>↑</kbd>
-            <kbd>↓</kbd>
-            <span>to navigate</span>
-          </span>
-          <span className="ui-fmc__hint">
-            <kbd>↵</kbd>
-            <span>to select</span>
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The outer box follows the inner box's height, with a transition after the first frame */
-function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
-  const outer = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const o = outer.current;
-    const i = inner.current;
-    if (!o || !i) return;
-    const sync = () => {
-      o.style.height = \`\${i.offsetHeight}px\`;
-    };
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(i);
-    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [inner]);
-  return outer;
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-fmc */
-.ui-fmc {
-  --ui-fmc-card: #ffffff;
-  --ui-fmc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-fmc-strong: var(--aui-ink, #000000);
-  --ui-fmc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
-  --ui-fmc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-fmc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
-  --ui-fmc-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
-  --ui-fmc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
-  --ui-fmc-fill: rgba(0, 0, 0, 0.06);
-  --ui-fmc-fill-strong: rgba(0, 0, 0, 0.1);
-  --ui-fmc-wash: var(--aui-subtle, rgba(0, 0, 0, 0.03));
-  --ui-fmc-box-ring: var(--aui-border-strong, rgba(0, 0, 0, 0.22));
-  --ui-fmc-accent: rgba(0, 96, 226, 0.765);
-  --ui-fmc-check: #ffffff;
-  --ui-fmc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  /* Strokes are shadows: a 0.5px hairline plus a soft lift */
-  --ui-fmc-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-fmc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  --ui-fmc-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 400px;
-  container-type: inline-size;
-  overflow: hidden;
-  border-radius: var(--aui-radius-lg, 10px);
-  background: var(--aui-surface, var(--ui-fmc-card));
-  box-shadow: var(--aui-shadow-card, var(--ui-fmc-shadow));
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  color: var(--ui-fmc-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-fmc *, .ui-fmc *::before, .ui-fmc *::after { box-sizing: border-box; }
-:where(.ui-fmc) button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-:where(.ui-fmc) svg { display: block; flex: none; }
-.ui-fmc button:focus-visible { outline: 2px solid var(--ui-fmc-focus); outline-offset: 2px; }
-
-/* ---------- Header ---------- */
-
-.ui-fmc__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 10px 8px 16px; }
-.ui-fmc__title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; font-size: 15px; line-height: 24px; font-weight: 500; color: var(--ui-fmc-strong); }
-/* Clear all: a quiet ghost button */
-.ui-fmc__clear {
-  flex: none;
-  height: 28px;
-  padding: 0 8px !important;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ui-fmc-text);
-  transition: color 160ms ease, background-color 160ms ease;
-}
-.ui-fmc__clear:hover:not(:disabled) { background: var(--ui-fmc-wash); color: var(--ui-fmc-ink); }
-.ui-fmc__clear:disabled { color: var(--ui-fmc-faint); cursor: default; }
-
-/* ---------- Chips: one line, the rest go into "+N" ---------- */
-
-.ui-fmc__chips-outer { overflow: hidden; }
-.ui-fmc__chips-outer[data-smooth] { transition: height 320ms var(--ui-fmc-ease); }
-.ui-fmc__chips { position: relative; display: flex; flex-wrap: nowrap; gap: 4px; padding: 0 16px 12px; overflow: hidden; }
-.ui-fmc__chips[data-empty] { padding-bottom: 0; }
-.ui-fmc__measure { position: absolute; top: 0; left: 0; display: flex; gap: 4px; width: max-content; visibility: hidden; pointer-events: none; }
-.ui-fmc__chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-  height: 24px;
-  padding: 0 3px 0 8px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  background: var(--aui-subtle, var(--ui-fmc-fill));
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  color: var(--ui-fmc-ink);
-  white-space: nowrap;
-  animation: ui-fmc-chip-in 260ms var(--ui-fmc-ease) both;
-}
-.ui-fmc__chip-label { min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
-.ui-fmc__chip-x {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: calc(var(--aui-radius-sm, 5px) - 1px);
-  color: var(--ui-fmc-icon);
-  transition: background-color 140ms ease, color 140ms ease;
-}
-.ui-fmc__chip-x:hover { background: var(--ui-fmc-fill); color: var(--ui-fmc-ink); }
-.ui-fmc__chip-x svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
-.ui-fmc__more { padding: 0 8px; color: var(--ui-fmc-text); font-variant-numeric: tabular-nums; cursor: default; }
-.ui-fmc__roll { display: inline-block; animation: ui-fmc-roll 300ms var(--ui-fmc-ease) both; }
-
-/* ---------- Groups ---------- */
-
-.ui-fmc__groups { display: grid; grid-template-columns: minmax(0, 1fr); padding: 4px; border-top: 0.5px solid var(--ui-fmc-line); }
-.ui-fmc__group-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  padding: 0 8px !important;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  /* Hover comes in crisp and fades out when the pointer moves on */
-  transition: background-color 140ms ease;
-}
-.ui-fmc__group-head:hover { background: var(--ui-fmc-wash); transition-duration: 90ms; }
-.ui-fmc__group-head:focus-visible, .ui-fmc__option:focus-visible { outline-offset: -2px; }
-.ui-fmc__chevron {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--ui-fmc-icon);
-  stroke-width: 1.1;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transform: rotate(-90deg);
-  transition: transform 260ms var(--ui-fmc-ease);
-}
-.ui-fmc__group[data-open] .ui-fmc__chevron { transform: none; }
-.ui-fmc__group-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: start; font-weight: 500; color: var(--ui-fmc-ink); white-space: nowrap; }
-.ui-fmc__group-count { flex: none; font-size: 12px; line-height: 16px; color: var(--ui-fmc-faint); font-variant-numeric: tabular-nums; }
-.ui-fmc__group-picked { display: inline-flex; flex: none; margin-left: auto; overflow: hidden; font-size: 12px; line-height: 16px; color: var(--ui-fmc-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-.ui-fmc__panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 320ms var(--ui-fmc-ease);
-}
-.ui-fmc__group[data-open] .ui-fmc__panel { grid-template-rows: 1fr; }
-.ui-fmc__panel-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
-  overflow: hidden;
-  padding: 0;
-  opacity: 0;
-  transition: opacity 220ms ease, padding 320ms var(--ui-fmc-ease);
-}
-.ui-fmc__group[data-open] .ui-fmc__panel-inner { opacity: 1; padding: 0 0 4px; }
-/* A long list scrolls inside the open group, so the card keeps a sane height */
-.ui-fmc__group[data-open] .ui-fmc__panel-inner { max-height: 320px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
-
-/* Options sit under the group's label, the checkbox lined up with its text */
-.ui-fmc__option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 32px;
-  padding: 0 8px 0 32px !important;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  color: var(--ui-fmc-ink);
-  transition: background-color 140ms ease;
-}
-.ui-fmc__option:hover { background: var(--ui-fmc-wash); transition-duration: 90ms; }
-.ui-fmc__option-label { min-width: 0; text-align: start; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-/* Checkbox: 14px with a hairline, blue when picked; the check draws itself in */
-.ui-fmc__box {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  background: var(--ui-fmc-card);
-  box-shadow: inset 0 0 0 0.5px var(--ui-fmc-box-ring), 0 1px 1px 0 rgba(0, 0, 0, 0.04);
-  transition: background-color 160ms ease, box-shadow 160ms ease;
-}
-.ui-fmc__box svg {
-  width: 12px;
-  height: 12px;
-  fill: none;
-  stroke: var(--ui-fmc-check);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 12;
-  stroke-dashoffset: 12;
-  transition: stroke-dashoffset 240ms var(--ui-fmc-ease);
-}
-.ui-fmc__option[aria-checked="true"] .ui-fmc__box { background: var(--ui-fmc-accent); box-shadow: none; }
-.ui-fmc__option[aria-checked="true"] .ui-fmc__box svg { stroke-dashoffset: 0; transition-delay: 40ms; }
-
-/* ---------- Keyboard hints: the last row of the card ---------- */
-
-.ui-fmc__hints {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 32px;
-  padding: 0 12px;
-  border-top: 0.5px solid var(--ui-fmc-line);
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--ui-fmc-muted);
-}
-.ui-fmc__hint { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
-.ui-fmc__hint > span { margin-left: 4px; }
-.ui-fmc kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: calc(var(--aui-radius-sm, 5px) - 1px);
-  background: var(--ui-fmc-card);
-  box-shadow: var(--ui-fmc-shadow);
-  font-family: inherit;
-  font-size: 10px;
-  line-height: 16px;
-  font-weight: 500;
-  color: var(--ui-fmc-text);
-}
-
-@keyframes ui-fmc-chip-in { from { opacity: 0; transform: scale(0.9); } }
-@keyframes ui-fmc-roll { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
-
-/* Narrow: a bit less side padding, shorter chips */
-@container (max-width: 320px) {
-  .ui-fmc__head { padding-left: 14px; }
-  .ui-fmc__chips { padding-left: 14px; padding-right: 14px; }
-  .ui-fmc__chip-label { max-width: 132px; }
-}
-/* Touch screens: taller rows and buttons */
-@media (hover: none) and (pointer: coarse) {
-  .ui-fmc__clear { height: 36px; }
-  .ui-fmc__chip { height: 32px; }
-  .ui-fmc__chip-x { width: 26px; height: 26px; }
-  .ui-fmc__group-head { height: 44px; }
-  .ui-fmc__option { height: 44px; }
-  .ui-fmc__box { width: 18px; height: 18px; border-radius: 5px; }
-  .ui-fmc__box svg { width: 14px; height: 14px; }
-  .ui-fmc__hints { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-fmc *, .ui-fmc *::before, .ui-fmc *::after { animation: none !important; transition: none !important; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-fmc {
-  --ui-fmc-card: #1c1c1e;
-  --ui-fmc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-fmc-strong: var(--aui-ink, #ffffff);
-  --ui-fmc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
-  --ui-fmc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-fmc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
-  --ui-fmc-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
-  --ui-fmc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
-  --ui-fmc-fill: rgba(255, 255, 255, 0.08);
-  --ui-fmc-fill-strong: rgba(255, 255, 255, 0.13);
-  --ui-fmc-wash: var(--aui-subtle, rgba(255, 255, 255, 0.04));
-  --ui-fmc-box-ring: var(--aui-border-strong, rgba(255, 255, 255, 0.28));
-  --ui-fmc-accent: var(--aui-blue, #4fb0fe);
-  --ui-fmc-check: #ffffff;
-  --ui-fmc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  --ui-fmc-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),e("n",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-
-/*
- * Filter Menu – grouped filters with chips, in a single self-contained file.
- * Active filters sit on top as removable chips; below, collapsible groups list their options as checkboxes
- * with a count of what's picked. Arrow keys move through groups and options, Enter or Space picks,
- * ← and → fold a group. Heights glide when groups open or chips come and go.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type FilterOption = { id: string; label: string };
-
-export type FilterGroup = {
-  id: string;
-  label: string;
-  options: FilterOption[];
-  /** Put in front of the option on its chip, e.g. "Score: " → "Score: 80–90" */
-  chipPrefix?: string;
-};
-
-/** Picked option ids per group id */
-export type FilterValue = Record<string, string[]>;
-
-export type FilterMenuProps = {
-  groups: FilterGroup[];
-  /** Controlled value */
-  value?: FilterValue;
-  /** Starting value when uncontrolled */
-  defaultValue?: FilterValue;
-  onChange?: (value: FilterValue) => void;
-  /** Groups that start open – by default the first one */
-  defaultOpen?: string[];
-  title?: string;
-  /** Show the keyboard hints at the bottom */
-  hints?: boolean;
-  className?: string;
-};
-
-type Row = { kind: "group"; group: FilterGroup; gi: number } | { kind: "option"; group: FilterGroup; option: FilterOption; gi: number; oi: number };
-
-export function FilterMenu({
-  groups: rawGroups,
-  value,
-  defaultValue = {},
-  onChange,
-  defaultOpen,
-  title = "Filters",
-  hints = true,
-  className,
-}: FilterMenuProps) {
-  // Gaps, groups without an options list and options without a label are skipped; ids stay as given
-  const groups = (Array.isArray(rawGroups) ? rawGroups : [])
-    .filter((g): g is FilterGroup => !!g && typeof g === "object")
-    .map((g) => ({
-      ...g,
-      label: String(g.label ?? ""),
-      options: (Array.isArray(g.options) ? g.options : []).filter((o): o is FilterOption => !!o && typeof o === "object").map((o) => ({ ...o, label: String(o.label ?? "") })),
-    }));
-  const uid = useId();
-  const [inner, setInner] = useState<FilterValue>(defaultValue);
-  const picked = value ?? inner;
-  const [open, setOpen] = useState<Set<string>>(() => new Set(defaultOpen ?? groups.slice(0, 1).map((g) => g.id)));
-  const [focus, setFocus] = useState<string | null>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const chipsInner = useRef<HTMLDivElement>(null);
-  const chipsOuter = useSmoothHeight(chipsInner);
-
-  const commit = (next: FilterValue) => {
-    if (value === undefined) setInner(next);
-    onChange?.(next);
-  };
-  // Only lists count – a string or a stray value in \`value\` picks nothing
-  const pickedIn = (g: string) => (Array.isArray(picked[g]) ? picked[g] : []);
-  const isOn = (g: string, o: string) => pickedIn(g).includes(o);
-  const toggle = (g: string, o: string) => {
-    const cur = pickedIn(g);
-    commit({ ...picked, [g]: cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o] });
-  };
-  const toggleGroup = (g: string) =>
-    setOpen((s) => {
-      const next = new Set(s);
-      if (next.has(g)) next.delete(g);
-      else next.add(g);
-      return next;
-    });
-
-  // Chips in the order of the groups and their options – one per picked id, even if an id repeats
-  const seen = new Set<string>();
-  const chips = groups.flatMap((g) =>
-    g.options
-      .filter((o) => isOn(g.id, o.id) && !seen.has(\`\${g.id}\\u0000\${o.id}\`) && !!seen.add(\`\${g.id}\\u0000\${o.id}\`))
-      .map((o) => ({ group: g, option: o, label: \`\${g.chipPrefix ?? ""}\${o.label}\` })),
-  );
-
-  // Everything the arrow keys can reach, top to bottom
-  // Keys come from positions, so groups or options that share an id stay reachable
-  const rows: Row[] = groups.flatMap((g, gi) => [
-    { kind: "group", group: g, gi } as Row,
-    ...(open.has(g.id) ? g.options.map((o, oi) => ({ kind: "option", group: g, option: o, gi, oi }) as Row) : []),
-  ]);
-  const keyOf = (r: Row) => (r.kind === "group" ? \`g:\${r.gi}\` : \`o:\${r.gi}:\${r.oi}\`);
-
-  const moveTo = (key: string) => {
-    setFocus(key);
-    listRef.current?.querySelector<HTMLElement>(\`[data-key="\${CSS.escape(key)}"]\`)?.focus();
-  };
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = rows.findIndex((r) => keyOf(r) === focus);
-    const row = rows[i];
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const next = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))] ?? rows[0];
-      moveTo(keyOf(next));
-    } else if (e.key === "Home" || e.key === "End") {
-      e.preventDefault();
-      moveTo(keyOf(rows[e.key === "Home" ? 0 : rows.length - 1]));
-    } else if (row && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
-      e.preventDefault();
-      const g = row.group.id;
-      if (e.key === "ArrowRight" && !open.has(g)) toggleGroup(g);
-      if (e.key === "ArrowLeft") {
-        if (open.has(g)) toggleGroup(g);
-        moveTo(\`g:\${row.gi}\`);
-      }
-    } else if (row && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      if (row.kind === "group") toggleGroup(row.group.id);
-      else toggle(row.group.id, row.option.id);
-    }
-  };
-
-  return (
-    <div className={["ui-fm", className].filter(Boolean).join(" ")}>
-      <style href="ui-filter-menu" precedence="default">
-        {css}
-      </style>
-
-      <div className="ui-fm__card">
-        <div className="ui-fm__head">
-          <span className="ui-fm__title" dir="auto" title={title}>
-          {title}
-        </span>
-          <button type="button" className="ui-fm__clear" disabled={chips.length === 0} onClick={() => commit({})}>
-            Clear all
-          </button>
-        </div>
-
-        {/* Active filters – the box glides to its new height as chips come and go */}
-        <div className="ui-fm__chips-outer" ref={chipsOuter}>
-          <div className="ui-fm__chips" ref={chipsInner} aria-live="polite">
-            {chips.map((c, i) => (
-              <span key={i} className="ui-fm__chip">
-                <span className="ui-fm__chip-label" dir="auto" title={c.label}>
-                  {c.label}
-                </span>
-                <button type="button" aria-label={\`Remove \${c.label}\`} onClick={() => toggle(c.group.id, c.option.id)}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
-                  </svg>
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="ui-fm__groups" ref={listRef} onKeyDown={onKeyDown}>
-          {groups.map((g, gi) => {
-            const isOpen = open.has(g.id);
-            const count = new Set(pickedIn(g.id).filter((id) => g.options.some((o) => o.id === id))).size;
-            const gKey = \`g:\${gi}\`;
-            return (
-              <section key={\`\${g.id}#\${gi}\`} className="ui-fm__group" data-open={isOpen ? "" : undefined}>
-                <button
-                  type="button"
-                  className="ui-fm__group-head"
-                  data-key={gKey}
-                  tabIndex={focus === gKey || (focus === null && gi === 0) ? 0 : -1}
-                  aria-expanded={isOpen}
-                  aria-controls={\`\${uid}-\${gi}\`}
-                  onFocus={() => setFocus(gKey)}
-                  onClick={() => toggleGroup(g.id)}
-                >
-                  <svg className="ui-fm__chevron" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M6.5 9.5 12 15l5.5-5.5" />
-                  </svg>
-                  <span className="ui-fm__group-label" dir="auto" title={g.label}>
-                  {g.label}
-                </span>
-                  <span className="ui-fm__group-count">{g.options.length.toLocaleString("en-US")}</span>
-                  <span className="ui-fm__group-picked" aria-live="polite">
-                    {count > 0 ? \`\${count} filter\${count === 1 ? "" : "s"}\` : ""}
-                  </span>
-                </button>
-                {/* Opens and closes by animating its grid row from 0 to the content height */}
-                <div className="ui-fm__panel" id={\`\${uid}-\${gi}\`} role="group" aria-label={g.label}>
-                  <div className="ui-fm__panel-inner">
-                    {g.options.map((o, oi) => {
-                      const key = \`o:\${gi}:\${oi}\`;
-                      const on = isOn(g.id, o.id);
-                      return (
-                        <button
-                          key={\`\${o.id}#\${oi}\`}
-                          type="button"
-                          role="checkbox"
-                          aria-checked={on}
-                          className="ui-fm__option"
-                          data-key={key}
-                          tabIndex={isOpen && focus === key ? 0 : -1}
-                          onFocus={() => setFocus(key)}
-                          onClick={() => toggle(g.id, o.id)}
-                        >
-                          <span className="ui-fm__box" aria-hidden="true">
-                            <svg viewBox="0 0 24 24">
-                              <path d="m6 12.5 4 4 8-9" />
-                            </svg>
-                          </span>
-                          <span className="ui-fm__option-label" dir="auto" title={o.label}>
-                            {o.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      </div>
-
-      {hints && (
-        <div className="ui-fm__hints" aria-hidden="true">
-          <span className="ui-fm__hint">
-            <kbd>
-              <svg viewBox="0 0 24 24">
-                <path d="M12 5v14m0 0-5-5m5 5 5-5" />
-              </svg>
-            </kbd>
-            <kbd>
-              <svg viewBox="0 0 24 24">
-                <path d="M12 19V5m0 0-5 5m5-5 5 5" />
-              </svg>
-            </kbd>
-            To navigate
-          </span>
-          <span className="ui-fm__hint">
-            <kbd>
-              <svg viewBox="0 0 24 24">
-                <path d="M18 6v6.5a2 2 0 0 1-2 2H7m0 0 3.5-3.5M7 14.5 10.5 18" />
-              </svg>
-            </kbd>
-            To select
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The outer box follows the inner box's height, with a transition after the first frame */
-function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
-  const outer = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const o = outer.current;
-    const i = inner.current;
-    if (!o || !i) return;
-    const sync = () => {
-      o.style.height = \`\${i.offsetHeight}px\`;
-    };
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(i);
-    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [inner]);
-  return outer;
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-.ui-fm {
-  --ui-fm-tray: var(--aui-subtle, #f0f0f0);
-  --ui-fm-card: var(--aui-surface, #ffffff);
-  --ui-fm-card-line: var(--aui-border, #e5e5e5);
-  --ui-fm-ink: var(--aui-ink, #171717);
-  --ui-fm-text: var(--aui-ink, #404040);
-  --ui-fm-muted: var(--aui-muted, #8f8f8f);
-  --ui-fm-chip: var(--aui-subtle, #f3f3f3);
-  --ui-fm-chip-hover: #ebebeb;
-  --ui-fm-box: #f0f0f0;
-  --ui-fm-box-line: var(--aui-border-strong, #e3e3e3);
-  --ui-fm-check: var(--aui-on-primary, #ffffff);
-  --ui-fm-row-hover: var(--aui-subtle, #f7f7f7);
-  --ui-fm-kbd: #ffffff;
-  --ui-fm-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-fm-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --ui-fm-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  width: 100%;
-  max-width: 420px;
-  padding: 6px;
-  border-radius: calc(var(--aui-radius-lg, 16px) + 8px);
-  background: var(--ui-fm-tray);
-  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  color: var(--ui-fm-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-fm *, .ui-fm *::before, .ui-fm *::after { box-sizing: border-box; }
-.ui-fm button { font: inherit; color: inherit; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.ui-fm button:focus-visible { outline: 2px solid var(--ui-fm-focus); outline-offset: 2px; }
-
-.ui-fm__card {
-  padding: 16px 16px 10px;
-  border: 1px solid var(--ui-fm-card-line);
-  border-radius: calc(var(--aui-radius-lg, 16px) + 4px);
-  background: var(--ui-fm-card);
-  box-shadow: var(--ui-fm-shadow);
-}
-
-/* ---------- Header ---------- */
-
-.ui-fm__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; }
-.ui-fm__title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.ui-fm__clear {
-  flex: none;
-  padding: 4px 6px;
-  margin-right: -6px !important;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  background: none;
-  font-size: 13px;
-  color: var(--ui-fm-muted) !important;
-  transition: color 160ms ease, background-color 160ms ease, opacity 200ms ease;
-}
-.ui-fm__clear:hover:not(:disabled) { color: var(--ui-fm-ink) !important; background: var(--ui-fm-row-hover); }
-.ui-fm__clear:disabled { opacity: 0.45; cursor: default; }
-
-/* ---------- Chips ---------- */
-
-.ui-fm__chips-outer { overflow: hidden; }
-.ui-fm__chips-outer[data-smooth] { transition: height 320ms var(--ui-fm-ease); }
-.ui-fm__chips { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; }
-.ui-fm__chips:empty { padding-top: 0; }
-.ui-fm__chip {
-  display: inline-flex;
-  min-width: 0;
-  max-width: 100%;
-  align-items: center;
-  gap: 2px;
-  height: 30px;
-  padding: 0 4px 0 11px;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 3px);
-  background: var(--ui-fm-chip);
-  font-size: 13px;
-  color: var(--ui-fm-text);
-  white-space: nowrap;
-  animation: ui-fm-chip-in 260ms var(--ui-fm-ease) both;
-}
-.ui-fm__chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ui-fm__chip button {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) - 1px);
-  background: none;
-  color: var(--ui-fm-muted);
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.ui-fm__chip button:hover { background: var(--ui-fm-chip-hover); color: var(--ui-fm-ink); }
-.ui-fm__chip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-
-/* ---------- Groups ---------- */
-
-.ui-fm__groups { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 6px; }
-.ui-fm__group-head {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: calc(100% + 12px);
-  height: 36px;
-  margin: 2px -6px 0 !important;
-  padding: 0 8px 0 6px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 3px);
-  background: none;
-  text-align: left;
-  transition: background-color 160ms ease;
-}
-.ui-fm__group-head:hover { background: var(--ui-fm-row-hover); }
-.ui-fm__chevron {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  fill: none;
-  stroke: var(--ui-fm-text);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transform: rotate(-90deg);
-  transition: transform 260ms var(--ui-fm-ease);
-}
-.ui-fm__group[data-open] .ui-fm__chevron { transform: none; }
-.ui-fm__group-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; font-size: 14px; font-weight: 500; }
-.ui-fm__group-count { flex: none; font-size: 12.5px; color: var(--ui-fm-muted); font-variant-numeric: tabular-nums; }
-.ui-fm__group-picked { flex: none; margin-left: auto; white-space: nowrap; font-size: 12.5px; color: var(--ui-fm-muted); }
-
-.ui-fm__panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 320ms var(--ui-fm-ease);
-}
-.ui-fm__group[data-open] .ui-fm__panel { grid-template-rows: 1fr; }
-.ui-fm__panel-inner {
-  min-height: 0;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1px;
-  padding: 0 0 0;
-  opacity: 0;
-  transition: opacity 220ms ease, padding 320ms var(--ui-fm-ease);
-}
-.ui-fm__group[data-open] .ui-fm__panel-inner { opacity: 1; padding: 2px 0 6px; }
-/* A long list scrolls inside the open group, so the card keeps a sane height */
-.ui-fm__group[data-open] .ui-fm__panel-inner { max-height: 340px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
-
-.ui-fm__option {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: calc(100% + 12px);
-  height: 34px;
-  margin: 0 -6px !important;
-  padding: 0 6px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 3px);
-  background: none;
-  font-size: 14px;
-  color: var(--ui-fm-text) !important;
-  text-align: left;
-  transition: background-color 160ms ease;
-}
-.ui-fm__option-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; }
-.ui-fm__option:hover { background: var(--ui-fm-row-hover); }
-.ui-fm__option:focus-visible { outline-offset: -2px; }
-.ui-fm__box {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  border-radius: 6px;
-  background: var(--ui-fm-box);
-  box-shadow: inset 0 0 0 1px var(--ui-fm-box-line);
-  transition: background-color 180ms ease, box-shadow 180ms ease;
-}
-.ui-fm__box svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: var(--ui-fm-check);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 20;
-  stroke-dashoffset: 20;
-  transition: stroke-dashoffset 260ms var(--ui-fm-ease);
-}
-.ui-fm__option[aria-checked="true"] .ui-fm__box { background: var(--aui-primary, var(--ui-fm-ink)); box-shadow: inset 0 0 0 1px var(--aui-primary, var(--ui-fm-ink)); }
-.ui-fm__option[aria-checked="true"] .ui-fm__box svg { stroke-dashoffset: 0; }
-
-/* ---------- Keyboard hints on the tray ---------- */
-
-.ui-fm__hints { display: flex; justify-content: space-between; gap: 12px; padding: 10px 8px 4px; }
-.ui-fm__hint { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ui-fm-text); }
-.ui-fm__hint kbd {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: calc(var(--aui-radius-sm, 7px) - 1px);
-  background: var(--ui-fm-kbd);
-  box-shadow: 0 0 0 1px var(--ui-fm-card-line), 0 1px 1px rgba(0, 0, 0, 0.04);
-}
-.ui-fm__hint kbd:last-of-type { margin-right: 4px; }
-.ui-fm__hint svg { width: 13px; height: 13px; fill: none; stroke: var(--ui-fm-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-
-@keyframes ui-fm-chip-in { from { opacity: 0; transform: scale(0.9); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-fm__chips-outer[data-smooth], .ui-fm__panel, .ui-fm__panel-inner, .ui-fm__chevron, .ui-fm__box svg { transition: none; }
-  .ui-fm__chip { animation: none; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-fm {
-  --ui-fm-tray: var(--aui-subtle, #161618);
-  --ui-fm-card: var(--aui-surface, #232326);
-  --ui-fm-card-line: var(--aui-border, rgba(255, 255, 255, 0.08));
-  --ui-fm-ink: var(--aui-ink, #ededed);
-  --ui-fm-text: var(--aui-ink, #c4c4c4);
-  --ui-fm-muted: var(--aui-muted, #8f8f8f);
-  --ui-fm-chip: var(--aui-subtle, #2a2a2d);
-  --ui-fm-chip-hover: #313135;
-  --ui-fm-box: #2a2a2d;
-  --ui-fm-box-line: var(--aui-border-strong, rgba(255, 255, 255, 0.1));
-  --ui-fm-check: var(--aui-on-primary, #121213);
-  --ui-fm-row-hover: var(--aui-subtle, rgba(255, 255, 255, 0.05));
-  --ui-fm-kbd: #232326;
-  --ui-fm-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  --ui-fm-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),e("o",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { cloneElement, isValidElement, useId, type ComponentPropsWithRef, type ReactElement, type ReactNode } from "react";
-
-/*
- * Form Field – a single self-contained file, clean style.
- * The frame around any control: a label, a required mark or "Optional", a quiet hint, an error that takes the hint's
- * place and a slot for a count. It hands the control its id, aria-describedby, aria-invalid and aria-required, so a
- * plain <input>, a <select>, a textarea or your own control is wired up without extra code.
- * The styles are injected below, so no extra files are needed.
- */
-
-/** What the field hands its control – spread it onto the element that takes focus */
-export type FormFieldControlProps = {
-  id: string;
-  "aria-describedby"?: string;
-  "aria-invalid"?: true;
-  "aria-required"?: true;
-  /** The label's id – for controls a <label> can't name, like a radio group: pass it as aria-labelledby */
-  labelId: string;
-  disabled?: boolean;
-};
-
-export type FormFieldProps = Omit<ComponentPropsWithRef<"div">, "children"> & {
-  /** Shown above the control and tied to it */
-  label?: ReactNode;
-  /** A quiet line under the control – the error takes its place while there is one */
-  hint?: ReactNode;
-  /** Marks the control invalid and shows this under it, in place of the hint; true marks it without a message */
-  error?: ReactNode;
-  /** A small mark after the label, and aria-required on the control */
-  required?: boolean;
-  /** "Optional" next to the label – for forms where most fields are required */
-  optional?: boolean;
-  /** Under the control at the end, e.g. "12/40" – read out with the hint */
-  counter?: ReactNode;
-  /** Dims the field and disables the control */
-  disabled?: boolean;
-  /** The control's id – it keeps its own id if it has one, otherwise one is made up */
-  htmlFor?: string;
-  /** One control element – it gets the ids and aria attributes – or a function that spreads them where they belong */
-  children: ReactElement | ((control: FormFieldControlProps) => ReactNode);
-};
-
-export function FormField({
-  label,
-  hint,
-  error,
-  required = false,
-  optional = false,
-  counter,
-  disabled = false,
-  htmlFor,
-  className,
-  children,
-  ...rest
-}: FormFieldProps) {
-  const autoId = useId();
-  const child = typeof children === "function" ? null : isValidElement<Record<string, unknown>>(children) ? children : null;
-  const childProps = (child?.props ?? {}) as Record<string, unknown>;
-
-  const controlId = (typeof childProps.id === "string" && childProps.id) || htmlFor || \`\${autoId}-control\`;
-  const labelId = \`\${autoId}-label\`;
-  const messageId = \`\${autoId}-message\`;
-  const counterId = \`\${autoId}-count\`;
-
-  const invalid = Boolean(error);
-  // Only text or elements count – error={true} marks the control invalid without leaving an empty line
-  const message = shows(error) ? error : shows(hint) ? hint : null;
-  const hasCounter = shows(counter);
-  const describedBy =
-    [typeof childProps["aria-describedby"] === "string" ? childProps["aria-describedby"] : null, message ? messageId : null, hasCounter ? counterId : null]
-      .filter(Boolean)
-      .join(" ") || undefined;
-
-  const control: FormFieldControlProps = {
-    id: controlId,
-    "aria-describedby": describedBy,
-    "aria-invalid": invalid || undefined,
-    "aria-required": required || undefined,
-    labelId,
-    disabled: disabled || undefined,
-  };
-
-  let body: ReactNode = null;
-  if (typeof children === "function") body = children(control);
-  else if (child) {
-    const tag = typeof child.type === "string" ? child.type : null;
-    const native = tag !== null && NATIVE.includes(tag);
-    const named = childProps["aria-label"] != null || childProps["aria-labelledby"] != null;
-    body = cloneElement(child, {
-      id: controlId,
-      "aria-describedby": describedBy,
-      "aria-invalid": invalid || childProps["aria-invalid"] || undefined,
-      "aria-required": required || childProps["aria-required"] || undefined,
-      // A native control also gets required, so the browser checks it on submit
-      ...(native && required ? { required: true } : null),
-      // A <div role="radiogroup"> and the like can't be named by a <label> – point at it instead
-      ...(tag !== null && !native && !named && label != null ? { "aria-labelledby": labelId } : null),
-      ...(disabled ? { disabled: true } : null),
-    });
-  }
-
-  return (
-    <div
-      {...rest}
-      className={["ui-fldc", className].filter(Boolean).join(" ")}
-      data-invalid={invalid || undefined}
-      data-disabled={disabled || undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many fields render */}
-      <style href="ui-form-field-clean" precedence="default">
-        {css}
-      </style>
-      {label != null && (
-        <div className="ui-fldc__head">
-          <label className="ui-fldc__label" id={labelId} htmlFor={controlId}>
-            {label}
-            {required && (
-              <span className="ui-fldc__required" aria-hidden="true">
-                *
-              </span>
-            )}
-          </label>
-          {optional && !required && <span className="ui-fldc__optional">Optional</span>}
-        </div>
-      )}
-      {body}
-      {(message || hasCounter) && (
-        <div className="ui-fldc__foot">
-          {/* The error swaps in where the hint was, so the form below doesn't move */}
-          <p className="ui-fldc__message" id={messageId} key={shows(error) ? "error" : "hint"} dir="auto" aria-live={shows(error) ? "polite" : undefined}>
-            {message}
-          </p>
-          {hasCounter && (
-            <span className="ui-fldc__count" id={counterId}>
-              {counter}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Elements a <label for> names and that take required */
-const NATIVE = ["input", "select", "textarea"];
-/** Text or an element – not true, false, null or an empty string */
-const shows = (v: ReactNode) => v != null && typeof v !== "boolean" && v !== "";
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-fldc (see Theming in the docs) */
-.ui-fldc {
-  --ui-fldc-title: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-fldc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-fldc-muted: var(--aui-muted, rgba(0, 0, 0, 0.61));
-  --ui-fldc-subtle: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-fldc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.3));
-  --ui-fldc-danger: var(--aui-danger, #c4320a);
-  --ui-fldc-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ui-fldc-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-fldc[data-disabled] { opacity: 0.55; }
-
-.ui-fldc__head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.ui-fldc__label { min-width: 0; font-weight: 500; color: var(--ui-fldc-title); overflow-wrap: anywhere; cursor: default; }
-/* The required mark: quiet, right after the last word, never alone on a line */
-.ui-fldc__required { margin-inline-start: 2px; color: var(--ui-fldc-subtle); font-weight: 400; white-space: nowrap; }
-.ui-fldc__optional { flex: none; font-size: 12px; line-height: 16px; color: var(--ui-fldc-subtle); }
-
-/* Under the control: the hint, or the error in its place, and the count */
-.ui-fldc__foot { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
-.ui-fldc__message {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--ui-fldc-subtle);
-  overflow-wrap: anywhere;
-  animation: ui-fldc-message 260ms var(--ui-fldc-ease);
-}
-.ui-fldc[data-invalid] .ui-fldc__message { color: var(--ui-fldc-danger); }
-.ui-fldc__count { flex: none; margin-inline-start: auto; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--ui-fldc-faint); white-space: nowrap; }
-
-@keyframes ui-fldc-message {
-  from { opacity: 0; transform: translateY(-3px); filter: blur(2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-fldc__message { animation-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-fldc {
-  --ui-fldc-title: var(--aui-ink, rgba(255, 255, 255, 0.92));
-  --ui-fldc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-fldc-muted: var(--aui-muted, rgba(255, 255, 255, 0.62));
-  --ui-fldc-subtle: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-fldc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
-  --ui-fldc-danger: var(--aui-danger, #ff8a7a);
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),e("p",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { cloneElement, isValidElement, useId, type ComponentPropsWithRef, type ReactElement, type ReactNode } from "react";
-
-/*
- * Form Field – a single self-contained file.
- * The frame around any control: a label, a required mark or "Optional", a quiet hint, an error that takes the hint's
- * place and a slot for a count. It hands the control its id, aria-describedby, aria-invalid and aria-required, so a
- * plain <input>, a <select>, a textarea or your own control is wired up without extra code.
- * The styles are injected below, so no extra files are needed.
- */
-
-/** What the field hands its control – spread it onto the element that takes focus */
-export type FormFieldControlProps = {
-  id: string;
-  "aria-describedby"?: string;
-  "aria-invalid"?: true;
-  "aria-required"?: true;
-  /** The label's id – for controls a <label> can't name, like a radio group: pass it as aria-labelledby */
-  labelId: string;
-  disabled?: boolean;
-};
-
-export type FormFieldProps = Omit<ComponentPropsWithRef<"div">, "children"> & {
-  /** Shown above the control and tied to it */
-  label?: ReactNode;
-  /** A quiet line under the control – the error takes its place while there is one */
-  hint?: ReactNode;
-  /** Marks the control invalid and shows this under it, in place of the hint; true marks it without a message */
-  error?: ReactNode;
-  /** A small mark after the label, and aria-required on the control */
-  required?: boolean;
-  /** "Optional" next to the label – for forms where most fields are required */
-  optional?: boolean;
-  /** Under the control at the end, e.g. "12/40" – read out with the hint */
-  counter?: ReactNode;
-  /** Dims the field and disables the control */
-  disabled?: boolean;
-  /** The control's id – it keeps its own id if it has one, otherwise one is made up */
-  htmlFor?: string;
-  /** One control element – it gets the ids and aria attributes – or a function that spreads them where they belong */
-  children: ReactElement | ((control: FormFieldControlProps) => ReactNode);
-};
-
-export function FormField({
-  label,
-  hint,
-  error,
-  required = false,
-  optional = false,
-  counter,
-  disabled = false,
-  htmlFor,
-  className,
-  children,
-  ...rest
-}: FormFieldProps) {
-  const autoId = useId();
-  const child = typeof children === "function" ? null : isValidElement<Record<string, unknown>>(children) ? children : null;
-  const childProps = (child?.props ?? {}) as Record<string, unknown>;
-
-  const controlId = (typeof childProps.id === "string" && childProps.id) || htmlFor || \`\${autoId}-control\`;
-  const labelId = \`\${autoId}-label\`;
-  const messageId = \`\${autoId}-message\`;
-  const counterId = \`\${autoId}-count\`;
-
-  const invalid = Boolean(error);
-  // Only text or elements count – error={true} marks the control invalid without leaving an empty line
-  const message = shows(error) ? error : shows(hint) ? hint : null;
-  const hasCounter = shows(counter);
-  const describedBy =
-    [typeof childProps["aria-describedby"] === "string" ? childProps["aria-describedby"] : null, message ? messageId : null, hasCounter ? counterId : null]
-      .filter(Boolean)
-      .join(" ") || undefined;
-
-  const control: FormFieldControlProps = {
-    id: controlId,
-    "aria-describedby": describedBy,
-    "aria-invalid": invalid || undefined,
-    "aria-required": required || undefined,
-    labelId,
-    disabled: disabled || undefined,
-  };
-
-  let body: ReactNode = null;
-  if (typeof children === "function") body = children(control);
-  else if (child) {
-    const tag = typeof child.type === "string" ? child.type : null;
-    const native = tag !== null && NATIVE.includes(tag);
-    const named = childProps["aria-label"] != null || childProps["aria-labelledby"] != null;
-    body = cloneElement(child, {
-      id: controlId,
-      "aria-describedby": describedBy,
-      "aria-invalid": invalid || childProps["aria-invalid"] || undefined,
-      "aria-required": required || childProps["aria-required"] || undefined,
-      // A native control also gets required, so the browser checks it on submit
-      ...(native && required ? { required: true } : null),
-      // A <div role="radiogroup"> and the like can't be named by a <label> – point at it instead
-      ...(tag !== null && !native && !named && label != null ? { "aria-labelledby": labelId } : null),
-      ...(disabled ? { disabled: true } : null),
-    });
-  }
-
-  return (
-    <div
-      {...rest}
-      className={["ui-fld", className].filter(Boolean).join(" ")}
-      data-invalid={invalid || undefined}
-      data-disabled={disabled || undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many fields render */}
-      <style href="ui-form-field" precedence="default">
-        {css}
-      </style>
-      {label != null && (
-        <div className="ui-fld__head">
-          <label className="ui-fld__label" id={labelId} htmlFor={controlId}>
-            {label}
-            {required && (
-              <span className="ui-fld__required" aria-hidden="true">
-                *
-              </span>
-            )}
-          </label>
-          {optional && !required && <span className="ui-fld__optional">Optional</span>}
-        </div>
-      )}
-      {body}
-      {(message || hasCounter) && (
-        <div className="ui-fld__foot">
-          {/* The error swaps in where the hint was, so the form below doesn't move */}
-          <p className="ui-fld__message" id={messageId} key={shows(error) ? "error" : "hint"} dir="auto" aria-live={shows(error) ? "polite" : undefined}>
-            {message}
-          </p>
-          {hasCounter && (
-            <span className="ui-fld__count" id={counterId}>
-              {counter}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Elements a <label for> names and that take required */
-const NATIVE = ["input", "select", "textarea"];
-/** Text or an element – not true, false, null or an empty string */
-const shows = (v: ReactNode) => v != null && typeof v !== "boolean" && v !== "";
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-fld (see Theming in the docs) */
-.ui-fld {
-  --ui-fld-ink: var(--aui-ink, #171717);
-  --ui-fld-muted: var(--aui-muted, #8f8f8f);
-  --ui-fld-faint: var(--aui-placeholder, #b5b5b5);
-  --ui-fld-danger: var(--aui-danger, #c4320a);
-  --ui-fld-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 20px;
-  color: var(--ui-fld-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-fld[data-disabled] { opacity: 0.55; }
-
-.ui-fld__head { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 0 2px; }
-.ui-fld__label { min-width: 0; font-size: 13px; font-weight: 500; color: var(--ui-fld-ink); overflow-wrap: anywhere; cursor: default; }
-/* The required mark: quiet, right after the last word */
-.ui-fld__required { margin-inline-start: 2px; color: var(--ui-fld-muted); font-weight: 400; white-space: nowrap; }
-.ui-fld__optional { flex: none; font-size: 12px; line-height: 16px; color: var(--ui-fld-muted); }
-
-/* Under the control: the hint, or the error in its place, and the count */
-.ui-fld__foot { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 0 2px; }
-.ui-fld__message {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 17px;
-  color: var(--ui-fld-muted);
-  overflow-wrap: anywhere;
-  animation: ui-fld-message 260ms var(--ui-fld-ease);
-}
-.ui-fld[data-invalid] .ui-fld__message { color: var(--ui-fld-danger); }
-.ui-fld__count { flex: none; margin-inline-start: auto; font-size: 12px; line-height: 17px; font-variant-numeric: tabular-nums; color: var(--ui-fld-faint); white-space: nowrap; }
-
-@keyframes ui-fld-message {
-  from { opacity: 0; transform: translateY(-3px); filter: blur(2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-fld__message { animation-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-fld {
-  --ui-fld-ink: var(--aui-ink, #ededed);
-  --ui-fld-muted: var(--aui-muted, #8b8b92);
-  --ui-fld-faint: var(--aui-placeholder, #5c5c63);
-  --ui-fld-danger: var(--aui-danger, #ff8a7a);
 }
 \`;
 `},Symbol.toStringTag,{value:"Module"})))})}}));

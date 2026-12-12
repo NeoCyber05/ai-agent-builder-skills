@@ -1,4 +1,3610 @@
-System.register([],(function(n,e){"use strict";return{execute:(function(){n("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+System.register([],(function(n,e){"use strict";return{execute:(function(){n("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+
+/*
+ * Email Draft (Clean) – an agent-written email waiting for review, in a single self-contained file.
+ * Clean style: no tray – one white card with hairline shadows. The record it's about (reference, status, amount)
+ * heads the card; below it the email: recipient you can switch, an attachment you can remove, tone variants,
+ * inline editing. The last row holds who wrote it, its state, Discard and Send.
+ * Sending or discarding folds the email into a one-line receipt with Undo; only the content glides to its new height.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type DraftContact = { name: string; email: string };
+
+export type DraftTone = { id: string; label: string; body: (contact: DraftContact) => string };
+
+export type EmailDraftProps = {
+  /** Reference of the record, e.g. a subscription or invoice number */
+  reference?: string;
+  /** Account or company under the reference */
+  account?: string;
+  /** Amount shown on the right */
+  amount?: string;
+  /** Status chip next to the reference */
+  status?: string;
+  /** Who wrote the draft */
+  agent?: string;
+  contacts?: DraftContact[];
+  attachment?: string | null;
+  /** Text variants to switch between – the first one is shown first */
+  tones?: DraftTone[];
+  /** Label and target of the link appended to the email */
+  link?: { label: string; href: string };
+  onSend?: (email: { to: DraftContact; body: string; attachment: string | null }) => void;
+  onDiscard?: () => void;
+  className?: string;
+};
+
+const defaultContacts: DraftContact[] = [
+  { name: "Jonas Weber", email: "jonas@northwind.io" },
+  { name: "Lena Hart", email: "lena@northwind.io" },
+  { name: "Finance team", email: "billing@northwind.io" },
+];
+
+const first = (c: DraftContact) => c.name.trim().split(/\\s+/)[0] ?? "";
+// Two capitals from whole letters – emoji and stray spaces are skipped
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\\s+/)
+    .map((w) => w.match(/[\\p{L}\\p{N}]/u)?.[0] ?? "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+const escape = (s: string) => s.replace(/[.*+?^\${}()|[\\]\\\\]/g, "\\\\$&");
+// Without contacts there is no one to send to – the recipient button and Send step back
+const NO_ONE: DraftContact = { name: "", email: "" };
+
+const defaultTones: DraftTone[] = [
+  {
+    id: "friendly",
+    label: "Friendly",
+    body: (c) =>
+      \`Hi \${first(c)}, a heads-up that your Growth plan renews on October 9 for $8,900 a year. If you'd like to add seats or switch to monthly billing, you can review the quote here:\`,
+  },
+  {
+    id: "short",
+    label: "Short",
+    body: (c) => \`Hi \${first(c)}, your Growth plan renews on October 9 ($8,900/year). Quote for changes:\`,
+  },
+  {
+    id: "formal",
+    label: "Formal",
+    body: (c) =>
+      \`Dear \${c.name}, this is a reminder that your Growth subscription is scheduled to renew on October 9 at $8,900 per year. Should you wish to adjust seats or billing, please review the attached quote:\`,
+  },
+];
+
+type Phase = "draft" | "sending" | "sent" | "discarded";
+
+export function EmailDraft({
+  reference = "SUB-1182",
+  account = "Northwind Logistics",
+  amount = "$8,900",
+  status = "Renews in 5 days",
+  agent = "Renewal agent",
+  contacts = defaultContacts,
+  attachment = "Renewal-quote.pdf",
+  tones = defaultTones,
+  link = { label: "Review quote", href: "#" },
+  onSend,
+  onDiscard,
+  className,
+}: EmailDraftProps) {
+  const [to, setTo] = useState<DraftContact>(contacts[0] ?? NO_ONE);
+  const [file, setFile] = useState<string | null>(attachment);
+  const [tone, setTone] = useState(tones[0]?.id ?? "");
+  // Edited text wins over the generated variant until the tone or recipient changes
+  const [edited, setEdited] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [phase, setPhase] = useState<Phase>("draft");
+  const [toneKey, setToneKey] = useState(0);
+  const inner = useRef<HTMLDivElement>(null);
+  const outer = useSmoothHeight(inner);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
+
+  const generated = tones.find((t) => t.id === tone)?.body(to) ?? "";
+  const body = edited ?? generated;
+
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+
+  // Close the recipient menu on outside click or Escape
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  // The edit field grows with its text
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = \`\${el.scrollHeight}px\`;
+  }, [editing, body]);
+
+  const startEditing = () => {
+    setEdited(body);
+    setEditing(true);
+    requestAnimationFrame(() => {
+      const el = textRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    });
+  };
+
+  const pickTone = (id: string) => {
+    if (id === tone && edited === null) return;
+    setTone(id);
+    setEdited(null);
+    setEditing(false);
+    setToneKey((k) => k + 1);
+  };
+
+  const pickContact = (c: DraftContact) => {
+    setTo(c);
+    setMenu(false);
+    // Keep manual edits, but follow the new name in the generated text – the full name first, then the first name alone
+    const full = to.name.trim();
+    const parts = [full && escape(full), first(to) && \`\\\\b\${escape(first(to))}\\\\b\`].filter(Boolean);
+    if (edited !== null && parts.length) setEdited(edited.replace(new RegExp(parts.join("|"), "g"), (m) => (m === full ? c.name.trim() : first(c))));
+  };
+
+  const send = () => {
+    if (phase !== "draft" || !to.email) return;
+    setEditing(false);
+    setPhase("sending");
+    timers.current.push(
+      window.setTimeout(() => {
+        setPhase("sent");
+        onSend?.({ to, body: \`\${body} \${link.label}: \${link.href}\`, attachment: file });
+      }, 900),
+    );
+  };
+
+  const discard = () => {
+    setEditing(false);
+    setPhase("discarded");
+    onDiscard?.();
+  };
+
+  const undo = () => setPhase("draft");
+
+  const open = phase === "draft" || phase === "sending";
+  const badge =
+    phase === "sent" ? { text: "Sent", tone: "ok" } : phase === "discarded" ? { text: "Discarded", tone: "muted" } : { text: "Ready for review", tone: "ok" };
+
+  return (
+    <div className={["ui-edc", className].filter(Boolean).join(" ")} data-phase={phase}>
+      <style href="ui-email-draft-clean" precedence="default">
+        {css}
+      </style>
+
+      {/* The record the email is about */}
+      <div className="ui-edc__record">
+        <div className="ui-edc__ref">
+          <span className="ui-edc__id" title={reference}>
+            {reference}
+          </span>
+          {status && (
+            <span className="ui-edc__status" dir="auto" title={status}>
+              {status}
+            </span>
+          )}
+          <span className="ui-edc__amount">{amount}</span>
+        </div>
+        <span className="ui-edc__account" dir="auto">
+          {account}
+        </span>
+      </div>
+
+      {/* Email ↔ receipt – only this part glides to its new height, the last row below always stays in view */}
+      <div className="ui-edc__outer" ref={outer} data-menu={menu ? "" : undefined}>
+        <div ref={inner}>
+          {open ? (
+            <div className="ui-edc__draft" data-sending={phase === "sending" ? "" : undefined}>
+              <div className="ui-edc__meta">
+                <div className="ui-edc__to" ref={menuRef}>
+                  <span className="ui-edc__label">To</span>
+                  {to.email ? (
+                    <button
+                      type="button"
+                      className="ui-edc__recipient"
+                      aria-haspopup="listbox"
+                      aria-expanded={menu}
+                      title={\`\${to.name} <\${to.email}>\`}
+                      onClick={() => setMenu((m) => !m)}
+                    >
+                      <span className="ui-edc__name" dir="auto">
+                        {to.name}
+                      </span>
+                      <span className="ui-edc__email">{to.email}</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m8 10 4 4 4-4" />
+                      </svg>
+                    </button>
+                  ) : (
+                    <span className="ui-edc__email">No recipient</span>
+                  )}
+                  {menu && (
+                    <ul className="ui-edc__menu" role="listbox" aria-label="Recipient">
+                      {contacts.map((c, i) => (
+                        <li key={\`\${c.email}-\${i}\`}>
+                          <button type="button" role="option" aria-selected={c.email === to.email} onClick={() => pickContact(c)}>
+                            <span className="ui-edc__avatar" aria-hidden="true">
+                              {initials(c.name)}
+                            </span>
+                            <span className="ui-edc__menu-text" dir="auto">
+                              {c.name}
+                              <small>{c.email}</small>
+                            </span>
+                            {c.email === to.email && (
+                              <svg className="ui-edc__tick" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m6 12.5 4 4 8-9" />
+                              </svg>
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {file ? (
+                  <span className="ui-edc__file">
+                    <Icon>
+                      <path d="m15.5 7.5-6.4 6.4a1.8 1.8 0 0 0 2.5 2.5l6.7-6.7a3.5 3.5 0 0 0-5-5l-6.9 6.9a5.2 5.2 0 0 0 7.4 7.4l6-6" />
+                    </Icon>
+                    <span className="ui-edc__file-name" title={file}>
+                      {file}
+                    </span>
+                    <button type="button" aria-label={\`Remove \${file}\`} onClick={() => setFile(null)}>
+                      <Icon>
+                        <path d="M7 7l10 10M17 7 7 17" />
+                      </Icon>
+                    </button>
+                  </span>
+                ) : (
+                  attachment && (
+                    <button type="button" className="ui-edc__attach" onClick={() => setFile(attachment)}>
+                      <Icon>
+                        <path d="M12 6v12M6 12h12" />
+                      </Icon>
+                      <span className="ui-edc__file-name" title={attachment}>
+                        Attach {attachment}
+                      </span>
+                    </button>
+                  )
+                )}
+              </div>
+
+              <div className="ui-edc__body">
+                {editing ? (
+                  <textarea
+                    ref={textRef}
+                    className="ui-edc__edit"
+                    dir="auto"
+                    value={edited ?? ""}
+                    onChange={(e) => setEdited(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                        e.preventDefault();
+                        send();
+                      }
+                      if (e.key === "Escape") setEditing(false);
+                    }}
+                    onBlur={() => setEditing(false)}
+                    aria-label="Email text"
+                  />
+                ) : (
+                  <p key={toneKey} className="ui-edc__text" dir="auto" onClick={startEditing} title="Click to edit">
+                    {body}{" "}
+                    <a href={link.href} onClick={(e) => e.stopPropagation()}>
+                      {link.label}
+                    </a>
+                  </p>
+                )}
+              </div>
+
+              <div className="ui-edc__tune">
+                <div className="ui-edc__tones" role="group" aria-label="Tone">
+                  {tones.map((t) => (
+                    <button key={t.id} type="button" aria-pressed={tone === t.id && edited === null} onClick={() => pickTone(t.id)}>
+                      {t.label}
+                    </button>
+                  ))}
+                  <button type="button" className="ui-edc__edit-btn" aria-pressed={editing} aria-label="Edit text" onClick={startEditing}>
+                    <Icon>
+                      <path d="M14.5 5.5 18.5 9.5M5 19l1-4L15.5 5.5l4 4L10 19l-5 0Z" />
+                    </Icon>
+                  </button>
+                </div>
+                <span className="ui-edc__hint">⌘ Enter to send</span>
+              </div>
+            </div>
+          ) : (
+            <div className="ui-edc__receipt" role="status">
+              <span className="ui-edc__receipt-icon" data-tone={phase === "sent" ? "ok" : "muted"} aria-hidden="true">
+                <Icon>{phase === "sent" ? <path d="m6 12.5 4 4 8-9" /> : <path d="M7 7l10 10M17 7 7 17" />}</Icon>
+              </span>
+              <span className="ui-edc__receipt-text">
+                {phase === "sent" ? (
+                  <>
+                    Sent to <b dir="auto">{to.name}</b>
+                    {file ? \` with \${file}\` : ""}
+                  </>
+                ) : (
+                  "Draft discarded"
+                )}
+              </span>
+              <button type="button" className="ui-edc__undo" onClick={undo}>
+                Undo
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* The last row of the card: who wrote it, its state, and the decision */}
+      <div className="ui-edc__foot">
+        <span className="ui-edc__agent" title={agent}>
+          {agent}
+        </span>
+        <span className="ui-edc__badge" data-tone={badge.tone} key={badge.text}>
+          {badge.text}
+        </span>
+        {open && (
+          <div className="ui-edc__buttons">
+            <button type="button" className="ui-edc__secondary" onClick={discard} disabled={phase === "sending"}>
+              Discard
+            </button>
+            <button type="button" className="ui-edc__primary" onClick={send} disabled={phase === "sending" || !to.email}>
+              {phase === "sending" ? (
+                <>
+                  <span className="ui-edc__spinner" aria-hidden="true" />
+                  Sending
+                </>
+              ) : (
+                "Send email"
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const Icon = ({ children }: { children: ReactNode }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {children}
+  </svg>
+);
+
+/** The outer box follows the inner box's height, with a transition after the first frame */
+function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
+  const outer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const sync = () => {
+      o.style.height = \`\${i.offsetHeight}px\`;
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(i);
+    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [inner]);
+  return outer;
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-edc */
+.ui-edc {
+  --ui-edc-card: #ffffff;
+  --ui-edc-strong: #000000;
+  --ui-edc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-edc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
+  --ui-edc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-edc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
+  --ui-edc-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
+  --ui-edc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
+  --ui-edc-fill: rgba(0, 0, 0, 0.06);
+  --ui-edc-wash: var(--aui-subtle, rgba(0, 0, 0, 0.03));
+  --ui-edc-solid: var(--aui-primary, rgba(0, 0, 0, 0.88));
+  --ui-edc-on-solid: var(--aui-on-primary, #fcfcfc);
+  --ui-edc-accent: rgba(0, 96, 226, 0.765);
+  --ui-edc-ok: var(--aui-success, #1e8a4f);
+  --ui-edc-ok-bg: color-mix(in srgb, var(--aui-green, #5fc88a) 8%, transparent);
+  --ui-edc-warn: #b48906;
+  --ui-edc-warn-bg: color-mix(in srgb, var(--aui-amber, #e8b000) 12%, transparent);
+  /* Strokes are shadows: a 0.5px hairline plus a soft lift */
+  --ui-edc-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --ui-edc-shadow-pop: var(--aui-shadow-popover, 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 12px 28px -10px rgba(0, 0, 0, 0.16), 0 1px 2px 0 rgba(0, 0, 0, 0.05));
+  --ui-edc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-edc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  position: relative;
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  border-radius: var(--aui-radius-lg, 10px);
+  background: var(--aui-surface, var(--ui-edc-card));
+  box-shadow: var(--aui-shadow-card, var(--ui-edc-shadow));
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ui-edc-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-edc *, .ui-edc *::before, .ui-edc *::after { box-sizing: border-box; }
+:where(.ui-edc) button {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-edc button:focus-visible, .ui-edc a:focus-visible { outline: 2px solid var(--ui-edc-focus); outline-offset: 2px; }
+:where(.ui-edc) svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- The record, heading the card ---------- */
+
+.ui-edc__record { display: grid; padding: 12px 16px; border-bottom: 0.5px solid var(--ui-edc-line); }
+.ui-edc__ref { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* The status gives way first, then the reference – the amount never does */
+.ui-edc__id { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; font-weight: 500; line-height: 24px; color: var(--ui-edc-strong); }
+.ui-edc__status {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px 6px;
+  border-radius: var(--aui-radius-sm, 5px);
+  background: var(--ui-edc-warn-bg);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--ui-edc-warn);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ui-edc__amount {
+  flex: none;
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-edc-strong);
+}
+.ui-edc__account { overflow-wrap: anywhere; font-size: 12px; line-height: 16px; color: var(--ui-edc-text); }
+
+/* ---------- The email: only this part changes height ---------- */
+
+.ui-edc__outer { position: relative; overflow: hidden; overflow: clip; }
+/* The recipient menu may reach out of the card while it's open – the height doesn't move then */
+.ui-edc__outer[data-menu] { overflow: visible; z-index: 2; }
+.ui-edc__outer[data-smooth] { transition: height 360ms var(--ui-edc-ease); }
+
+.ui-edc__draft { animation: ui-edc-in 320ms var(--ui-edc-ease) both; transition: opacity 220ms ease; }
+.ui-edc__draft[data-sending] { opacity: 0.6; pointer-events: none; }
+
+.ui-edc__meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border-bottom: 0.5px solid var(--ui-edc-line);
+}
+.ui-edc__to { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ui-edc__label { flex: none; font-size: 13px; color: var(--ui-edc-muted); }
+/* Recipient: the button-switch look – a hairline, the address in gray */
+.ui-edc__recipient {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px 0 10px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  box-shadow: inset 0 0 0 0.5px var(--ui-edc-line);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ui-edc-ink);
+  transition: background-color 160ms ease;
+}
+.ui-edc__recipient:hover,
+.ui-edc__recipient[aria-expanded="true"] { background: var(--ui-edc-wash); }
+/* A long name shortens; the address gives way before it */
+.ui-edc__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-edc__email { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--ui-edc-muted); }
+.ui-edc__recipient svg { color: var(--ui-edc-icon); transition: transform 220ms var(--ui-edc-ease); }
+.ui-edc__recipient[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* Recipient menu: a white popover */
+.ui-edc__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 26px;
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  width: 260px;
+  max-width: calc(100cqw - 40px);
+  max-height: 288px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: var(--aui-radius-lg, 10px);
+  background: var(--aui-overlay, var(--ui-edc-card));
+  box-shadow: var(--ui-edc-shadow-pop);
+  animation: ui-edc-menu 200ms var(--ui-edc-ease) both;
+  transform-origin: top left;
+}
+.ui-edc__menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  text-align: left;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ui-edc-ink);
+}
+.ui-edc__menu button:hover { background: var(--ui-edc-fill); }
+.ui-edc__avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--ui-edc-fill);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  color: var(--ui-edc-text);
+}
+.ui-edc__menu-text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ui-edc__menu-text small { overflow: hidden; font-size: 12px; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; color: var(--ui-edc-muted); }
+.ui-edc__tick { color: var(--ui-edc-accent); stroke-width: 1.8; }
+
+/* Attachment */
+.ui-edc__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ui-edc-text);
+}
+.ui-edc__file > svg { color: var(--ui-edc-icon); }
+.ui-edc__file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-edc__file button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-left: -2px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  color: var(--ui-edc-icon);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-edc__file button svg { width: 14px; height: 14px; }
+.ui-edc__file button:hover { background: var(--ui-edc-wash); color: var(--ui-edc-ink); }
+.ui-edc__attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px 0 6px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ui-edc-text);
+  transition: background-color 160ms ease, color 160ms ease;
+  animation: ui-edc-fade 220ms ease both;
+}
+.ui-edc__attach svg { color: var(--ui-edc-icon); }
+.ui-edc__attach:hover { background: var(--ui-edc-wash); color: var(--ui-edc-ink); }
+
+/* Body */
+.ui-edc__body { padding: 14px 16px 2px; }
+.ui-edc__text {
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: calc(var(--aui-radius, 7px) - 1px);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ui-edc-ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  cursor: text;
+  transition: background-color 160ms ease;
+  animation: ui-edc-fade 280ms ease both;
+}
+.ui-edc__text:hover { background: var(--ui-edc-wash); }
+.ui-edc__text a {
+  color: var(--ui-edc-strong);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--ui-edc-faint);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms ease;
+}
+.ui-edc__text a:hover { text-decoration-color: currentColor; }
+.ui-edc__edit {
+  display: block;
+  width: calc(100% + 12px);
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: calc(var(--aui-radius, 7px) - 1px);
+  background: var(--ui-edc-wash);
+  box-shadow: inset 0 0 0 0.5px var(--ui-edc-line);
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ui-edc-strong);
+  caret-color: var(--ui-edc-accent);
+}
+
+/* Tones and the pencil */
+.ui-edc__tune {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 12px 14px 16px;
+}
+.ui-edc__tones { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.ui-edc__tones button {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 4px 10px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  box-shadow: inset 0 0 0 0.5px var(--ui-edc-line);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--ui-edc-text);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-edc__tones button:hover { background: var(--ui-edc-wash); color: var(--ui-edc-ink); }
+.ui-edc__tones button[aria-pressed="true"] { background: var(--ui-edc-fill); color: var(--ui-edc-ink); }
+/* Edit: a ghost icon button */
+.ui-edc__tones .ui-edc__edit-btn {
+  justify-content: center;
+  width: 28px;
+  margin-left: 4px;
+  padding: 0;
+  box-shadow: none;
+  color: var(--ui-edc-icon);
+}
+.ui-edc__tones .ui-edc__edit-btn:hover { color: var(--ui-edc-ink); }
+.ui-edc__tones .ui-edc__edit-btn[aria-pressed="true"] { background: var(--ui-edc-fill); color: var(--ui-edc-ink); }
+.ui-edc__hint { flex: none; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--ui-edc-faint); }
+
+/* ---------- Receipt after send / discard ---------- */
+
+.ui-edc__receipt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 16px;
+  font-size: 13px;
+  color: var(--ui-edc-text);
+  animation: ui-edc-in 320ms var(--ui-edc-ease) both;
+}
+.ui-edc__receipt b { font-weight: 500; color: var(--ui-edc-strong); }
+.ui-edc__receipt-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--ui-edc-fill);
+  color: var(--ui-edc-icon);
+}
+.ui-edc__receipt-icon[data-tone="ok"] { background: var(--ui-edc-ok-bg); color: var(--ui-edc-ok); }
+.ui-edc__receipt-icon svg { width: 14px; height: 14px; stroke-width: 2; }
+.ui-edc__receipt-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-edc__undo {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-edc-ink);
+  transition: background-color 160ms ease;
+}
+.ui-edc__undo:hover { background: var(--ui-edc-wash); }
+
+/* ---------- The last row ---------- */
+
+/* Discard and Send drop to their own row when the row runs out of room */
+.ui-edc__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 10px 10px 16px;
+  border-top: 0.5px solid var(--ui-edc-line);
+}
+.ui-edc__agent { min-width: 0; overflow: hidden; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; color: var(--ui-edc-ink); }
+.ui-edc__badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: var(--aui-radius-sm, 5px);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  animation: ui-edc-fade 260ms ease both;
+}
+.ui-edc__badge[data-tone="ok"] { background: var(--ui-edc-ok-bg); color: var(--ui-edc-ok); }
+.ui-edc__badge[data-tone="muted"] { background: var(--ui-edc-fill); color: var(--ui-edc-text); }
+.ui-edc__buttons { display: flex; flex: none; gap: 8px; margin-left: auto; }
+.ui-edc__secondary,
+.ui-edc__primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: calc(var(--aui-radius, 7px) - 1px);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--ui-edc-ease);
+}
+/* Discard: white with the card's hairline shadow */
+.ui-edc__secondary { background: var(--ui-edc-card); box-shadow: var(--ui-edc-shadow); color: var(--ui-edc-strong); }
+.ui-edc__secondary:hover:not(:disabled) { background: linear-gradient(var(--ui-edc-wash), var(--ui-edc-wash)), var(--ui-edc-card); }
+/* Send: the dark chip */
+.ui-edc__primary { background: var(--ui-edc-solid); color: var(--ui-edc-on-solid); }
+.ui-edc__primary:hover:not(:disabled) { background: var(--ui-edc-strong); }
+.ui-edc__secondary:disabled, .ui-edc__primary:disabled { cursor: default; }
+.ui-edc__secondary:not(:disabled):active, .ui-edc__primary:not(:disabled):active { transform: scale(0.97); }
+.ui-edc__spinner {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid color-mix(in srgb, var(--ui-edc-on-solid) 30%, transparent);
+  border-top-color: var(--ui-edc-on-solid);
+  border-radius: 50%;
+  animation: ui-edc-spin 700ms linear infinite;
+}
+
+@keyframes ui-edc-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes ui-edc-fade { from { opacity: 0; } }
+@keyframes ui-edc-menu { from { opacity: 0; transform: scale(0.97) translateY(-4px); } }
+@keyframes ui-edc-spin { to { transform: rotate(360deg); } }
+
+/* Narrow containers (phones): the address, hint and author step back */
+@container (max-width: 440px) {
+  .ui-edc__email, .ui-edc__hint { display: none; }
+}
+@container (max-width: 380px) {
+  .ui-edc__record { padding: 12px 14px; }
+  .ui-edc__meta, .ui-edc__tune, .ui-edc__receipt, .ui-edc__foot { padding-left: 14px; }
+  .ui-edc__body { padding-left: 14px; padding-right: 14px; }
+  .ui-edc[data-phase="draft"] .ui-edc__agent,
+  .ui-edc[data-phase="sending"] .ui-edc__agent { display: none; }
+  .ui-edc__tones { gap: 2px; }
+  .ui-edc__tones button { padding: 4px 8px; }
+  .ui-edc__tones .ui-edc__edit-btn { margin-left: 2px; }
+}
+/* Touch screens: taller hit targets */
+@media (pointer: coarse) {
+  .ui-edc__recipient, .ui-edc__tones button, .ui-edc__secondary, .ui-edc__primary, .ui-edc__undo, .ui-edc__attach { height: 34px; }
+  .ui-edc__tones .ui-edc__edit-btn { width: 34px; }
+  .ui-edc__file button { width: 30px; height: 30px; }
+  .ui-edc__menu button { padding: 9px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-edc__outer[data-smooth] { transition: none; }
+  .ui-edc__draft, .ui-edc__receipt, .ui-edc__text, .ui-edc__badge, .ui-edc__menu, .ui-edc__attach { animation: none; }
+}
+
+/* Text fields: no focus box while typing – also against global :focus-visible rules of the host page */
+.ui-edc input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.ui-edc textarea:focus-visible,
+.ui-edc [contenteditable]:focus-visible { outline: none; }
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-edc {
+  --ui-edc-card: #1c1c1e;
+  --ui-edc-strong: #ffffff;
+  --ui-edc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-edc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
+  --ui-edc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
+  --ui-edc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
+  --ui-edc-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
+  --ui-edc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-edc-fill: rgba(255, 255, 255, 0.08);
+  --ui-edc-wash: var(--aui-subtle, rgba(255, 255, 255, 0.04));
+  --ui-edc-solid: var(--aui-primary, rgba(255, 255, 255, 0.92));
+  --ui-edc-on-solid: var(--aui-on-primary, #161618);
+  --ui-edc-accent: var(--aui-blue, #4fb0fe);
+  --ui-edc-ok: var(--aui-green, #5fc88a);
+  --ui-edc-ok-bg: color-mix(in srgb, var(--aui-green, #7dcf9f) 14%, transparent);
+  --ui-edc-warn: var(--aui-amber, #e6c24d);
+  --ui-edc-warn-bg: color-mix(in srgb, var(--aui-amber, #e6c24d) 14%, transparent);
+  --ui-edc-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --ui-edc-shadow-pop: var(--aui-shadow-popover, 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 12px 28px -10px rgba(0, 0, 0, 0.6));
+  --ui-edc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+}
+:where(.dark, [data-theme="dark"]) .ui-edc__primary:hover:not(:disabled) { background: #ffffff; }
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("a",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+
+/*
+ * Email Draft – an agent-written email waiting for review, in a single self-contained file.
+ * The record it's about sits on the gray tray (reference, status, amount); the white card holds the email:
+ * recipient you can switch, an attachment you can remove, tone variants, inline editing, Discard and Send.
+ * Sending or discarding folds the card into a one-line receipt with Undo; heights glide throughout.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type DraftContact = { name: string; email: string };
+
+export type DraftTone = { id: string; label: string; body: (contact: DraftContact) => string };
+
+export type EmailDraftProps = {
+  /** Reference of the record, e.g. a subscription or invoice number */
+  reference?: string;
+  /** Account or company under the reference */
+  account?: string;
+  /** Amount shown on the right */
+  amount?: string;
+  /** Status chip next to the reference */
+  status?: string;
+  /** Who wrote the draft */
+  agent?: string;
+  contacts?: DraftContact[];
+  attachment?: string | null;
+  /** Text variants to switch between – the first one is shown first */
+  tones?: DraftTone[];
+  /** Label and target of the link appended to the email */
+  link?: { label: string; href: string };
+  onSend?: (email: { to: DraftContact; body: string; attachment: string | null }) => void;
+  onDiscard?: () => void;
+  className?: string;
+};
+
+const defaultContacts: DraftContact[] = [
+  { name: "Jonas Weber", email: "jonas@northwind.io" },
+  { name: "Lena Hart", email: "lena@northwind.io" },
+  { name: "Finance team", email: "billing@northwind.io" },
+];
+
+const first = (c: DraftContact) => c.name.trim().split(/\\s+/)[0] ?? "";
+// Two capitals from whole letters – emoji and stray spaces are skipped
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\\s+/)
+    .map((w) => w.match(/[\\p{L}\\p{N}]/u)?.[0] ?? "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+const escape = (s: string) => s.replace(/[.*+?^\${}()|[\\]\\\\]/g, "\\\\$&");
+// Without contacts there is no one to send to – the recipient button and Send step back
+const NO_ONE: DraftContact = { name: "", email: "" };
+
+const defaultTones: DraftTone[] = [
+  {
+    id: "friendly",
+    label: "Friendly",
+    body: (c) =>
+      \`Hi \${first(c)}, a heads-up that your Growth plan renews on October 9 for $8,900 a year. If you'd like to add seats or switch to monthly billing, you can review the quote here:\`,
+  },
+  {
+    id: "short",
+    label: "Short",
+    body: (c) => \`Hi \${first(c)}, your Growth plan renews on October 9 ($8,900/year). Quote for changes:\`,
+  },
+  {
+    id: "formal",
+    label: "Formal",
+    body: (c) =>
+      \`Dear \${c.name}, this is a reminder that your Growth subscription is scheduled to renew on October 9 at $8,900 per year. Should you wish to adjust seats or billing, please review the attached quote:\`,
+  },
+];
+
+type Phase = "draft" | "sending" | "sent" | "discarded";
+
+export function EmailDraft({
+  reference = "SUB-1182",
+  account = "Northwind Logistics",
+  amount = "$8,900",
+  status = "Renews in 5 days",
+  agent = "Renewal agent",
+  contacts = defaultContacts,
+  attachment = "Renewal-quote.pdf",
+  tones = defaultTones,
+  link = { label: "Review quote", href: "#" },
+  onSend,
+  onDiscard,
+  className,
+}: EmailDraftProps) {
+  const [to, setTo] = useState<DraftContact>(contacts[0] ?? NO_ONE);
+  const [file, setFile] = useState<string | null>(attachment);
+  const [tone, setTone] = useState(tones[0]?.id ?? "");
+  // Edited text wins over the generated variant until the tone or recipient changes
+  const [edited, setEdited] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [phase, setPhase] = useState<Phase>("draft");
+  const [toneKey, setToneKey] = useState(0);
+  const inner = useRef<HTMLDivElement>(null);
+  const outer = useSmoothHeight(inner);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
+
+  const generated = tones.find((t) => t.id === tone)?.body(to) ?? "";
+  const body = edited ?? generated;
+
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+
+  // Close the recipient menu on outside click or Escape
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: PointerEvent) => {
+      if (!menuRef.current?.contains(e.target as Node)) setMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  // The edit field grows with its text
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = \`\${el.scrollHeight}px\`;
+  }, [editing, body]);
+
+  const startEditing = () => {
+    setEdited(body);
+    setEditing(true);
+    requestAnimationFrame(() => {
+      const el = textRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    });
+  };
+
+  const pickTone = (id: string) => {
+    if (id === tone && edited === null) return;
+    setTone(id);
+    setEdited(null);
+    setEditing(false);
+    setToneKey((k) => k + 1);
+  };
+
+  const pickContact = (c: DraftContact) => {
+    setTo(c);
+    setMenu(false);
+    // Keep manual edits, but follow the new name in the generated text – the full name first, then the first name alone
+    const full = to.name.trim();
+    const parts = [full && escape(full), first(to) && \`\\\\b\${escape(first(to))}\\\\b\`].filter(Boolean);
+    if (edited !== null && parts.length) setEdited(edited.replace(new RegExp(parts.join("|"), "g"), (m) => (m === full ? c.name.trim() : first(c))));
+  };
+
+  const send = () => {
+    if (phase !== "draft" || !to.email) return;
+    setEditing(false);
+    setPhase("sending");
+    timers.current.push(
+      window.setTimeout(() => {
+        setPhase("sent");
+        onSend?.({ to, body: \`\${body} \${link.label}: \${link.href}\`, attachment: file });
+      }, 900),
+    );
+  };
+
+  const discard = () => {
+    setEditing(false);
+    setPhase("discarded");
+    onDiscard?.();
+  };
+
+  const undo = () => setPhase("draft");
+
+  const open = phase === "draft" || phase === "sending";
+  const badge =
+    phase === "sent" ? { text: "Sent", tone: "ok" } : phase === "discarded" ? { text: "Discarded", tone: "muted" } : { text: "Ready for review", tone: "ok" };
+
+  return (
+    <div className={["ui-ed", className].filter(Boolean).join(" ")}>
+      <style href="ui-email-draft" precedence="default">
+        {css}
+      </style>
+
+      {/* The record the email is about */}
+      <div className="ui-ed__record">
+        <div className="ui-ed__ref">
+          <span className="ui-ed__id" title={reference}>
+            {reference}
+          </span>
+          {status && (
+            <span className="ui-ed__status" dir="auto" title={status}>
+              {status}
+            </span>
+          )}
+          <span className="ui-ed__amount">{amount}</span>
+        </div>
+        <span className="ui-ed__account" dir="auto">
+          {account}
+        </span>
+      </div>
+
+      {/* Card ↔ receipt, the height glides between them */}
+      <div className="ui-ed__outer" ref={outer}>
+        <div ref={inner}>
+          {open ? (
+            <div className="ui-ed__card" data-sending={phase === "sending" ? "" : undefined}>
+              <div className="ui-ed__meta">
+                <div className="ui-ed__to" ref={menuRef}>
+                  <span className="ui-ed__label">to</span>
+                  {to.email ? (
+                    <button
+                      type="button"
+                      className="ui-ed__recipient"
+                      aria-haspopup="listbox"
+                      aria-expanded={menu}
+                      title={\`\${to.name} <\${to.email}>\`}
+                      onClick={() => setMenu((m) => !m)}
+                    >
+                      <span className="ui-ed__name" dir="auto">
+                        {to.name}
+                      </span>{" "}
+                      <span className="ui-ed__email">({to.email})</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m7 10 5 5 5-5" />
+                      </svg>
+                    </button>
+                  ) : (
+                    <span className="ui-ed__email">No recipient</span>
+                  )}
+                  {menu && (
+                    <ul className="ui-ed__menu" role="listbox" aria-label="Recipient">
+                      {contacts.map((c, i) => (
+                        <li key={\`\${c.email}-\${i}\`}>
+                          <button type="button" role="option" aria-selected={c.email === to.email} onClick={() => pickContact(c)}>
+                            <span className="ui-ed__avatar" aria-hidden="true">
+                              {initials(c.name)}
+                            </span>
+                            <span className="ui-ed__menu-text" dir="auto">
+                              {c.name}
+                              <small>{c.email}</small>
+                            </span>
+                            {c.email === to.email && (
+                              <svg className="ui-ed__tick" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m6 12.5 4 4 8-9" />
+                              </svg>
+                            )}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {file ? (
+                  <span className="ui-ed__file">
+                    <Icon>
+                      <path d="m15.5 7.5-6.4 6.4a1.8 1.8 0 0 0 2.5 2.5l6.7-6.7a3.5 3.5 0 0 0-5-5l-6.9 6.9a5.2 5.2 0 0 0 7.4 7.4l6-6" />
+                    </Icon>
+                    <span className="ui-ed__file-name" title={file}>
+                      {file}
+                    </span>
+                    <button type="button" aria-label={\`Remove \${file}\`} onClick={() => setFile(null)}>
+                      <Icon>
+                        <path d="M7 7l10 10M17 7 7 17" />
+                      </Icon>
+                    </button>
+                  </span>
+                ) : (
+                  attachment && (
+                    <button type="button" className="ui-ed__attach" onClick={() => setFile(attachment)}>
+                      <Icon>
+                        <path d="M12 6v12M6 12h12" />
+                      </Icon>
+                      <span className="ui-ed__file-name" title={attachment}>
+                        Attach {attachment}
+                      </span>
+                    </button>
+                  )
+                )}
+              </div>
+
+              <div className="ui-ed__body">
+                {editing ? (
+                  <textarea
+                    ref={textRef}
+                    className="ui-ed__edit"
+                    dir="auto"
+                    value={edited ?? ""}
+                    onChange={(e) => setEdited(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                        e.preventDefault();
+                        send();
+                      }
+                      if (e.key === "Escape") setEditing(false);
+                    }}
+                    onBlur={() => setEditing(false)}
+                    aria-label="Email text"
+                  />
+                ) : (
+                  <p key={toneKey} className="ui-ed__text" dir="auto" onClick={startEditing} title="Click to edit">
+                    {body}{" "}
+                    <a href={link.href} onClick={(e) => e.stopPropagation()}>
+                      {link.label}
+                    </a>
+                  </p>
+                )}
+              </div>
+
+              <div className="ui-ed__actions">
+                <div className="ui-ed__tones" role="group" aria-label="Tone">
+                  {tones.map((t) => (
+                    <button key={t.id} type="button" aria-pressed={tone === t.id && edited === null} onClick={() => pickTone(t.id)}>
+                      {t.label}
+                    </button>
+                  ))}
+                  <button type="button" className="ui-ed__edit-btn" aria-pressed={editing} aria-label="Edit text" onClick={startEditing}>
+                    <Icon>
+                      <path d="M14.5 5.5 18.5 9.5M5 19l1-4L15.5 5.5l4 4L10 19l-5 0Z" />
+                    </Icon>
+                  </button>
+                </div>
+                <div className="ui-ed__buttons">
+                  <button type="button" className="ui-ed__secondary" onClick={discard} disabled={phase === "sending"}>
+                    Discard
+                  </button>
+                  <button type="button" className="ui-ed__primary" onClick={send} disabled={phase === "sending" || !to.email}>
+                    {phase === "sending" ? (
+                      <>
+                        <span className="ui-ed__spinner" aria-hidden="true" />
+                        Sending
+                      </>
+                    ) : (
+                      "Send email"
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="ui-ed__receipt" role="status">
+              <span className="ui-ed__receipt-icon" data-tone={phase === "sent" ? "ok" : "muted"} aria-hidden="true">
+                <Icon>{phase === "sent" ? <path d="m6 12.5 4 4 8-9" /> : <path d="M7 7l10 10M17 7 7 17" />}</Icon>
+              </span>
+              <span className="ui-ed__receipt-text">
+                {phase === "sent" ? (
+                  <>
+                    Sent to <b dir="auto">{to.name}</b>
+                    {file ? \` with \${file}\` : ""}
+                  </>
+                ) : (
+                  "Draft discarded"
+                )}
+              </span>
+              <button type="button" className="ui-ed__undo" onClick={undo}>
+                Undo
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="ui-ed__foot">
+        <span className="ui-ed__agent" title={agent}>
+          {agent}
+        </span>
+        <span className="ui-ed__badge" data-tone={badge.tone} key={badge.text}>
+          {badge.text}
+        </span>
+        {open && <span className="ui-ed__hint">⌘ Enter to send</span>}
+      </div>
+    </div>
+  );
+}
+
+const Icon = ({ children }: { children: ReactNode }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {children}
+  </svg>
+);
+
+/** The outer box follows the inner box's height, with a transition after the first frame */
+function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
+  const outer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const sync = () => {
+      o.style.height = \`\${i.offsetHeight}px\`;
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(i);
+    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [inner]);
+  return outer;
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+.ui-ed {
+  --ui-ed-tray: var(--aui-subtle, #f0f0f0);
+  --ui-ed-card: #ffffff;
+  --ui-ed-card-line: var(--aui-border, #e5e5e5);
+  --ui-ed-line: var(--aui-border, #ececec);
+  --ui-ed-ink: var(--aui-ink, #171717);
+  --ui-ed-text: var(--aui-ink, #404040);
+  --ui-ed-muted: var(--aui-muted, #8f8f8f);
+  --ui-ed-chip: #f5f5f5;
+  --ui-ed-chip-line: #ebebeb;
+  --ui-ed-hover: var(--aui-subtle, #f5f5f5);
+  --ui-ed-warn: var(--aui-warning, #b25e00);
+  --ui-ed-warn-bg: #fdeedd;
+  --ui-ed-ok: var(--aui-success, #1e8a4f);
+  --ui-ed-ok-bg: #e6f5ec;
+  --ui-ed-btn-top: #323137;
+  --ui-ed-btn-bottom: #201e25;
+  --ui-ed-btn-ring: #0d0d0d;
+  --ui-ed-btn-text: #ffffff;
+  --ui-ed-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-ed-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --ui-ed-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  width: 100%;
+  max-width: 520px;
+  container-type: inline-size;
+  padding: 6px;
+  border-radius: calc(var(--aui-radius-lg, 16px) + 4px);
+  background: var(--ui-ed-tray);
+  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  color: var(--ui-ed-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-ed *, .ui-ed *::before, .ui-ed *::after { box-sizing: border-box; }
+.ui-ed button { font: inherit; color: inherit; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui-ed button:focus-visible, .ui-ed a:focus-visible { outline: 2px solid var(--ui-ed-focus); outline-offset: 2px; }
+.ui-ed svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Record on the tray ---------- */
+
+.ui-ed__record { display: grid; gap: 2px; padding: 8px 10px 10px; }
+.ui-ed__ref { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* The status gives way first, then the reference – the amount never does */
+.ui-ed__id { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+.ui-ed__status {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 8px;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: var(--ui-ed-warn-bg);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ui-ed-warn);
+  white-space: nowrap;
+}
+.ui-ed__amount { flex: none; margin-left: auto; white-space: nowrap; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ui-ed__account { overflow-wrap: anywhere; font-size: 13px; color: var(--ui-ed-muted); }
+
+.ui-ed__outer { position: relative; }
+.ui-ed__outer[data-smooth] { transition: height 360ms var(--ui-ed-ease); }
+
+/* ---------- Email card ---------- */
+
+.ui-ed__card {
+  border: 1px solid var(--ui-ed-card-line);
+  border-radius: var(--aui-radius-lg, 16px);
+  background: var(--aui-surface, var(--ui-ed-card));
+  box-shadow: var(--ui-ed-shadow);
+  animation: ui-ed-in 320ms var(--ui-ed-ease) both;
+  transition: opacity 220ms ease;
+}
+.ui-ed__card[data-sending] { opacity: 0.7; pointer-events: none; }
+
+.ui-ed__meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 14px;
+  padding: 12px 0 11px;
+  border-bottom: 1px solid var(--ui-ed-line);
+}
+.ui-ed__to { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ui-ed__label { font-size: 13px; color: var(--ui-ed-muted); }
+.ui-ed__recipient {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: var(--ui-ed-chip);
+  box-shadow: inset 0 0 0 1px var(--aui-border, var(--ui-ed-chip-line));
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background-color 160ms ease;
+}
+.ui-ed__recipient:hover { background: color-mix(in srgb, var(--ui-ed-chip) 80%, var(--ui-ed-ink) 6%); }
+/* A long name shortens; the address gives way before it */
+.ui-ed__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-ed__email { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ui-ed-muted); }
+.ui-ed__recipient svg { width: 14px; height: 14px; color: var(--ui-ed-muted); transition: transform 220ms var(--ui-ed-ease); }
+.ui-ed__recipient[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.ui-ed__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 18px;
+  z-index: 5;
+  display: grid;
+  gap: 2px;
+  min-width: 250px;
+  max-width: calc(100cqw - 36px);
+  max-height: 288px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border-radius: calc(var(--aui-radius-lg, 16px) - 4px);
+  background: var(--aui-overlay, var(--ui-ed-card));
+  box-shadow: var(--aui-shadow-popover, 0 0 0 1px var(--ui-ed-card-line), 0 10px 30px rgba(0, 0, 0, 0.1));
+  animation: ui-ed-menu 200ms var(--ui-ed-ease) both;
+  transform-origin: top left;
+}
+.ui-ed__menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: none;
+  text-align: left;
+  font-size: 13px;
+}
+.ui-ed__menu button:hover { background: var(--ui-ed-hover); }
+.ui-ed__avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ui-ed-chip);
+  box-shadow: inset 0 0 0 1px var(--ui-ed-chip-line);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ui-ed-text);
+}
+.ui-ed__menu-text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ui-ed__menu-text small { font-size: 12px; color: var(--ui-ed-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-ed__tick { color: var(--ui-ed-ink); }
+
+.ui-ed__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ui-ed-muted);
+  white-space: nowrap;
+}
+/* The file name shortens, the remove button always stays in reach */
+.ui-ed__file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-ed__file button,
+.ui-ed__attach {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--ui-ed-muted) !important;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-ed__file button { flex: none; width: 20px; height: 20px; padding: 0; border-radius: calc(var(--aui-radius-sm, 7px) - 1px); }
+.ui-ed__file button svg { width: 13px; height: 13px; }
+.ui-ed__file button:hover { background: var(--ui-ed-hover); color: var(--ui-ed-ink) !important; }
+.ui-ed__attach { display: inline-flex; min-width: 0; gap: 4px; padding: 3px 6px; border-radius: calc(var(--aui-radius-sm, 7px) + 1px); font-size: 13px; white-space: nowrap; }
+.ui-ed__attach:hover { background: var(--ui-ed-hover); color: var(--ui-ed-ink) !important; }
+
+/* Body */
+.ui-ed__body { padding: 12px 14px 4px; }
+.ui-ed__text {
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: calc(var(--aui-radius, 10px) - 2px);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ui-ed-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  cursor: text;
+  transition: background-color 160ms ease;
+  animation: ui-ed-fade 280ms ease both;
+}
+.ui-ed__text:hover { background: var(--ui-ed-hover); }
+.ui-ed__text a {
+  color: var(--ui-ed-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ui-ed-text) 35%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.ui-ed__text a:hover { text-decoration-color: currentColor; }
+.ui-ed__edit {
+  display: block;
+  width: calc(100% + 12px);
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: calc(var(--aui-radius, 10px) - 2px);
+  background: var(--ui-ed-hover);
+  box-shadow: inset 0 0 0 1px var(--aui-border, var(--ui-ed-chip-line));
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ui-ed-ink);
+}
+
+/* Actions */
+.ui-ed__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 10px 10px 14px;
+}
+.ui-ed__tones { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }
+.ui-ed__tones button {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: none;
+  font-size: 12.5px;
+  color: var(--ui-ed-muted) !important;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-ed__tones button:hover { color: var(--ui-ed-ink) !important; }
+.ui-ed__tones button[aria-pressed="true"] { background: var(--aui-subtle, var(--ui-ed-chip)); color: var(--ui-ed-ink) !important; box-shadow: inset 0 0 0 1px var(--aui-border, var(--ui-ed-chip-line)); }
+.ui-ed__tones .ui-ed__edit-btn { width: 28px; padding: 0; justify-content: center; margin-left: 4px; }
+.ui-ed__buttons { display: flex; gap: 8px; margin-left: auto; }
+.ui-ed__secondary,
+.ui-ed__primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--aui-radius, 10px);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 160ms ease, transform 160ms ease, filter 160ms ease;
+}
+.ui-ed__secondary { background: var(--ui-ed-card); box-shadow: inset 0 0 0 1px var(--ui-ed-card-line); color: var(--ui-ed-text) !important; }
+.ui-ed__secondary:hover { background: var(--ui-ed-hover); }
+.ui-ed__primary {
+  background: linear-gradient(180deg, var(--ui-ed-btn-top), var(--ui-ed-btn-bottom));
+  box-shadow: 0 0 0 1px var(--ui-ed-btn-ring), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--ui-ed-btn-text) !important;
+}
+.ui-ed__primary:hover { filter: brightness(1.12); }
+.ui-ed__secondary:active, .ui-ed__primary:active { transform: scale(0.98); }
+.ui-ed__spinner {
+  width: 13px;
+  height: 13px;
+  border: 1.8px solid color-mix(in srgb, var(--ui-ed-btn-text) 30%, transparent);
+  border-top-color: var(--ui-ed-btn-text);
+  border-radius: 50%;
+  animation: ui-ed-spin 700ms linear infinite;
+}
+
+/* ---------- Receipt after send / discard ---------- */
+
+.ui-ed__receipt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px 12px 12px;
+  border: 1px solid var(--ui-ed-card-line);
+  border-radius: var(--aui-radius-lg, 16px);
+  background: var(--aui-surface, var(--ui-ed-card));
+  box-shadow: var(--ui-ed-shadow);
+  font-size: 14px;
+  color: var(--ui-ed-text);
+  animation: ui-ed-in 320ms var(--ui-ed-ease) both;
+}
+.ui-ed__receipt b { font-weight: 500; color: var(--ui-ed-ink); }
+.ui-ed__receipt-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ui-ed-chip);
+  color: var(--ui-ed-muted);
+}
+.ui-ed__receipt-icon[data-tone="ok"] { background: var(--ui-ed-ok-bg); color: var(--ui-ed-ok); }
+.ui-ed__receipt-icon svg { width: 14px; height: 14px; stroke-width: 2.2; }
+.ui-ed__receipt-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-ed__undo {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-ed-ink) !important;
+  transition: background-color 160ms ease;
+}
+.ui-ed__undo:hover { background: var(--ui-ed-hover); }
+
+/* ---------- Footer on the tray ---------- */
+
+.ui-ed__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 10px 6px; }
+.ui-ed__agent { min-width: 0; overflow-wrap: anywhere; font-size: 14px; color: var(--ui-ed-ink); }
+.ui-ed__badge {
+  flex: none;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  font-size: 12.5px;
+  font-weight: 500;
+  animation: ui-ed-fade 260ms ease both;
+}
+.ui-ed__badge[data-tone="ok"] { background: var(--ui-ed-ok-bg); color: var(--ui-ed-ok); }
+.ui-ed__badge[data-tone="muted"] { background: var(--aui-subtle, var(--ui-ed-chip)); color: var(--ui-ed-muted); }
+.ui-ed__hint { margin-left: auto; font-size: 12px; color: var(--ui-ed-muted); }
+
+@keyframes ui-ed-in { from { opacity: 0; transform: translateY(4px) scale(0.99); } }
+@keyframes ui-ed-fade { from { opacity: 0; } }
+@keyframes ui-ed-menu { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes ui-ed-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 480px) {
+  .ui-ed__email, .ui-ed__hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-ed__outer[data-smooth] { transition: none; }
+  .ui-ed__card, .ui-ed__receipt, .ui-ed__text, .ui-ed__badge, .ui-ed__menu { animation: none; }
+}
+
+
+/* Text fields: no focus box while typing – also against global :focus-visible rules of the host page */
+.ui-ed input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.ui-ed textarea:focus-visible,
+.ui-ed [contenteditable]:focus-visible { outline: none; }
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-ed {
+  --ui-ed-tray: var(--aui-subtle, #161618);
+  --ui-ed-card: #232326;
+  --ui-ed-card-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-ed-line: var(--aui-border, rgba(255, 255, 255, 0.07));
+  --ui-ed-ink: var(--aui-ink, #ededed);
+  --ui-ed-text: var(--aui-ink, #c4c4c4);
+  --ui-ed-muted: var(--aui-muted, #8f8f8f);
+  --ui-ed-chip: #2a2a2d;
+  --ui-ed-chip-line: rgba(255, 255, 255, 0.08);
+  --ui-ed-hover: var(--aui-subtle, rgba(255, 255, 255, 0.05));
+  --ui-ed-warn: var(--aui-orange, #f2a15c);
+  --ui-ed-warn-bg: color-mix(in srgb, var(--aui-orange, #f2a15c) 14%, transparent);
+  --ui-ed-ok: var(--aui-success, #7dcf9f);
+  --ui-ed-ok-bg: color-mix(in srgb, var(--aui-green, #7dcf9f) 14%, transparent);
+  --ui-ed-btn-top: #f4f4f5;
+  --ui-ed-btn-bottom: #e4e4e7;
+  --ui-ed-btn-ring: rgba(0, 0, 0, 0.6);
+  --ui-ed-btn-text: #121213;
+  --ui-ed-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  --ui-ed-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("b",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { createElement, type ComponentPropsWithRef, type ReactNode } from "react";
+
+/*
+ * Empty State – a single self-contained file, clean style.
+ * What a list, table or panel shows while there is nothing in it: an icon on a soft tile, a title, one line on what
+ * will show up here, and a button for the first step. Framed in a quiet drop area, or bare inside a panel.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+/** An icon from Hugeicons (e.g. \`import { Plug01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
+export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
+
+export type EmptyStateProps = Omit<ComponentPropsWithRef<"div">, "title"> & {
+  /** What's empty, e.g. "No schedules yet" */
+  title: ReactNode;
+  /** One line on what will show up here, or how to get there */
+  text?: ReactNode;
+  /** The first step – usually a small secondary Button; several buttons sit in a row */
+  action?: ReactNode;
+  /** The glyph on the tile: an inline SVG or a Hugeicons icon object. Defaults to a file; null shows no tile */
+  icon?: ReactNode | HugeIcon;
+  /** Without the frame – for a panel or page where it is the only content */
+  bare?: boolean;
+  /** Fills its parent's height and centres itself in it – for a list or table area that keeps its size */
+  tall?: boolean;
+};
+
+export function EmptyState({ title, text, action, icon = FILE, bare, tall, className, ...rest }: EmptyStateProps) {
+  return (
+    <>
+      {/* React 19 hoists this into <head> once, no matter how many render */}
+      <style href="ui-empty-state-clean" precedence="default">
+        {css}
+      </style>
+      <div className={["ui-estc", className].filter(Boolean).join(" ")} data-bare={bare || undefined} data-tall={tall || undefined} {...rest}>
+        {/* icon={null}: no tile at all, the title moves up */}
+        {icon != null && icon !== false && (
+          <span className="ui-estc__icon" aria-hidden="true">
+            <Glyph icon={icon} />
+          </span>
+        )}
+        <p className="ui-estc__title">{title}</p>
+        {text != null && text !== false && <p className="ui-estc__text">{text}</p>}
+        {action != null && action !== false && <div className="ui-estc__action">{action}</div>}
+      </div>
+    </>
+  );
+}
+
+const isHugeIcon = (icon: unknown): icon is HugeIcon =>
+  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
+
+/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
+function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
+  if (!isHugeIcon(icon)) return <>{icon}</>;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+      {icon.map(([tag, { key, ...attrs }], i) =>
+        createElement(tag, { ...attrs, key: String(key ?? i), ...("strokeWidth" in attrs ? { strokeWidth: STROKE } : null) }),
+      )}
+    </svg>
+  );
+}
+const STROKE = 1.9;
+
+/** The default glyph: a file – Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
+const line = { stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5" };
+const FILE: HugeIcon = [
+  ["path", { d: "M8 17H16", ...line }],
+  ["path", { d: "M8 13H12", ...line }],
+  [
+    "path",
+    {
+      d: "M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5M20 10.6569V14C20 17.7712 20 19.6569 18.8284 20.8284C17.6569 22 15.7712 22 12 22C8.22876 22 6.34315 22 5.17157 20.8284C4 19.6569 4 17.7712 4 14V9.45584C4 6.21082 4 4.58831 4.88607 3.48933C5.06508 3.26731 5.26731 3.06508 5.48933 2.88607C6.58831 2 8.21082 2 11.4558 2C12.1614 2 12.5141 2 12.8372 2.11401C12.9044 2.13772 12.9702 2.165 13.0345 2.19575C13.3436 2.34355 13.593 2.593 14.0919 3.09188L18.8284 7.82843C19.4065 8.40649 19.6955 8.69552 19.8478 9.06306C20 9.4306 20 9.83935 20 10.6569Z",
+      ...line,
+    },
+  ],
+];
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors as variables – override them on .ui-estc (see Theming in the docs) */
+.ui-estc {
+  --ui-estc-title: var(--aui-ink, #000000);
+  --ui-estc-text: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-estc-icon: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-estc-tile: var(--aui-subtle, rgba(0, 0, 0, 0.04));
+  --ui-estc-frame: rgba(0, 0, 0, 0.02);
+  --ui-estc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 48px 24px 52px;
+  border-radius: calc(var(--aui-radius-lg, 10px) + 2px);
+  background: var(--ui-estc-frame);
+  box-shadow: inset 0 0 0 0.5px var(--ui-estc-line);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+/* bare: no frame – the panel or page around it is the frame */
+.ui-estc[data-bare] {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+/* tall: fills its parent's height, the content in the middle */
+.ui-estc[data-tall] {
+  justify-content: center;
+  min-height: 100%;
+}
+
+.ui-estc__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--ui-estc-tile);
+  color: var(--ui-estc-icon);
+}
+.ui-estc__icon > svg,
+.ui-estc__icon > img {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.ui-estc__title {
+  max-width: 100%;
+  margin: 0;
+  font-weight: 500;
+  color: var(--ui-estc-title);
+  overflow-wrap: anywhere;
+}
+.ui-estc__icon + .ui-estc__title { margin-top: 16px; }
+.ui-estc__text {
+  max-width: 430px;
+  margin: 4px 0 0;
+  color: var(--ui-estc-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.ui-estc__action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* Small screens: a tighter frame */
+@media (max-width: 560px) {
+  .ui-estc:not([data-bare]) {
+    padding: 36px 18px 40px;
+  }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-estc {
+  --ui-estc-title: var(--aui-ink, #ffffff);
+  --ui-estc-text: var(--aui-muted, rgba(255, 255, 255, 0.45));
+  --ui-estc-icon: var(--aui-muted, rgba(255, 255, 255, 0.45));
+  --ui-estc-tile: var(--aui-subtle, rgba(255, 255, 255, 0.06));
+  --ui-estc-frame: rgba(255, 255, 255, 0.03);
+  --ui-estc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("c",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { createElement, type ComponentPropsWithRef, type ReactNode } from "react";
+
+/*
+ * Empty State – a single self-contained file.
+ * What a list, table or panel shows while there is nothing in it: an icon on a soft tile, a title, one line on what
+ * will show up here, and a button for the first step. Framed in a dashed drop area, or bare inside a panel.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+/** An icon from Hugeicons (e.g. \`import { Plug01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
+export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
+
+export type EmptyStateProps = Omit<ComponentPropsWithRef<"div">, "title"> & {
+  /** What's empty, e.g. "No schedules yet" */
+  title: ReactNode;
+  /** One line on what will show up here, or how to get there */
+  text?: ReactNode;
+  /** The first step – usually a small secondary Button; several buttons sit in a row */
+  action?: ReactNode;
+  /** The glyph on the tile: an inline SVG or a Hugeicons icon object. Defaults to a file; null shows no tile */
+  icon?: ReactNode | HugeIcon;
+  /** Without the frame – for a panel or page where it is the only content */
+  bare?: boolean;
+  /** Fills its parent's height and centres itself in it – for a list or table area that keeps its size */
+  tall?: boolean;
+};
+
+export function EmptyState({ title, text, action, icon = FILE, bare, tall, className, ...rest }: EmptyStateProps) {
+  return (
+    <>
+      {/* React 19 hoists this into <head> once, no matter how many render */}
+      <style href="ui-empty-state" precedence="default">
+        {css}
+      </style>
+      <div className={["ui-est", className].filter(Boolean).join(" ")} data-bare={bare || undefined} data-tall={tall || undefined} {...rest}>
+        {/* icon={null}: no tile at all, the title moves up */}
+        {icon != null && icon !== false && (
+          <span className="ui-est__icon" aria-hidden="true">
+            <Glyph icon={icon} />
+          </span>
+        )}
+        <p className="ui-est__title">{title}</p>
+        {text != null && text !== false && <p className="ui-est__text">{text}</p>}
+        {action != null && action !== false && <div className="ui-est__action">{action}</div>}
+      </div>
+    </>
+  );
+}
+
+const isHugeIcon = (icon: unknown): icon is HugeIcon =>
+  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
+
+/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
+function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
+  if (!isHugeIcon(icon)) return <>{icon}</>;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+      {icon.map(([tag, { key, ...attrs }], i) =>
+        createElement(tag, { ...attrs, key: String(key ?? i), ...("strokeWidth" in attrs ? { strokeWidth: STROKE } : null) }),
+      )}
+    </svg>
+  );
+}
+const STROKE = 1.75;
+
+/** The default glyph: a file – Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
+const line = { stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5" };
+const FILE: HugeIcon = [
+  ["path", { d: "M8 17H16", ...line }],
+  ["path", { d: "M8 13H12", ...line }],
+  [
+    "path",
+    {
+      d: "M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5M20 10.6569V14C20 17.7712 20 19.6569 18.8284 20.8284C17.6569 22 15.7712 22 12 22C8.22876 22 6.34315 22 5.17157 20.8284C4 19.6569 4 17.7712 4 14V9.45584C4 6.21082 4 4.58831 4.88607 3.48933C5.06508 3.26731 5.26731 3.06508 5.48933 2.88607C6.58831 2 8.21082 2 11.4558 2C12.1614 2 12.5141 2 12.8372 2.11401C12.9044 2.13772 12.9702 2.165 13.0345 2.19575C13.3436 2.34355 13.593 2.593 14.0919 3.09188L18.8284 7.82843C19.4065 8.40649 19.6955 8.69552 19.8478 9.06306C20 9.4306 20 9.83935 20 10.6569Z",
+      ...line,
+    },
+  ],
+];
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors as variables – override them on .ui-est (see Theming in the docs) */
+.ui-est {
+  --ui-est-title: var(--aui-ink, #171717);
+  --ui-est-text: var(--aui-muted, #737373);
+  --ui-est-icon: var(--aui-muted, #737373);
+  --ui-est-tile: var(--aui-surface, #ffffff);
+  --ui-est-tile-line: var(--aui-border, #e5e5e5);
+  --ui-est-tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --ui-est-frame: #fafafa;
+  --ui-est-line: var(--aui-border, #e5e5e5);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 48px 24px 52px;
+  border: 1px dashed var(--ui-est-line);
+  border-radius: calc(var(--aui-radius, 12px) + 4px);
+  background: var(--ui-est-frame);
+  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: -0.01em;
+  text-align: center;
+  -webkit-font-smoothing: antialiased;
+}
+/* bare: no frame – the panel or page around it is the frame */
+.ui-est[data-bare] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* tall: fills its parent's height, the content in the middle */
+.ui-est[data-tall] {
+  justify-content: center;
+  min-height: 100%;
+}
+
+/* The icon on a small white card */
+.ui-est__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ui-est-tile-line);
+  border-radius: 12px;
+  background: var(--ui-est-tile);
+  box-shadow: var(--ui-est-tile-shadow);
+  color: var(--ui-est-icon);
+}
+.ui-est__icon > svg,
+.ui-est__icon > img {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.ui-est__title {
+  max-width: 100%;
+  margin: 0;
+  font-weight: 500;
+  color: var(--ui-est-title);
+  overflow-wrap: anywhere;
+}
+.ui-est__icon + .ui-est__title { margin-top: 16px; }
+.ui-est__text {
+  max-width: 430px;
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ui-est-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.ui-est__action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* Small screens: a tighter frame */
+@media (max-width: 560px) {
+  .ui-est:not([data-bare]) {
+    padding: 36px 18px 40px;
+  }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-est {
+  --ui-est-title: var(--aui-ink, #ededed);
+  --ui-est-text: var(--aui-muted, #8f8f8f);
+  --ui-est-icon: var(--aui-muted, #8f8f8f);
+  --ui-est-tile: var(--aui-surface, #232326);
+  --ui-est-tile-line: var(--aui-border, rgba(255, 255, 255, 0.1));
+  --ui-est-tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ui-est-frame: rgba(255, 255, 255, 0.02);
+  --ui-est-line: var(--aui-border, rgba(255, 255, 255, 0.12));
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+
+/*
+ * Filter Menu (Clean) – grouped filters with chips, in a single self-contained file.
+ * Clean style: no tray – one white card with hairline shadows, gray tab-like chips on one line ("+N" for the rest),
+ * quiet rows with a subtle hover, blue checkboxes and the keyboard hints as the card's last row.
+ * Active filters sit on top as removable chips; below, collapsible groups list their options as checkboxes
+ * with a count of what's picked. Arrow keys move through groups and options, Enter or Space picks,
+ * ← and → fold a group. Heights glide when groups open or chips come and go.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type FilterOption = { id: string; label: string };
+
+export type FilterGroup = {
+  id: string;
+  label: string;
+  options: FilterOption[];
+  /** Put in front of the option on its chip, e.g. "Score: " → "Score: 80–90" */
+  chipPrefix?: string;
+};
+
+/** Picked option ids per group id */
+export type FilterValue = Record<string, string[]>;
+
+export type FilterMenuProps = {
+  groups: FilterGroup[];
+  /** Controlled value */
+  value?: FilterValue;
+  /** Starting value when uncontrolled */
+  defaultValue?: FilterValue;
+  onChange?: (value: FilterValue) => void;
+  /** Groups that start open – by default the first one */
+  defaultOpen?: string[];
+  title?: string;
+  /** Show the keyboard hints as the last row of the card */
+  hints?: boolean;
+  className?: string;
+};
+
+type Row = { kind: "group"; group: FilterGroup; gi: number } | { kind: "option"; group: FilterGroup; option: FilterOption; gi: number; oi: number };
+
+/** Gap between chips, in px – matches the CSS */
+const CHIP_GAP = 4;
+
+export function FilterMenu({
+  groups: rawGroups,
+  value,
+  defaultValue = {},
+  onChange,
+  defaultOpen,
+  title = "Filters",
+  hints = true,
+  className,
+}: FilterMenuProps) {
+  // Gaps, groups without an options list and options without a label are skipped; ids stay as given
+  const groups = (Array.isArray(rawGroups) ? rawGroups : [])
+    .filter((g): g is FilterGroup => !!g && typeof g === "object")
+    .map((g) => ({
+      ...g,
+      label: String(g.label ?? ""),
+      options: (Array.isArray(g.options) ? g.options : []).filter((o): o is FilterOption => !!o && typeof o === "object").map((o) => ({ ...o, label: String(o.label ?? "") })),
+    }));
+  const uid = useId();
+  const [inner, setInner] = useState<FilterValue>(defaultValue);
+  const picked = value ?? inner;
+  const [open, setOpen] = useState<Set<string>>(() => new Set(defaultOpen ?? groups.slice(0, 1).map((g) => g.id)));
+  const [focus, setFocus] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const chipsInner = useRef<HTMLDivElement>(null);
+  const chipsOuter = useSmoothHeight(chipsInner);
+  const measure = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(Infinity);
+
+  const commit = (next: FilterValue) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  // Only lists count – a string or a stray value in \`value\` picks nothing
+  const pickedIn = (g: string) => (Array.isArray(picked[g]) ? picked[g] : []);
+  const isOn = (g: string, o: string) => pickedIn(g).includes(o);
+  const toggle = (g: string, o: string) => {
+    const cur = pickedIn(g);
+    commit({ ...picked, [g]: cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o] });
+  };
+  const toggleGroup = (g: string) =>
+    setOpen((s) => {
+      const next = new Set(s);
+      if (next.has(g)) next.delete(g);
+      else next.add(g);
+      return next;
+    });
+
+  // Chips in the order of the groups and their options – one per picked id, even if an id repeats
+  const seen = new Set<string>();
+  const chips = groups.flatMap((g) =>
+    g.options
+      .filter((o) => isOn(g.id, o.id) && !seen.has(\`\${g.id}\\u0000\${o.id}\`) && !!seen.add(\`\${g.id}\\u0000\${o.id}\`))
+      .map((o) => ({ group: g, option: o, label: \`\${g.chipPrefix ?? ""}\${o.label}\` })),
+  );
+  const chipKey = chips.map((c) => \`\${c.group.id}:\${c.option.id}:\${c.label}\`).join("|");
+
+  // One line only: as many chips as fit, the rest hide behind "+N".
+  // A hidden copy of the chips (plus a "+99" sample) is measured to know their widths before they are placed.
+  useLayoutEffect(() => {
+    const row = chipsInner.current;
+    const list = measure.current;
+    if (!row || !list) return;
+    const place = () => {
+      const widths = [...list.children].map((el) => (el as HTMLElement).offsetWidth + CHIP_GAP);
+      const more = widths.pop() ?? 0;
+      const style = getComputedStyle(row);
+      const room = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + CHIP_GAP;
+      let used = 0;
+      let n = 0;
+      for (; n < widths.length; n++) {
+        const rest = n + 1 < widths.length ? more : 0;
+        if (used + widths[n] + rest > room) break;
+        used += widths[n];
+      }
+      setFit(n);
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [chipKey]);
+
+  const shown = chips.slice(0, fit);
+  const hidden = chips.slice(fit);
+
+  // Everything the arrow keys can reach, top to bottom
+  // Keys come from positions, so groups or options that share an id stay reachable
+  const rows: Row[] = groups.flatMap((g, gi) => [
+    { kind: "group", group: g, gi } as Row,
+    ...(open.has(g.id) ? g.options.map((o, oi) => ({ kind: "option", group: g, option: o, gi, oi }) as Row) : []),
+  ]);
+  const keyOf = (r: Row) => (r.kind === "group" ? \`g:\${r.gi}\` : \`o:\${r.gi}:\${r.oi}\`);
+
+  const moveTo = (key: string) => {
+    setFocus(key);
+    listRef.current?.querySelector<HTMLElement>(\`[data-key="\${CSS.escape(key)}"]\`)?.focus();
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = rows.findIndex((r) => keyOf(r) === focus);
+    const row = rows[i];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))] ?? rows[0];
+      moveTo(keyOf(next));
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      moveTo(keyOf(rows[e.key === "Home" ? 0 : rows.length - 1]));
+    } else if (row && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      e.preventDefault();
+      const g = row.group.id;
+      if (e.key === "ArrowRight" && !open.has(g)) toggleGroup(g);
+      if (e.key === "ArrowLeft") {
+        if (open.has(g)) toggleGroup(g);
+        moveTo(\`g:\${row.gi}\`);
+      }
+    } else if (row && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      if (row.kind === "group") toggleGroup(row.group.id);
+      else toggle(row.group.id, row.option.id);
+    }
+  };
+
+  return (
+    <div className={["ui-fmc", className].filter(Boolean).join(" ")}>
+      {/* React 19 hoists this into <head> once, no matter how many menus render */}
+      <style href="ui-filter-menu-clean" precedence="default">
+        {css}
+      </style>
+
+      <div className="ui-fmc__head">
+        <span className="ui-fmc__title" dir="auto" title={title}>
+          {title}
+        </span>
+        <button type="button" className="ui-fmc__clear" disabled={chips.length === 0} onClick={() => commit({})}>
+          Clear all
+        </button>
+      </div>
+
+      {/* Active filters on one line – the box glides to its new height as the line appears or goes */}
+      <div className="ui-fmc__chips-outer" ref={chipsOuter}>
+        <div className="ui-fmc__chips" ref={chipsInner} data-empty={chips.length === 0 || undefined} aria-live="polite">
+          {/* Hidden copy, only to measure how many chips fit on the line */}
+          <div className="ui-fmc__measure" ref={measure} aria-hidden="true">
+            {chips.map((c, i) => (
+              <span key={i} className="ui-fmc__chip">
+                <span className="ui-fmc__chip-label">{c.label}</span>
+                <span className="ui-fmc__chip-x" />
+              </span>
+            ))}
+            <span className="ui-fmc__chip ui-fmc__more">+99</span>
+          </div>
+          {shown.map((c, i) => (
+            <span key={i} className="ui-fmc__chip">
+              <span className="ui-fmc__chip-label" dir="auto" title={c.label}>
+                {c.label}
+              </span>
+              <button type="button" className="ui-fmc__chip-x" aria-label={\`Remove \${c.label}\`} onClick={() => toggle(c.group.id, c.option.id)}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+                </svg>
+              </button>
+            </span>
+          ))}
+          {hidden.length > 0 && (
+            <span
+              className="ui-fmc__chip ui-fmc__more"
+              title={hidden.map((c) => c.label).join(", ")}
+              aria-label={\`\${hidden.length} more: \${hidden.map((c) => c.label).join(", ")}\`}
+            >
+              <span key={hidden.length} className="ui-fmc__roll">
+                +{hidden.length}
+              </span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="ui-fmc__groups" ref={listRef} onKeyDown={onKeyDown}>
+        {groups.map((g, gi) => {
+          const isOpen = open.has(g.id);
+          const count = new Set(pickedIn(g.id).filter((id) => g.options.some((o) => o.id === id))).size;
+          const gKey = \`g:\${gi}\`;
+          return (
+            <section key={\`\${g.id}#\${gi}\`} className="ui-fmc__group" data-open={isOpen ? "" : undefined}>
+              <button
+                type="button"
+                className="ui-fmc__group-head"
+                data-key={gKey}
+                tabIndex={focus === gKey || (focus === null && gi === 0) ? 0 : -1}
+                aria-expanded={isOpen}
+                aria-controls={\`\${uid}-\${gi}\`}
+                onFocus={() => setFocus(gKey)}
+                onClick={() => toggleGroup(g.id)}
+              >
+                <svg className="ui-fmc__chevron" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4.5 6.25 8 9.75l3.5-3.5" />
+                </svg>
+                <span className="ui-fmc__group-label" dir="auto" title={g.label}>
+                  {g.label}
+                </span>
+                <span className="ui-fmc__group-count">{g.options.length.toLocaleString("en-US")}</span>
+                <span className="ui-fmc__group-picked" aria-live="polite">
+                  {count > 0 && (
+                    <span key={count} className="ui-fmc__roll">
+                      {\`\${count} filter\${count === 1 ? "" : "s"}\`}
+                    </span>
+                  )}
+                </span>
+              </button>
+              {/* Opens and closes by animating its grid row from 0 to the content height */}
+              <div className="ui-fmc__panel" id={\`\${uid}-\${gi}\`} role="group" aria-label={g.label}>
+                <div className="ui-fmc__panel-inner">
+                  {g.options.map((o, oi) => {
+                    const key = \`o:\${gi}:\${oi}\`;
+                    const on = isOn(g.id, o.id);
+                    return (
+                      <button
+                        key={\`\${o.id}#\${oi}\`}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={on}
+                        className="ui-fmc__option"
+                        data-key={key}
+                        tabIndex={isOpen && focus === key ? 0 : -1}
+                        onFocus={() => setFocus(key)}
+                        onClick={() => toggle(g.id, o.id)}
+                      >
+                        <span className="ui-fmc__box" aria-hidden="true">
+                          <svg viewBox="0 0 16 16">
+                            <path d="m4.25 8.25 2.5 2.5 5-5.5" />
+                          </svg>
+                        </span>
+                        <span className="ui-fmc__option-label" dir="auto" title={o.label}>
+                          {o.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      {/* The last row of the card, under a hairline */}
+      {hints && (
+        <div className="ui-fmc__hints" aria-hidden="true">
+          <span className="ui-fmc__hint">
+            <kbd>↑</kbd>
+            <kbd>↓</kbd>
+            <span>to navigate</span>
+          </span>
+          <span className="ui-fmc__hint">
+            <kbd>↵</kbd>
+            <span>to select</span>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The outer box follows the inner box's height, with a transition after the first frame */
+function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
+  const outer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const sync = () => {
+      o.style.height = \`\${i.offsetHeight}px\`;
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(i);
+    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [inner]);
+  return outer;
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-fmc */
+.ui-fmc {
+  --ui-fmc-card: #ffffff;
+  --ui-fmc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-fmc-strong: var(--aui-ink, #000000);
+  --ui-fmc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
+  --ui-fmc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-fmc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
+  --ui-fmc-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
+  --ui-fmc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
+  --ui-fmc-fill: rgba(0, 0, 0, 0.06);
+  --ui-fmc-fill-strong: rgba(0, 0, 0, 0.1);
+  --ui-fmc-wash: var(--aui-subtle, rgba(0, 0, 0, 0.03));
+  --ui-fmc-box-ring: var(--aui-border-strong, rgba(0, 0, 0, 0.22));
+  --ui-fmc-accent: rgba(0, 96, 226, 0.765);
+  --ui-fmc-check: #ffffff;
+  --ui-fmc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  /* Strokes are shadows: a 0.5px hairline plus a soft lift */
+  --ui-fmc-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --ui-fmc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-fmc-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 400px;
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: var(--aui-radius-lg, 10px);
+  background: var(--aui-surface, var(--ui-fmc-card));
+  box-shadow: var(--aui-shadow-card, var(--ui-fmc-shadow));
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ui-fmc-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-fmc *, .ui-fmc *::before, .ui-fmc *::after { box-sizing: border-box; }
+:where(.ui-fmc) button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:where(.ui-fmc) svg { display: block; flex: none; }
+.ui-fmc button:focus-visible { outline: 2px solid var(--ui-fmc-focus); outline-offset: 2px; }
+
+/* ---------- Header ---------- */
+
+.ui-fmc__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 10px 8px 16px; }
+.ui-fmc__title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; font-size: 15px; line-height: 24px; font-weight: 500; color: var(--ui-fmc-strong); }
+/* Clear all: a quiet ghost button */
+.ui-fmc__clear {
+  flex: none;
+  height: 28px;
+  padding: 0 8px !important;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-fmc-text);
+  transition: color 160ms ease, background-color 160ms ease;
+}
+.ui-fmc__clear:hover:not(:disabled) { background: var(--ui-fmc-wash); color: var(--ui-fmc-ink); }
+.ui-fmc__clear:disabled { color: var(--ui-fmc-faint); cursor: default; }
+
+/* ---------- Chips: one line, the rest go into "+N" ---------- */
+
+.ui-fmc__chips-outer { overflow: hidden; }
+.ui-fmc__chips-outer[data-smooth] { transition: height 320ms var(--ui-fmc-ease); }
+.ui-fmc__chips { position: relative; display: flex; flex-wrap: nowrap; gap: 4px; padding: 0 16px 12px; overflow: hidden; }
+.ui-fmc__chips[data-empty] { padding-bottom: 0; }
+.ui-fmc__measure { position: absolute; top: 0; left: 0; display: flex; gap: 4px; width: max-content; visibility: hidden; pointer-events: none; }
+.ui-fmc__chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 3px 0 8px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  background: var(--aui-subtle, var(--ui-fmc-fill));
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ui-fmc-ink);
+  white-space: nowrap;
+  animation: ui-fmc-chip-in 260ms var(--ui-fmc-ease) both;
+}
+.ui-fmc__chip-label { min-width: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.ui-fmc__chip-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: calc(var(--aui-radius-sm, 5px) - 1px);
+  color: var(--ui-fmc-icon);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.ui-fmc__chip-x:hover { background: var(--ui-fmc-fill); color: var(--ui-fmc-ink); }
+.ui-fmc__chip-x svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.ui-fmc__more { padding: 0 8px; color: var(--ui-fmc-text); font-variant-numeric: tabular-nums; cursor: default; }
+.ui-fmc__roll { display: inline-block; animation: ui-fmc-roll 300ms var(--ui-fmc-ease) both; }
+
+/* ---------- Groups ---------- */
+
+.ui-fmc__groups { display: grid; grid-template-columns: minmax(0, 1fr); padding: 4px; border-top: 0.5px solid var(--ui-fmc-line); }
+.ui-fmc__group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px !important;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  /* Hover comes in crisp and fades out when the pointer moves on */
+  transition: background-color 140ms ease;
+}
+.ui-fmc__group-head:hover { background: var(--ui-fmc-wash); transition-duration: 90ms; }
+.ui-fmc__group-head:focus-visible, .ui-fmc__option:focus-visible { outline-offset: -2px; }
+.ui-fmc__chevron {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--ui-fmc-icon);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(-90deg);
+  transition: transform 260ms var(--ui-fmc-ease);
+}
+.ui-fmc__group[data-open] .ui-fmc__chevron { transform: none; }
+.ui-fmc__group-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: start; font-weight: 500; color: var(--ui-fmc-ink); white-space: nowrap; }
+.ui-fmc__group-count { flex: none; font-size: 12px; line-height: 16px; color: var(--ui-fmc-faint); font-variant-numeric: tabular-nums; }
+.ui-fmc__group-picked { display: inline-flex; flex: none; margin-left: auto; overflow: hidden; font-size: 12px; line-height: 16px; color: var(--ui-fmc-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.ui-fmc__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms var(--ui-fmc-ease);
+}
+.ui-fmc__group[data-open] .ui-fmc__panel { grid-template-rows: 1fr; }
+.ui-fmc__panel-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  opacity: 0;
+  transition: opacity 220ms ease, padding 320ms var(--ui-fmc-ease);
+}
+.ui-fmc__group[data-open] .ui-fmc__panel-inner { opacity: 1; padding: 0 0 4px; }
+/* A long list scrolls inside the open group, so the card keeps a sane height */
+.ui-fmc__group[data-open] .ui-fmc__panel-inner { max-height: 320px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+
+/* Options sit under the group's label, the checkbox lined up with its text */
+.ui-fmc__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px 0 32px !important;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  color: var(--ui-fmc-ink);
+  transition: background-color 140ms ease;
+}
+.ui-fmc__option:hover { background: var(--ui-fmc-wash); transition-duration: 90ms; }
+.ui-fmc__option-label { min-width: 0; text-align: start; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Checkbox: 14px with a hairline, blue when picked; the check draws itself in */
+.ui-fmc__box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--ui-fmc-card);
+  box-shadow: inset 0 0 0 0.5px var(--ui-fmc-box-ring), 0 1px 1px 0 rgba(0, 0, 0, 0.04);
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.ui-fmc__box svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--ui-fmc-check);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+  transition: stroke-dashoffset 240ms var(--ui-fmc-ease);
+}
+.ui-fmc__option[aria-checked="true"] .ui-fmc__box { background: var(--ui-fmc-accent); box-shadow: none; }
+.ui-fmc__option[aria-checked="true"] .ui-fmc__box svg { stroke-dashoffset: 0; transition-delay: 40ms; }
+
+/* ---------- Keyboard hints: the last row of the card ---------- */
+
+.ui-fmc__hints {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 32px;
+  padding: 0 12px;
+  border-top: 0.5px solid var(--ui-fmc-line);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ui-fmc-muted);
+}
+.ui-fmc__hint { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.ui-fmc__hint > span { margin-left: 4px; }
+.ui-fmc kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: calc(var(--aui-radius-sm, 5px) - 1px);
+  background: var(--ui-fmc-card);
+  box-shadow: var(--ui-fmc-shadow);
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ui-fmc-text);
+}
+
+@keyframes ui-fmc-chip-in { from { opacity: 0; transform: scale(0.9); } }
+@keyframes ui-fmc-roll { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
+
+/* Narrow: a bit less side padding, shorter chips */
+@container (max-width: 320px) {
+  .ui-fmc__head { padding-left: 14px; }
+  .ui-fmc__chips { padding-left: 14px; padding-right: 14px; }
+  .ui-fmc__chip-label { max-width: 132px; }
+}
+/* Touch screens: taller rows and buttons */
+@media (hover: none) and (pointer: coarse) {
+  .ui-fmc__clear { height: 36px; }
+  .ui-fmc__chip { height: 32px; }
+  .ui-fmc__chip-x { width: 26px; height: 26px; }
+  .ui-fmc__group-head { height: 44px; }
+  .ui-fmc__option { height: 44px; }
+  .ui-fmc__box { width: 18px; height: 18px; border-radius: 5px; }
+  .ui-fmc__box svg { width: 14px; height: 14px; }
+  .ui-fmc__hints { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-fmc *, .ui-fmc *::before, .ui-fmc *::after { animation: none !important; transition: none !important; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-fmc {
+  --ui-fmc-card: #1c1c1e;
+  --ui-fmc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-fmc-strong: var(--aui-ink, #ffffff);
+  --ui-fmc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
+  --ui-fmc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
+  --ui-fmc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
+  --ui-fmc-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
+  --ui-fmc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-fmc-fill: rgba(255, 255, 255, 0.08);
+  --ui-fmc-fill-strong: rgba(255, 255, 255, 0.13);
+  --ui-fmc-wash: var(--aui-subtle, rgba(255, 255, 255, 0.04));
+  --ui-fmc-box-ring: var(--aui-border-strong, rgba(255, 255, 255, 0.28));
+  --ui-fmc-accent: var(--aui-blue, #4fb0fe);
+  --ui-fmc-check: #ffffff;
+  --ui-fmc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  --ui-fmc-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+
+/*
+ * Filter Menu – grouped filters with chips, in a single self-contained file.
+ * Active filters sit on top as removable chips; below, collapsible groups list their options as checkboxes
+ * with a count of what's picked. Arrow keys move through groups and options, Enter or Space picks,
+ * ← and → fold a group. Heights glide when groups open or chips come and go.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type FilterOption = { id: string; label: string };
+
+export type FilterGroup = {
+  id: string;
+  label: string;
+  options: FilterOption[];
+  /** Put in front of the option on its chip, e.g. "Score: " → "Score: 80–90" */
+  chipPrefix?: string;
+};
+
+/** Picked option ids per group id */
+export type FilterValue = Record<string, string[]>;
+
+export type FilterMenuProps = {
+  groups: FilterGroup[];
+  /** Controlled value */
+  value?: FilterValue;
+  /** Starting value when uncontrolled */
+  defaultValue?: FilterValue;
+  onChange?: (value: FilterValue) => void;
+  /** Groups that start open – by default the first one */
+  defaultOpen?: string[];
+  title?: string;
+  /** Show the keyboard hints at the bottom */
+  hints?: boolean;
+  className?: string;
+};
+
+type Row = { kind: "group"; group: FilterGroup; gi: number } | { kind: "option"; group: FilterGroup; option: FilterOption; gi: number; oi: number };
+
+export function FilterMenu({
+  groups: rawGroups,
+  value,
+  defaultValue = {},
+  onChange,
+  defaultOpen,
+  title = "Filters",
+  hints = true,
+  className,
+}: FilterMenuProps) {
+  // Gaps, groups without an options list and options without a label are skipped; ids stay as given
+  const groups = (Array.isArray(rawGroups) ? rawGroups : [])
+    .filter((g): g is FilterGroup => !!g && typeof g === "object")
+    .map((g) => ({
+      ...g,
+      label: String(g.label ?? ""),
+      options: (Array.isArray(g.options) ? g.options : []).filter((o): o is FilterOption => !!o && typeof o === "object").map((o) => ({ ...o, label: String(o.label ?? "") })),
+    }));
+  const uid = useId();
+  const [inner, setInner] = useState<FilterValue>(defaultValue);
+  const picked = value ?? inner;
+  const [open, setOpen] = useState<Set<string>>(() => new Set(defaultOpen ?? groups.slice(0, 1).map((g) => g.id)));
+  const [focus, setFocus] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const chipsInner = useRef<HTMLDivElement>(null);
+  const chipsOuter = useSmoothHeight(chipsInner);
+
+  const commit = (next: FilterValue) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+  };
+  // Only lists count – a string or a stray value in \`value\` picks nothing
+  const pickedIn = (g: string) => (Array.isArray(picked[g]) ? picked[g] : []);
+  const isOn = (g: string, o: string) => pickedIn(g).includes(o);
+  const toggle = (g: string, o: string) => {
+    const cur = pickedIn(g);
+    commit({ ...picked, [g]: cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o] });
+  };
+  const toggleGroup = (g: string) =>
+    setOpen((s) => {
+      const next = new Set(s);
+      if (next.has(g)) next.delete(g);
+      else next.add(g);
+      return next;
+    });
+
+  // Chips in the order of the groups and their options – one per picked id, even if an id repeats
+  const seen = new Set<string>();
+  const chips = groups.flatMap((g) =>
+    g.options
+      .filter((o) => isOn(g.id, o.id) && !seen.has(\`\${g.id}\\u0000\${o.id}\`) && !!seen.add(\`\${g.id}\\u0000\${o.id}\`))
+      .map((o) => ({ group: g, option: o, label: \`\${g.chipPrefix ?? ""}\${o.label}\` })),
+  );
+
+  // Everything the arrow keys can reach, top to bottom
+  // Keys come from positions, so groups or options that share an id stay reachable
+  const rows: Row[] = groups.flatMap((g, gi) => [
+    { kind: "group", group: g, gi } as Row,
+    ...(open.has(g.id) ? g.options.map((o, oi) => ({ kind: "option", group: g, option: o, gi, oi }) as Row) : []),
+  ]);
+  const keyOf = (r: Row) => (r.kind === "group" ? \`g:\${r.gi}\` : \`o:\${r.gi}:\${r.oi}\`);
+
+  const moveTo = (key: string) => {
+    setFocus(key);
+    listRef.current?.querySelector<HTMLElement>(\`[data-key="\${CSS.escape(key)}"]\`)?.focus();
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = rows.findIndex((r) => keyOf(r) === focus);
+    const row = rows[i];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))] ?? rows[0];
+      moveTo(keyOf(next));
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      moveTo(keyOf(rows[e.key === "Home" ? 0 : rows.length - 1]));
+    } else if (row && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+      e.preventDefault();
+      const g = row.group.id;
+      if (e.key === "ArrowRight" && !open.has(g)) toggleGroup(g);
+      if (e.key === "ArrowLeft") {
+        if (open.has(g)) toggleGroup(g);
+        moveTo(\`g:\${row.gi}\`);
+      }
+    } else if (row && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      if (row.kind === "group") toggleGroup(row.group.id);
+      else toggle(row.group.id, row.option.id);
+    }
+  };
+
+  return (
+    <div className={["ui-fm", className].filter(Boolean).join(" ")}>
+      <style href="ui-filter-menu" precedence="default">
+        {css}
+      </style>
+
+      <div className="ui-fm__card">
+        <div className="ui-fm__head">
+          <span className="ui-fm__title" dir="auto" title={title}>
+          {title}
+        </span>
+          <button type="button" className="ui-fm__clear" disabled={chips.length === 0} onClick={() => commit({})}>
+            Clear all
+          </button>
+        </div>
+
+        {/* Active filters – the box glides to its new height as chips come and go */}
+        <div className="ui-fm__chips-outer" ref={chipsOuter}>
+          <div className="ui-fm__chips" ref={chipsInner} aria-live="polite">
+            {chips.map((c, i) => (
+              <span key={i} className="ui-fm__chip">
+                <span className="ui-fm__chip-label" dir="auto" title={c.label}>
+                  {c.label}
+                </span>
+                <button type="button" aria-label={\`Remove \${c.label}\`} onClick={() => toggle(c.group.id, c.option.id)}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+                  </svg>
+                </button>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="ui-fm__groups" ref={listRef} onKeyDown={onKeyDown}>
+          {groups.map((g, gi) => {
+            const isOpen = open.has(g.id);
+            const count = new Set(pickedIn(g.id).filter((id) => g.options.some((o) => o.id === id))).size;
+            const gKey = \`g:\${gi}\`;
+            return (
+              <section key={\`\${g.id}#\${gi}\`} className="ui-fm__group" data-open={isOpen ? "" : undefined}>
+                <button
+                  type="button"
+                  className="ui-fm__group-head"
+                  data-key={gKey}
+                  tabIndex={focus === gKey || (focus === null && gi === 0) ? 0 : -1}
+                  aria-expanded={isOpen}
+                  aria-controls={\`\${uid}-\${gi}\`}
+                  onFocus={() => setFocus(gKey)}
+                  onClick={() => toggleGroup(g.id)}
+                >
+                  <svg className="ui-fm__chevron" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6.5 9.5 12 15l5.5-5.5" />
+                  </svg>
+                  <span className="ui-fm__group-label" dir="auto" title={g.label}>
+                  {g.label}
+                </span>
+                  <span className="ui-fm__group-count">{g.options.length.toLocaleString("en-US")}</span>
+                  <span className="ui-fm__group-picked" aria-live="polite">
+                    {count > 0 ? \`\${count} filter\${count === 1 ? "" : "s"}\` : ""}
+                  </span>
+                </button>
+                {/* Opens and closes by animating its grid row from 0 to the content height */}
+                <div className="ui-fm__panel" id={\`\${uid}-\${gi}\`} role="group" aria-label={g.label}>
+                  <div className="ui-fm__panel-inner">
+                    {g.options.map((o, oi) => {
+                      const key = \`o:\${gi}:\${oi}\`;
+                      const on = isOn(g.id, o.id);
+                      return (
+                        <button
+                          key={\`\${o.id}#\${oi}\`}
+                          type="button"
+                          role="checkbox"
+                          aria-checked={on}
+                          className="ui-fm__option"
+                          data-key={key}
+                          tabIndex={isOpen && focus === key ? 0 : -1}
+                          onFocus={() => setFocus(key)}
+                          onClick={() => toggle(g.id, o.id)}
+                        >
+                          <span className="ui-fm__box" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                              <path d="m6 12.5 4 4 8-9" />
+                            </svg>
+                          </span>
+                          <span className="ui-fm__option-label" dir="auto" title={o.label}>
+                            {o.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+
+      {hints && (
+        <div className="ui-fm__hints" aria-hidden="true">
+          <span className="ui-fm__hint">
+            <kbd>
+              <svg viewBox="0 0 24 24">
+                <path d="M12 5v14m0 0-5-5m5 5 5-5" />
+              </svg>
+            </kbd>
+            <kbd>
+              <svg viewBox="0 0 24 24">
+                <path d="M12 19V5m0 0-5 5m5-5 5 5" />
+              </svg>
+            </kbd>
+            To navigate
+          </span>
+          <span className="ui-fm__hint">
+            <kbd>
+              <svg viewBox="0 0 24 24">
+                <path d="M18 6v6.5a2 2 0 0 1-2 2H7m0 0 3.5-3.5M7 14.5 10.5 18" />
+              </svg>
+            </kbd>
+            To select
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The outer box follows the inner box's height, with a transition after the first frame */
+function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
+  const outer = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const sync = () => {
+      o.style.height = \`\${i.offsetHeight}px\`;
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(i);
+    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [inner]);
+  return outer;
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+.ui-fm {
+  --ui-fm-tray: var(--aui-subtle, #f0f0f0);
+  --ui-fm-card: var(--aui-surface, #ffffff);
+  --ui-fm-card-line: var(--aui-border, #e5e5e5);
+  --ui-fm-ink: var(--aui-ink, #171717);
+  --ui-fm-text: var(--aui-ink, #404040);
+  --ui-fm-muted: var(--aui-muted, #8f8f8f);
+  --ui-fm-chip: var(--aui-subtle, #f3f3f3);
+  --ui-fm-chip-hover: #ebebeb;
+  --ui-fm-box: #f0f0f0;
+  --ui-fm-box-line: var(--aui-border-strong, #e3e3e3);
+  --ui-fm-check: var(--aui-on-primary, #ffffff);
+  --ui-fm-row-hover: var(--aui-subtle, #f7f7f7);
+  --ui-fm-kbd: #ffffff;
+  --ui-fm-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-fm-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --ui-fm-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  width: 100%;
+  max-width: 420px;
+  padding: 6px;
+  border-radius: calc(var(--aui-radius-lg, 16px) + 8px);
+  background: var(--ui-fm-tray);
+  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  color: var(--ui-fm-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-fm *, .ui-fm *::before, .ui-fm *::after { box-sizing: border-box; }
+.ui-fm button { font: inherit; color: inherit; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui-fm button:focus-visible { outline: 2px solid var(--ui-fm-focus); outline-offset: 2px; }
+
+.ui-fm__card {
+  padding: 16px 16px 10px;
+  border: 1px solid var(--ui-fm-card-line);
+  border-radius: calc(var(--aui-radius-lg, 16px) + 4px);
+  background: var(--ui-fm-card);
+  box-shadow: var(--ui-fm-shadow);
+}
+
+/* ---------- Header ---------- */
+
+.ui-fm__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; }
+.ui-fm__title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.ui-fm__clear {
+  flex: none;
+  padding: 4px 6px;
+  margin-right: -6px !important;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: none;
+  font-size: 13px;
+  color: var(--ui-fm-muted) !important;
+  transition: color 160ms ease, background-color 160ms ease, opacity 200ms ease;
+}
+.ui-fm__clear:hover:not(:disabled) { color: var(--ui-fm-ink) !important; background: var(--ui-fm-row-hover); }
+.ui-fm__clear:disabled { opacity: 0.45; cursor: default; }
+
+/* ---------- Chips ---------- */
+
+.ui-fm__chips-outer { overflow: hidden; }
+.ui-fm__chips-outer[data-smooth] { transition: height 320ms var(--ui-fm-ease); }
+.ui-fm__chips { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; }
+.ui-fm__chips:empty { padding-top: 0; }
+.ui-fm__chip {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 4px 0 11px;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 3px);
+  background: var(--ui-fm-chip);
+  font-size: 13px;
+  color: var(--ui-fm-text);
+  white-space: nowrap;
+  animation: ui-fm-chip-in 260ms var(--ui-fm-ease) both;
+}
+.ui-fm__chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-fm__chip button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) - 1px);
+  background: none;
+  color: var(--ui-fm-muted);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-fm__chip button:hover { background: var(--ui-fm-chip-hover); color: var(--ui-fm-ink); }
+.ui-fm__chip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* ---------- Groups ---------- */
+
+.ui-fm__groups { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 6px; }
+.ui-fm__group-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: calc(100% + 12px);
+  height: 36px;
+  margin: 2px -6px 0 !important;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 3px);
+  background: none;
+  text-align: left;
+  transition: background-color 160ms ease;
+}
+.ui-fm__group-head:hover { background: var(--ui-fm-row-hover); }
+.ui-fm__chevron {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: var(--ui-fm-text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(-90deg);
+  transition: transform 260ms var(--ui-fm-ease);
+}
+.ui-fm__group[data-open] .ui-fm__chevron { transform: none; }
+.ui-fm__group-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; font-size: 14px; font-weight: 500; }
+.ui-fm__group-count { flex: none; font-size: 12.5px; color: var(--ui-fm-muted); font-variant-numeric: tabular-nums; }
+.ui-fm__group-picked { flex: none; margin-left: auto; white-space: nowrap; font-size: 12.5px; color: var(--ui-fm-muted); }
+
+.ui-fm__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 320ms var(--ui-fm-ease);
+}
+.ui-fm__group[data-open] .ui-fm__panel { grid-template-rows: 1fr; }
+.ui-fm__panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  padding: 0 0 0;
+  opacity: 0;
+  transition: opacity 220ms ease, padding 320ms var(--ui-fm-ease);
+}
+.ui-fm__group[data-open] .ui-fm__panel-inner { opacity: 1; padding: 2px 0 6px; }
+/* A long list scrolls inside the open group, so the card keeps a sane height */
+.ui-fm__group[data-open] .ui-fm__panel-inner { max-height: 340px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+
+.ui-fm__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 12px);
+  height: 34px;
+  margin: 0 -6px !important;
+  padding: 0 6px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 3px);
+  background: none;
+  font-size: 14px;
+  color: var(--ui-fm-text) !important;
+  text-align: left;
+  transition: background-color 160ms ease;
+}
+.ui-fm__option-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; }
+.ui-fm__option:hover { background: var(--ui-fm-row-hover); }
+.ui-fm__option:focus-visible { outline-offset: -2px; }
+.ui-fm__box {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--ui-fm-box);
+  box-shadow: inset 0 0 0 1px var(--ui-fm-box-line);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+.ui-fm__box svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ui-fm-check);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  transition: stroke-dashoffset 260ms var(--ui-fm-ease);
+}
+.ui-fm__option[aria-checked="true"] .ui-fm__box { background: var(--aui-primary, var(--ui-fm-ink)); box-shadow: inset 0 0 0 1px var(--aui-primary, var(--ui-fm-ink)); }
+.ui-fm__option[aria-checked="true"] .ui-fm__box svg { stroke-dashoffset: 0; }
+
+/* ---------- Keyboard hints on the tray ---------- */
+
+.ui-fm__hints { display: flex; justify-content: space-between; gap: 12px; padding: 10px 8px 4px; }
+.ui-fm__hint { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ui-fm-text); }
+.ui-fm__hint kbd {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: calc(var(--aui-radius-sm, 7px) - 1px);
+  background: var(--ui-fm-kbd);
+  box-shadow: 0 0 0 1px var(--ui-fm-card-line), 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+.ui-fm__hint kbd:last-of-type { margin-right: 4px; }
+.ui-fm__hint svg { width: 13px; height: 13px; fill: none; stroke: var(--ui-fm-text); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+@keyframes ui-fm-chip-in { from { opacity: 0; transform: scale(0.9); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-fm__chips-outer[data-smooth], .ui-fm__panel, .ui-fm__panel-inner, .ui-fm__chevron, .ui-fm__box svg { transition: none; }
+  .ui-fm__chip { animation: none; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-fm {
+  --ui-fm-tray: var(--aui-subtle, #161618);
+  --ui-fm-card: var(--aui-surface, #232326);
+  --ui-fm-card-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-fm-ink: var(--aui-ink, #ededed);
+  --ui-fm-text: var(--aui-ink, #c4c4c4);
+  --ui-fm-muted: var(--aui-muted, #8f8f8f);
+  --ui-fm-chip: var(--aui-subtle, #2a2a2d);
+  --ui-fm-chip-hover: #313135;
+  --ui-fm-box: #2a2a2d;
+  --ui-fm-box-line: var(--aui-border-strong, rgba(255, 255, 255, 0.1));
+  --ui-fm-check: var(--aui-on-primary, #121213);
+  --ui-fm-row-hover: var(--aui-subtle, rgba(255, 255, 255, 0.05));
+  --ui-fm-kbd: #232326;
+  --ui-fm-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  --ui-fm-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { cloneElement, isValidElement, useId, type ComponentPropsWithRef, type ReactElement, type ReactNode } from "react";
+
+/*
+ * Form Field – a single self-contained file, clean style.
+ * The frame around any control: a label, a required mark or "Optional", a quiet hint, an error that takes the hint's
+ * place and a slot for a count. It hands the control its id, aria-describedby, aria-invalid and aria-required, so a
+ * plain <input>, a <select>, a textarea or your own control is wired up without extra code.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+/** What the field hands its control – spread it onto the element that takes focus */
+export type FormFieldControlProps = {
+  id: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: true;
+  "aria-required"?: true;
+  /** The label's id – for controls a <label> can't name, like a radio group: pass it as aria-labelledby */
+  labelId: string;
+  disabled?: boolean;
+};
+
+export type FormFieldProps = Omit<ComponentPropsWithRef<"div">, "children"> & {
+  /** Shown above the control and tied to it */
+  label?: ReactNode;
+  /** A quiet line under the control – the error takes its place while there is one */
+  hint?: ReactNode;
+  /** Marks the control invalid and shows this under it, in place of the hint; true marks it without a message */
+  error?: ReactNode;
+  /** A small mark after the label, and aria-required on the control */
+  required?: boolean;
+  /** "Optional" next to the label – for forms where most fields are required */
+  optional?: boolean;
+  /** Under the control at the end, e.g. "12/40" – read out with the hint */
+  counter?: ReactNode;
+  /** Dims the field and disables the control */
+  disabled?: boolean;
+  /** The control's id – it keeps its own id if it has one, otherwise one is made up */
+  htmlFor?: string;
+  /** One control element – it gets the ids and aria attributes – or a function that spreads them where they belong */
+  children: ReactElement | ((control: FormFieldControlProps) => ReactNode);
+};
+
+export function FormField({
+  label,
+  hint,
+  error,
+  required = false,
+  optional = false,
+  counter,
+  disabled = false,
+  htmlFor,
+  className,
+  children,
+  ...rest
+}: FormFieldProps) {
+  const autoId = useId();
+  const child = typeof children === "function" ? null : isValidElement<Record<string, unknown>>(children) ? children : null;
+  const childProps = (child?.props ?? {}) as Record<string, unknown>;
+
+  const controlId = (typeof childProps.id === "string" && childProps.id) || htmlFor || \`\${autoId}-control\`;
+  const labelId = \`\${autoId}-label\`;
+  const messageId = \`\${autoId}-message\`;
+  const counterId = \`\${autoId}-count\`;
+
+  const invalid = Boolean(error);
+  // Only text or elements count – error={true} marks the control invalid without leaving an empty line
+  const message = shows(error) ? error : shows(hint) ? hint : null;
+  const hasCounter = shows(counter);
+  const describedBy =
+    [typeof childProps["aria-describedby"] === "string" ? childProps["aria-describedby"] : null, message ? messageId : null, hasCounter ? counterId : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
+  const control: FormFieldControlProps = {
+    id: controlId,
+    "aria-describedby": describedBy,
+    "aria-invalid": invalid || undefined,
+    "aria-required": required || undefined,
+    labelId,
+    disabled: disabled || undefined,
+  };
+
+  let body: ReactNode = null;
+  if (typeof children === "function") body = children(control);
+  else if (child) {
+    const tag = typeof child.type === "string" ? child.type : null;
+    const native = tag !== null && NATIVE.includes(tag);
+    const named = childProps["aria-label"] != null || childProps["aria-labelledby"] != null;
+    body = cloneElement(child, {
+      id: controlId,
+      "aria-describedby": describedBy,
+      "aria-invalid": invalid || childProps["aria-invalid"] || undefined,
+      "aria-required": required || childProps["aria-required"] || undefined,
+      // A native control also gets required, so the browser checks it on submit
+      ...(native && required ? { required: true } : null),
+      // A <div role="radiogroup"> and the like can't be named by a <label> – point at it instead
+      ...(tag !== null && !native && !named && label != null ? { "aria-labelledby": labelId } : null),
+      ...(disabled ? { disabled: true } : null),
+    });
+  }
+
+  return (
+    <div
+      {...rest}
+      className={["ui-fldc", className].filter(Boolean).join(" ")}
+      data-invalid={invalid || undefined}
+      data-disabled={disabled || undefined}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many fields render */}
+      <style href="ui-form-field-clean" precedence="default">
+        {css}
+      </style>
+      {label != null && (
+        <div className="ui-fldc__head">
+          <label className="ui-fldc__label" id={labelId} htmlFor={controlId}>
+            {label}
+            {required && (
+              <span className="ui-fldc__required" aria-hidden="true">
+                *
+              </span>
+            )}
+          </label>
+          {optional && !required && <span className="ui-fldc__optional">Optional</span>}
+        </div>
+      )}
+      {body}
+      {(message || hasCounter) && (
+        <div className="ui-fldc__foot">
+          {/* The error swaps in where the hint was, so the form below doesn't move */}
+          <p className="ui-fldc__message" id={messageId} key={shows(error) ? "error" : "hint"} dir="auto" aria-live={shows(error) ? "polite" : undefined}>
+            {message}
+          </p>
+          {hasCounter && (
+            <span className="ui-fldc__count" id={counterId}>
+              {counter}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Elements a <label for> names and that take required */
+const NATIVE = ["input", "select", "textarea"];
+/** Text or an element – not true, false, null or an empty string */
+const shows = (v: ReactNode) => v != null && typeof v !== "boolean" && v !== "";
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-fldc (see Theming in the docs) */
+.ui-fldc {
+  --ui-fldc-title: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-fldc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-fldc-muted: var(--aui-muted, rgba(0, 0, 0, 0.61));
+  --ui-fldc-subtle: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-fldc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.3));
+  --ui-fldc-danger: var(--aui-danger, #c4320a);
+  --ui-fldc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ui-fldc-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-fldc[data-disabled] { opacity: 0.55; }
+
+.ui-fldc__head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.ui-fldc__label { min-width: 0; font-weight: 500; color: var(--ui-fldc-title); overflow-wrap: anywhere; cursor: default; }
+/* The required mark: quiet, right after the last word, never alone on a line */
+.ui-fldc__required { margin-inline-start: 2px; color: var(--ui-fldc-subtle); font-weight: 400; white-space: nowrap; }
+.ui-fldc__optional { flex: none; font-size: 12px; line-height: 16px; color: var(--ui-fldc-subtle); }
+
+/* Under the control: the hint, or the error in its place, and the count */
+.ui-fldc__foot { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.ui-fldc__message {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ui-fldc-subtle);
+  overflow-wrap: anywhere;
+  animation: ui-fldc-message 260ms var(--ui-fldc-ease);
+}
+.ui-fldc[data-invalid] .ui-fldc__message { color: var(--ui-fldc-danger); }
+.ui-fldc__count { flex: none; margin-inline-start: auto; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--ui-fldc-faint); white-space: nowrap; }
+
+@keyframes ui-fldc-message {
+  from { opacity: 0; transform: translateY(-3px); filter: blur(2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-fldc__message { animation-duration: 1ms; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-fldc {
+  --ui-fldc-title: var(--aui-ink, rgba(255, 255, 255, 0.92));
+  --ui-fldc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-fldc-muted: var(--aui-muted, rgba(255, 255, 255, 0.62));
+  --ui-fldc-subtle: var(--aui-muted, rgba(255, 255, 255, 0.46));
+  --ui-fldc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
+  --ui-fldc-danger: var(--aui-danger, #ff8a7a);
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { cloneElement, isValidElement, useId, type ComponentPropsWithRef, type ReactElement, type ReactNode } from "react";
+
+/*
+ * Form Field – a single self-contained file.
+ * The frame around any control: a label, a required mark or "Optional", a quiet hint, an error that takes the hint's
+ * place and a slot for a count. It hands the control its id, aria-describedby, aria-invalid and aria-required, so a
+ * plain <input>, a <select>, a textarea or your own control is wired up without extra code.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+/** What the field hands its control – spread it onto the element that takes focus */
+export type FormFieldControlProps = {
+  id: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: true;
+  "aria-required"?: true;
+  /** The label's id – for controls a <label> can't name, like a radio group: pass it as aria-labelledby */
+  labelId: string;
+  disabled?: boolean;
+};
+
+export type FormFieldProps = Omit<ComponentPropsWithRef<"div">, "children"> & {
+  /** Shown above the control and tied to it */
+  label?: ReactNode;
+  /** A quiet line under the control – the error takes its place while there is one */
+  hint?: ReactNode;
+  /** Marks the control invalid and shows this under it, in place of the hint; true marks it without a message */
+  error?: ReactNode;
+  /** A small mark after the label, and aria-required on the control */
+  required?: boolean;
+  /** "Optional" next to the label – for forms where most fields are required */
+  optional?: boolean;
+  /** Under the control at the end, e.g. "12/40" – read out with the hint */
+  counter?: ReactNode;
+  /** Dims the field and disables the control */
+  disabled?: boolean;
+  /** The control's id – it keeps its own id if it has one, otherwise one is made up */
+  htmlFor?: string;
+  /** One control element – it gets the ids and aria attributes – or a function that spreads them where they belong */
+  children: ReactElement | ((control: FormFieldControlProps) => ReactNode);
+};
+
+export function FormField({
+  label,
+  hint,
+  error,
+  required = false,
+  optional = false,
+  counter,
+  disabled = false,
+  htmlFor,
+  className,
+  children,
+  ...rest
+}: FormFieldProps) {
+  const autoId = useId();
+  const child = typeof children === "function" ? null : isValidElement<Record<string, unknown>>(children) ? children : null;
+  const childProps = (child?.props ?? {}) as Record<string, unknown>;
+
+  const controlId = (typeof childProps.id === "string" && childProps.id) || htmlFor || \`\${autoId}-control\`;
+  const labelId = \`\${autoId}-label\`;
+  const messageId = \`\${autoId}-message\`;
+  const counterId = \`\${autoId}-count\`;
+
+  const invalid = Boolean(error);
+  // Only text or elements count – error={true} marks the control invalid without leaving an empty line
+  const message = shows(error) ? error : shows(hint) ? hint : null;
+  const hasCounter = shows(counter);
+  const describedBy =
+    [typeof childProps["aria-describedby"] === "string" ? childProps["aria-describedby"] : null, message ? messageId : null, hasCounter ? counterId : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
+  const control: FormFieldControlProps = {
+    id: controlId,
+    "aria-describedby": describedBy,
+    "aria-invalid": invalid || undefined,
+    "aria-required": required || undefined,
+    labelId,
+    disabled: disabled || undefined,
+  };
+
+  let body: ReactNode = null;
+  if (typeof children === "function") body = children(control);
+  else if (child) {
+    const tag = typeof child.type === "string" ? child.type : null;
+    const native = tag !== null && NATIVE.includes(tag);
+    const named = childProps["aria-label"] != null || childProps["aria-labelledby"] != null;
+    body = cloneElement(child, {
+      id: controlId,
+      "aria-describedby": describedBy,
+      "aria-invalid": invalid || childProps["aria-invalid"] || undefined,
+      "aria-required": required || childProps["aria-required"] || undefined,
+      // A native control also gets required, so the browser checks it on submit
+      ...(native && required ? { required: true } : null),
+      // A <div role="radiogroup"> and the like can't be named by a <label> – point at it instead
+      ...(tag !== null && !native && !named && label != null ? { "aria-labelledby": labelId } : null),
+      ...(disabled ? { disabled: true } : null),
+    });
+  }
+
+  return (
+    <div
+      {...rest}
+      className={["ui-fld", className].filter(Boolean).join(" ")}
+      data-invalid={invalid || undefined}
+      data-disabled={disabled || undefined}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many fields render */}
+      <style href="ui-form-field" precedence="default">
+        {css}
+      </style>
+      {label != null && (
+        <div className="ui-fld__head">
+          <label className="ui-fld__label" id={labelId} htmlFor={controlId}>
+            {label}
+            {required && (
+              <span className="ui-fld__required" aria-hidden="true">
+                *
+              </span>
+            )}
+          </label>
+          {optional && !required && <span className="ui-fld__optional">Optional</span>}
+        </div>
+      )}
+      {body}
+      {(message || hasCounter) && (
+        <div className="ui-fld__foot">
+          {/* The error swaps in where the hint was, so the form below doesn't move */}
+          <p className="ui-fld__message" id={messageId} key={shows(error) ? "error" : "hint"} dir="auto" aria-live={shows(error) ? "polite" : undefined}>
+            {message}
+          </p>
+          {hasCounter && (
+            <span className="ui-fld__count" id={counterId}>
+              {counter}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Elements a <label for> names and that take required */
+const NATIVE = ["input", "select", "textarea"];
+/** Text or an element – not true, false, null or an empty string */
+const shows = (v: ReactNode) => v != null && typeof v !== "boolean" && v !== "";
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-fld (see Theming in the docs) */
+.ui-fld {
+  --ui-fld-ink: var(--aui-ink, #171717);
+  --ui-fld-muted: var(--aui-muted, #8f8f8f);
+  --ui-fld-faint: var(--aui-placeholder, #b5b5b5);
+  --ui-fld-danger: var(--aui-danger, #c4320a);
+  --ui-fld-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--ui-fld-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-fld[data-disabled] { opacity: 0.55; }
+
+.ui-fld__head { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 0 2px; }
+.ui-fld__label { min-width: 0; font-size: 13px; font-weight: 500; color: var(--ui-fld-ink); overflow-wrap: anywhere; cursor: default; }
+/* The required mark: quiet, right after the last word */
+.ui-fld__required { margin-inline-start: 2px; color: var(--ui-fld-muted); font-weight: 400; white-space: nowrap; }
+.ui-fld__optional { flex: none; font-size: 12px; line-height: 16px; color: var(--ui-fld-muted); }
+
+/* Under the control: the hint, or the error in its place, and the count */
+.ui-fld__foot { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 0 2px; }
+.ui-fld__message {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--ui-fld-muted);
+  overflow-wrap: anywhere;
+  animation: ui-fld-message 260ms var(--ui-fld-ease);
+}
+.ui-fld[data-invalid] .ui-fld__message { color: var(--ui-fld-danger); }
+.ui-fld__count { flex: none; margin-inline-start: auto; font-size: 12px; line-height: 17px; font-variant-numeric: tabular-nums; color: var(--ui-fld-faint); white-space: nowrap; }
+
+@keyframes ui-fld-message {
+  from { opacity: 0; transform: translateY(-3px); filter: blur(2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-fld__message { animation-duration: 1ms; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-fld {
+  --ui-fld-ink: var(--aui-ink, #ededed);
+  --ui-fld-muted: var(--aui-muted, #8b8b92);
+  --ui-fld-faint: var(--aui-placeholder, #5c5c63);
+  --ui-fld-danger: var(--aui-danger, #ff8a7a);
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   cloneElement,
@@ -432,7 +4038,7 @@ const css = /* css */ \`
   color-scheme: dark;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("a",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   cloneElement,
@@ -866,7 +4472,7 @@ const css = /* css */ \`
   color-scheme: dark;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("k",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { createElement, type ComponentPropsWithRef, type ReactNode } from "react";
 
@@ -1108,7 +4714,7 @@ const css = /* css */ \`
   }
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("b",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("l",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { createElement, type ComponentPropsWithRef, type ReactNode } from "react";
 
@@ -1367,7 +4973,7 @@ const css = /* css */ \`
   --ui-icb-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("k",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("m",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useSyncExternalStore, type ComponentPropsWithRef } from "react";
 
@@ -1576,7 +5182,7 @@ const css = /* css */ \`
   --ui-kbdc-edge: color-mix(in srgb, currentColor 8%, transparent);
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("c",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("n",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useSyncExternalStore, type ComponentPropsWithRef } from "react";
 
@@ -1792,7 +5398,7 @@ const css = /* css */ \`
   --ui-kbd-depth: #1a1a1d;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("m",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("o",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 
@@ -2573,7 +6179,7 @@ const css = /* css */ \`
   --ui-mac-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("p",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 
@@ -3329,4270 +6935,6 @@ const css = /* css */ \`
   --ui-ma-tip-bg: #ededed;
   --ui-ma-tip-text: #171717;
   --ui-ma-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("n",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useLayoutEffect, useRef, useState } from "react";
-
-/*
- * Notification Stack (clean style) – notices stacked behind each other, in a single self-contained file.
- * One white card per notice with hairline shadows instead of borders, Inter at 13/15px, quiet line art.
- * Only the front card can be read; the others peek out below it. Dismissing the front card slides it away and
- * the next one moves up – one notice at a time.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type NoticePattern = "orbit" | "grid" | "rays";
-
-export type Notice = {
-  id: string;
-  /** Small label in the pill, e.g. "Notice" */
-  badge?: string;
-  title: string;
-  text: string;
-  action?: { label: string; href?: string; onClick?: () => void; external?: boolean };
-  /** Line art in the top-right corner */
-  pattern?: NoticePattern;
-};
-
-export type NotificationStackProps = {
-  notices: Notice[];
-  /** Called after a notice was dismissed */
-  onDismiss?: (notice: Notice) => void;
-  className?: string;
-};
-
-const PEEK = 12; // how far each card behind peeks out below the one in front, in px
-
-export function NotificationStack({ notices, onDismiss, className }: NotificationStackProps) {
-  const [items, setItems] = useState(notices);
-  const [leaving, setLeaving] = useState<Set<string>>(new Set());
-  // New notices from the parent join the stack; dismissed ones stay gone
-  const removed = useRef(new Set<string>());
-  const [given, setGiven] = useState(notices);
-  if (notices !== given) {
-    setGiven(notices);
-    setItems(notices.filter((n) => !removed.current.has(n.id)));
-  }
-  const [heights, setHeights] = useState<Record<string, number>>({});
-  const refs = useRef(new Map<string, HTMLElement>());
-
-  const visible = items.filter((n) => !leaving.has(n.id));
-  const behind = Math.min(visible.length - 1, 2);
-
-  // The front card's height sets the height of the stack
-  useLayoutEffect(() => {
-    const measure = () => {
-      const next: Record<string, number> = {};
-      // The full height, also for a card behind that is cut to the front card's height
-      refs.current.forEach((el, id) => (next[id] = el.scrollHeight + el.offsetHeight - el.clientHeight));
-      setHeights(next);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    refs.current.forEach((el) => ro.observe(el));
-    return () => ro.disconnect();
-  }, [items]);
-
-  const dismiss = (notice: Notice) => {
-    setLeaving((s) => new Set(s).add(notice.id));
-    onDismiss?.(notice);
-    window.setTimeout(() => {
-      removed.current.add(notice.id);
-      setItems((list) => list.filter((n) => n.id !== notice.id));
-      setLeaving((s) => {
-        const next = new Set(s);
-        next.delete(notice.id);
-        return next;
-      });
-    }, 320);
-  };
-
-  const front = visible[0] ? heights[visible[0].id] ?? 0 : 0;
-
-  return (
-    <>
-      <style href="ui-notification-stack-clean" precedence="default">
-        {css}
-      </style>
-      <section
-        className={["ui-nsc", className].filter(Boolean).join(" ")}
-        aria-label="Notifications"
-        style={{ height: visible.length ? front + behind * PEEK : 0 }}
-      >
-        {items.map((notice) => {
-          const i = visible.findIndex((n) => n.id === notice.id);
-          const gone = i === -1;
-          const depth = Math.max(0, i);
-          // Only the cards that can show are rendered – a long list stays light
-          if (!gone && depth > 3) return null;
-          const isBehind = !gone && depth > 0;
-          // Cards behind are lined up on the front card's bottom edge, a little lower and smaller each
-          // A card behind that is taller than the front one is cut to its height, so it never peeks out above
-          const y = gone || depth === 0 ? 0 : front - Math.min(heights[notice.id] ?? front, front) + Math.min(depth, 2) * PEEK;
-          const scale = gone ? 1 : 1 - Math.min(depth, 2) * 0.05;
-          return (
-            <article
-              key={notice.id}
-              ref={(el) => {
-                if (el) refs.current.set(notice.id, el);
-                else refs.current.delete(notice.id);
-              }}
-              className="ui-nsc__card"
-              data-depth={gone ? undefined : depth}
-              data-leaving={gone || undefined}
-              aria-labelledby={\`\${notice.id}-title\`}
-              aria-hidden={isBehind || undefined}
-              inert={isBehind || gone}
-              style={{
-                zIndex: gone ? 10 : 10 - depth,
-                transform: gone ? undefined : \`translateY(\${y}px) scale(\${scale})\`,
-                opacity: depth > 2 ? 0 : undefined,
-                maxHeight: isBehind && front ? front : undefined,
-              }}
-            >
-              <Pattern kind={notice.pattern ?? "orbit"} />
-              <div className="ui-nsc__body">
-                <div className="ui-nsc__top">
-                  {notice.badge ? (
-                    <span className="ui-nsc__badge" dir="auto" title={notice.badge}>
-                      {notice.badge}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  <button
-                    type="button"
-                    className="ui-nsc__close"
-                    aria-label={\`Dismiss \${notice.title}\`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      dismiss(notice);
-                    }}
-                  >
-                    <CloseIcon />
-                  </button>
-                </div>
-                <h3 id={\`\${notice.id}-title\`} className="ui-nsc__title" dir="auto">
-                  {notice.title}
-                </h3>
-                <p className="ui-nsc__text" dir="auto">
-                  {notice.text}
-                </p>
-                {notice.action &&
-                  (notice.action.href ? (
-                    <a
-                      className="ui-nsc__btn"
-                      dir="auto"
-                      href={notice.action.href}
-                      onClick={notice.action.onClick}
-                      {...(notice.action.external ? { target: "_blank", rel: "noreferrer" } : {})}
-                    >
-                      {notice.action.label}
-                      {notice.action.external && <ArrowIcon />}
-                    </a>
-                  ) : (
-                    <button type="button" className="ui-nsc__btn" dir="auto" onClick={notice.action.onClick}>
-                      {notice.action.label}
-                    </button>
-                  ))}
-              </div>
-            </article>
-          );
-        })}
-      </section>
-    </>
-  );
-}
-
-/** Quiet line art for the top-right corner – fades out towards the text */
-function Pattern({ kind }: { kind: NoticePattern }) {
-  return (
-    <svg className="ui-nsc__pattern" viewBox="0 0 220 160" fill="none" aria-hidden="true">
-      {kind === "orbit" && (
-        <>
-          <circle cx="190" cy="10" r="46" />
-          <circle cx="190" cy="10" r="86" />
-          <circle cx="190" cy="10" r="128" />
-          <path d="M60 160 220 0M0 58h220M150 0v160" />
-          <circle cx="150" cy="58" r="3.5" className="ui-nsc__dot" />
-        </>
-      )}
-      {kind === "grid" && (
-        <>
-          {[30, 60, 90, 120, 150, 180, 210].map((x) => (
-            <path key={\`x\${x}\`} d={\`M\${x} 0v160\`} />
-          ))}
-          {[20, 50, 80, 110, 140].map((y) => (
-            <path key={\`y\${y}\`} d={\`M0 \${y}h220\`} />
-          ))}
-          <rect x="150" y="50" width="30" height="30" className="ui-nsc__fill" />
-          <circle cx="180" cy="50" r="3.5" className="ui-nsc__dot" />
-        </>
-      )}
-      {kind === "rays" && (
-        <>
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <path key={i} d={\`M210 6 L\${210 - Math.cos((i * Math.PI) / 16) * 230} \${6 + Math.sin((i * Math.PI) / 16) * 230}\`} />
-          ))}
-          <path d="M120 6a90 90 0 0 0 90 90" />
-          <circle cx="146" cy="70" r="3.5" className="ui-nsc__dot" />
-        </>
-      )}
-    </svg>
-  );
-}
-
-const CloseIcon = () => (
-  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" aria-hidden="true">
-    <path d="m4 4 8 8M12 4l-8 8" />
-  </svg>
-);
-
-const ArrowIcon = () => (
-  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5 11 11 5M6 5h5v5" />
-  </svg>
-);
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-nsc */
-.ui-nsc {
-  --ui-nsc-card: var(--aui-surface, #ffffff);
-  --ui-nsc-strong: var(--aui-ink, #000000);
-  --ui-nsc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-nsc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
-  --ui-nsc-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
-  --ui-nsc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
-  --ui-nsc-wash: var(--aui-subtle, rgba(0, 0, 0, 0.03));
-  --ui-nsc-fill: var(--aui-subtle, rgba(0, 0, 0, 0.06));
-  --ui-nsc-art: rgba(0, 0, 0, 0.07);
-  --ui-nsc-accent: rgba(0, 96, 226, 0.765);
-  --ui-nsc-accent-bg: rgba(0, 96, 226, 0.05);
-  --ui-nsc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  /* Strokes are shadows: a 0.5px hairline plus a soft lift */
-  --ui-nsc-shadow: 0 0 0 0.5px var(--aui-border, rgba(0, 0, 0, 0.06)), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-nsc-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.1)), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 1px 3px 0 rgba(0, 0, 0, 0.07);
-  --ui-nsc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  position: relative;
-  box-sizing: border-box;
-  container-type: inline-size;
-  width: 100%;
-  max-width: 380px;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 20px;
-  color: var(--ui-nsc-ink);
-  text-align: left;
-  -webkit-font-smoothing: antialiased;
-  transition: height 460ms var(--ui-nsc-ease);
-}
-.ui-nsc *, .ui-nsc *::before, .ui-nsc *::after { box-sizing: border-box; }
-:where(.ui-nsc) button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-:where(.ui-nsc) svg { flex: none; }
-.ui-nsc button:focus-visible,
-.ui-nsc a:focus-visible { outline: 2px solid var(--ui-nsc-focus); outline-offset: 2px; }
-
-/* One white card per notice – the edge is a shadow, not a border */
-.ui-nsc__card {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  overflow: hidden;
-  border-radius: var(--aui-radius-lg, 10px);
-  background: var(--ui-nsc-card);
-  box-shadow: var(--aui-shadow-card, var(--ui-nsc-shadow));
-  transform-origin: 50% 100%;
-  transition:
-    transform 460ms var(--ui-nsc-ease),
-    opacity 300ms ease,
-    box-shadow 300ms ease;
-}
-/* Cards behind show only their edge */
-.ui-nsc__card > * { transition: opacity 260ms ease; }
-.ui-nsc__card:not([data-depth="0"]) > * { opacity: 0; }
-.ui-nsc__card[data-leaving] {
-  opacity: 0;
-  transform: translateX(40px) scale(0.98) !important;
-  transition: transform 320ms var(--ui-nsc-ease), opacity 240ms ease;
-}
-
-/* Quiet hairline art in the top-right corner, with one blue mark */
-.ui-nsc__pattern {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 220px;
-  height: 160px;
-  stroke: var(--ui-nsc-art);
-  stroke-width: 0.75;
-  pointer-events: none;
-  -webkit-mask-image: radial-gradient(120% 110% at 100% 0%, #000 20%, transparent 70%);
-  mask-image: radial-gradient(120% 110% at 100% 0%, #000 20%, transparent 70%);
-}
-.ui-nsc__dot { fill: var(--ui-nsc-accent); stroke: none; }
-.ui-nsc__fill { fill: var(--ui-nsc-accent-bg); }
-
-.ui-nsc__body {
-  position: relative;
-  padding: 12px 12px 16px 16px;
-}
-.ui-nsc__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 28px;
-  margin-bottom: 8px;
-}
-/* Tiny label: tinted fill, 10px uppercase */
-.ui-nsc__badge {
-  padding: 2px 6px;
-  border-radius: var(--aui-radius-sm, 5px);
-  background: var(--ui-nsc-fill);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--ui-nsc-text);
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-/* Ghost icon button */
-.ui-nsc__close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  transition: background-color 140ms ease, color 140ms ease;
-}
-:where(.ui-nsc) .ui-nsc__close { color: var(--ui-nsc-icon); }
-.ui-nsc__close:hover { background: var(--ui-nsc-wash); color: var(--ui-nsc-ink); }
-.ui-nsc__title {
-  margin: 0;
-  padding-right: 4px;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 24px;
-  color: var(--ui-nsc-strong);
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-.ui-nsc__text {
-  margin: 2px 0 0;
-  padding-right: 4px;
-  max-width: 38ch;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ui-nsc-text);
-  text-align: start;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-/* Secondary button: white with the card's hairline shadow */
-.ui-nsc__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  /* Grows with a long label instead of leaving the card */
-  min-height: 28px;
-  max-width: 100%;
-  margin-top: 12px;
-  padding: 4px 10px;
-  border-radius: calc(var(--aui-radius, 7px) - 1px);
-  text-align: start;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-  text-decoration: none;
-  transition: background-color 140ms ease, box-shadow 140ms ease, transform 160ms var(--ui-nsc-ease);
-}
-:where(.ui-nsc) .ui-nsc__btn { background: var(--ui-nsc-card); box-shadow: var(--ui-nsc-shadow); color: var(--ui-nsc-strong); }
-.ui-nsc__btn:has(svg) { padding: 4px 8px 4px 10px; }
-.ui-nsc__btn:hover { box-shadow: var(--ui-nsc-shadow-hover); }
-.ui-nsc__btn:active { transform: scale(0.97); }
-.ui-nsc__btn svg { color: var(--ui-nsc-icon); }
-
-/* Narrow stacks (phones) */
-@container (max-width: 340px) {
-  .ui-nsc__body { padding: 10px 10px 14px 14px; }
-  .ui-nsc__text { max-width: none; }
-}
-/* Touch screens: bigger tap targets */
-@media (pointer: coarse) {
-  .ui-nsc__close { width: 36px; height: 36px; margin: -4px -4px -4px 0; }
-  .ui-nsc__btn { min-height: 36px; padding: 8px 14px; }
-  .ui-nsc__btn:has(svg) { padding: 8px 12px 8px 14px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-nsc, .ui-nsc__card, .ui-nsc__card > * { transition: none; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-nsc {
-  --ui-nsc-card: var(--aui-surface, #1c1c1e);
-  --ui-nsc-strong: var(--aui-ink, #ffffff);
-  --ui-nsc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-nsc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
-  --ui-nsc-icon: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-nsc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
-  --ui-nsc-wash: var(--aui-subtle, rgba(255, 255, 255, 0.04));
-  --ui-nsc-fill: var(--aui-subtle, rgba(255, 255, 255, 0.08));
-  --ui-nsc-art: rgba(255, 255, 255, 0.07);
-  --ui-nsc-accent: var(--aui-blue, #4fb0fe);
-  --ui-nsc-accent-bg: rgba(77, 141, 255, 0.1);
-  --ui-nsc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  --ui-nsc-shadow: 0 0 0 0.5px var(--aui-border, rgba(255, 255, 255, 0.1)), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --ui-nsc-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.16)), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-}
-:where(.dark, [data-theme="dark"]) .ui-nsc .ui-nsc__btn { background: rgba(255, 255, 255, 0.04); }
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useLayoutEffect, useRef, useState } from "react";
-
-/*
- * Notification Stack – notices stacked behind each other, in a single self-contained file.
- * Only the front card can be read; the others peek out below it. Dismissing the front card slides it away and
- * the next one moves up – one notice at a time.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type NoticePattern = "orbit" | "grid" | "rays";
-
-export type Notice = {
-  id: string;
-  /** Small label in the pill, e.g. "Notice" */
-  badge?: string;
-  title: string;
-  text: string;
-  action?: { label: string; href?: string; onClick?: () => void; external?: boolean };
-  /** Line art in the top-right corner */
-  pattern?: NoticePattern;
-};
-
-export type NotificationStackProps = {
-  notices: Notice[];
-  /** Called after a notice was dismissed */
-  onDismiss?: (notice: Notice) => void;
-  className?: string;
-};
-
-const PEEK = 12; // how far each card behind peeks out below the one in front, in px
-
-export function NotificationStack({ notices, onDismiss, className }: NotificationStackProps) {
-  const [items, setItems] = useState(notices);
-  const [leaving, setLeaving] = useState<Set<string>>(new Set());
-  // New notices from the parent join the stack; dismissed ones stay gone
-  const removed = useRef(new Set<string>());
-  const [given, setGiven] = useState(notices);
-  if (notices !== given) {
-    setGiven(notices);
-    setItems(notices.filter((n) => !removed.current.has(n.id)));
-  }
-  const [heights, setHeights] = useState<Record<string, number>>({});
-  const refs = useRef(new Map<string, HTMLElement>());
-
-  const visible = items.filter((n) => !leaving.has(n.id));
-  const behind = Math.min(visible.length - 1, 2);
-
-  // The front card's height sets the height of the stack
-  useLayoutEffect(() => {
-    const measure = () => {
-      const next: Record<string, number> = {};
-      // The full height, also for a card behind that is cut to the front card's height
-      refs.current.forEach((el, id) => (next[id] = el.scrollHeight + el.offsetHeight - el.clientHeight));
-      setHeights(next);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    refs.current.forEach((el) => ro.observe(el));
-    return () => ro.disconnect();
-  }, [items]);
-
-  const dismiss = (notice: Notice) => {
-    setLeaving((s) => new Set(s).add(notice.id));
-    onDismiss?.(notice);
-    window.setTimeout(() => {
-      removed.current.add(notice.id);
-      setItems((list) => list.filter((n) => n.id !== notice.id));
-      setLeaving((s) => {
-        const next = new Set(s);
-        next.delete(notice.id);
-        return next;
-      });
-    }, 320);
-  };
-
-  const front = visible[0] ? heights[visible[0].id] ?? 0 : 0;
-
-  return (
-    <>
-      <style href="ui-notification-stack" precedence="default">
-        {css}
-      </style>
-      <section
-        className={["ui-ns", className].filter(Boolean).join(" ")}
-        aria-label="Notifications"
-        style={{ height: visible.length ? front + behind * PEEK : 0 }}
-      >
-        {items.map((notice) => {
-          const i = visible.findIndex((n) => n.id === notice.id);
-          const gone = i === -1;
-          const depth = Math.max(0, i);
-          // Only the cards that can show are rendered – a long list stays light
-          if (!gone && depth > 3) return null;
-          const isBehind = !gone && depth > 0;
-          // Cards behind are lined up on the front card's bottom edge, a little lower and smaller each
-          // A card behind that is taller than the front one is cut to its height, so it never peeks out above
-          const y = gone || depth === 0 ? 0 : front - Math.min(heights[notice.id] ?? front, front) + Math.min(depth, 2) * PEEK;
-          const scale = gone ? 1 : 1 - Math.min(depth, 2) * 0.05;
-          return (
-            <article
-              key={notice.id}
-              ref={(el) => {
-                if (el) refs.current.set(notice.id, el);
-                else refs.current.delete(notice.id);
-              }}
-              className="ui-ns__card"
-              data-depth={gone ? undefined : depth}
-              data-leaving={gone || undefined}
-              aria-labelledby={\`\${notice.id}-title\`}
-              aria-hidden={isBehind || undefined}
-              inert={isBehind || gone}
-              style={{
-                zIndex: gone ? 10 : 10 - depth,
-                transform: gone ? undefined : \`translateY(\${y}px) scale(\${scale})\`,
-                opacity: depth > 2 ? 0 : undefined,
-                maxHeight: isBehind && front ? front : undefined,
-              }}
-            >
-              <Pattern kind={notice.pattern ?? "orbit"} />
-              <div className="ui-ns__body">
-                <div className="ui-ns__top">
-                  {notice.badge ? (
-                    <span className="ui-ns__badge" dir="auto" title={notice.badge}>
-                      {notice.badge}
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  <button
-                    type="button"
-                    className="ui-ns__close"
-                    aria-label={\`Dismiss \${notice.title}\`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      dismiss(notice);
-                    }}
-                  >
-                    <CloseIcon />
-                  </button>
-                </div>
-                <h3 id={\`\${notice.id}-title\`} className="ui-ns__title" dir="auto">
-                  {notice.title}
-                </h3>
-                <p className="ui-ns__text" dir="auto">
-                  {notice.text}
-                </p>
-                {notice.action &&
-                  (notice.action.href ? (
-                    <a
-                      className="ui-ns__btn"
-                      dir="auto"
-                      href={notice.action.href}
-                      onClick={notice.action.onClick}
-                      {...(notice.action.external ? { target: "_blank", rel: "noreferrer" } : {})}
-                    >
-                      {notice.action.label}
-                      {notice.action.external && <ArrowIcon />}
-                    </a>
-                  ) : (
-                    <button type="button" className="ui-ns__btn" dir="auto" onClick={notice.action.onClick}>
-                      {notice.action.label}
-                    </button>
-                  ))}
-              </div>
-            </article>
-          );
-        })}
-      </section>
-    </>
-  );
-}
-
-/** Quiet line art for the top-right corner – fades out towards the text */
-function Pattern({ kind }: { kind: NoticePattern }) {
-  return (
-    <svg className="ui-ns__pattern" viewBox="0 0 220 160" fill="none" aria-hidden="true">
-      {kind === "orbit" && (
-        <>
-          <circle cx="190" cy="10" r="46" />
-          <circle cx="190" cy="10" r="86" />
-          <circle cx="190" cy="10" r="128" />
-          <path d="M60 160 220 0M0 58h220M150 0v160" />
-          <circle cx="150" cy="58" r="3.5" className="ui-ns__dot" />
-        </>
-      )}
-      {kind === "grid" && (
-        <>
-          {[30, 60, 90, 120, 150, 180, 210].map((x) => (
-            <path key={\`x\${x}\`} d={\`M\${x} 0v160\`} />
-          ))}
-          {[20, 50, 80, 110, 140].map((y) => (
-            <path key={\`y\${y}\`} d={\`M0 \${y}h220\`} />
-          ))}
-          <rect x="150" y="50" width="30" height="30" className="ui-ns__fill" />
-          <circle cx="180" cy="50" r="3.5" className="ui-ns__dot" />
-        </>
-      )}
-      {kind === "rays" && (
-        <>
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <path key={i} d={\`M210 6 L\${210 - Math.cos((i * Math.PI) / 16) * 230} \${6 + Math.sin((i * Math.PI) / 16) * 230}\`} />
-          ))}
-          <path d="M120 6a90 90 0 0 0 90 90" />
-          <circle cx="146" cy="70" r="3.5" className="ui-ns__dot" />
-        </>
-      )}
-    </svg>
-  );
-}
-
-const CloseIcon = () => (
-  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
-    <path d="m4 4 8 8M12 4l-8 8" />
-  </svg>
-);
-
-const ArrowIcon = () => (
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5 11 11 5M6 5h5v5" />
-  </svg>
-);
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-.ui-ns {
-  --ui-ns-card: var(--aui-surface, #ffffff);
-  --ui-ns-line: var(--aui-border, #e5e5e5);
-  --ui-ns-ink: var(--aui-ink, #171717);
-  --ui-ns-muted: var(--aui-muted, #737373);
-  --ui-ns-art: #e3e3e3;
-  --ui-ns-accent: var(--aui-blue, #4fb0fe);
-  --ui-ns-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-ns-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  position: relative;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 380px;
-  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  color: var(--ui-ns-ink);
-  -webkit-font-smoothing: antialiased;
-  transition: height 460ms var(--ui-ns-ease);
-}
-.ui-ns *, .ui-ns *::before, .ui-ns *::after { box-sizing: border-box; }
-
-.ui-ns__card {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  overflow: hidden;
-  background: var(--ui-ns-card);
-  border: 1px solid var(--ui-ns-line);
-  border-radius: calc(var(--aui-radius-lg, 16px) + 4px);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.03),
-    0 8px 24px rgba(0, 0, 0, 0.035);
-  transform-origin: 50% 100%;
-  transition:
-    transform 460ms var(--ui-ns-ease),
-    opacity 300ms ease,
-    box-shadow 300ms ease;
-}
-/* Cards behind show only their edge */
-.ui-ns__card > * { transition: opacity 260ms ease; }
-.ui-ns__card:not([data-depth="0"]) > * { opacity: 0; }
-.ui-ns__card[data-leaving] {
-  opacity: 0;
-  transform: translateX(40px) scale(0.98) !important;
-  transition: transform 320ms var(--ui-ns-ease), opacity 240ms ease;
-}
-
-.ui-ns__pattern {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 220px;
-  height: 160px;
-  stroke: var(--ui-ns-art);
-  stroke-width: 1;
-  pointer-events: none;
-  /* Only the top-right corner, fading out towards the text */
-  -webkit-mask-image: radial-gradient(120% 110% at 100% 0%, #000 20%, transparent 70%);
-  mask-image: radial-gradient(120% 110% at 100% 0%, #000 20%, transparent 70%);
-}
-.ui-ns__dot { fill: #d4d4d4; stroke: none; }
-.ui-ns__fill { fill: #f5f5f5; }
-
-.ui-ns__body {
-  position: relative;
-  padding: 18px 20px 20px;
-}
-.ui-ns__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 26px;
-  margin-bottom: 14px;
-}
-.ui-ns__badge {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px var(--ui-ns-line);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 18px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--aui-muted, #525252);
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ui-ns__close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: -2px -6px 0 0;
-  padding: 0;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  background: transparent;
-  color: var(--ui-ns-muted);
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-.ui-ns__close:hover { background: var(--aui-subtle, rgba(0, 0, 0, 0.05)); color: var(--ui-ns-ink); }
-.ui-ns__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 22px;
-  letter-spacing: -0.01em;
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-.ui-ns__text {
-  margin: 6px 0 0;
-  max-width: 34ch;
-  font-size: 14px;
-  line-height: 21px;
-  color: var(--ui-ns-muted);
-  text-align: start;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-.ui-ns__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  /* Grows with a long label instead of leaving the card */
-  min-height: 32px;
-  max-width: 100%;
-  margin-top: 16px;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: calc(var(--aui-radius, 10px) - 1px);
-  background: var(--aui-surface, #fff);
-  box-shadow: 0 0 0 1px var(--ui-ns-line), 0 1px 2px rgba(0, 0, 0, 0.04);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ui-ns-ink);
-  text-align: start;
-  overflow-wrap: anywhere;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 160ms ease, transform 160ms ease;
-}
-.ui-ns__btn:hover { background: #f7f7f7; }
-.ui-ns__btn:active { transform: scale(0.98); }
-.ui-ns__btn svg { flex: none; color: var(--ui-ns-muted); }
-.ui-ns button:focus-visible,
-.ui-ns a:focus-visible { outline: 2px solid var(--ui-ns-focus); outline-offset: 2px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-ns, .ui-ns__card, .ui-ns__card > * { transition: none; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-ns {
-  --ui-ns-card: var(--aui-surface, #232326);
-  --ui-ns-line: var(--aui-border, rgba(255, 255, 255, 0.1));
-  --ui-ns-ink: var(--aui-ink, #ededed);
-  --ui-ns-muted: var(--aui-muted, #8f8f8f);
-  --ui-ns-art: rgba(255, 255, 255, 0.08);
-  --ui-ns-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-:where(.dark, [data-theme="dark"]) .ui-ns__card {
-  box-shadow:
-    var(--aui-shadow-card, 0 1px 2px rgba(0, 0, 0, 0.4),
-    0 8px 24px rgba(0, 0, 0, 0.35));
-}
-:where(.dark, [data-theme="dark"]) .ui-ns__dot { fill: rgba(255, 255, 255, 0.22); }
-:where(.dark, [data-theme="dark"]) .ui-ns__fill { fill: rgba(255, 255, 255, 0.04); }
-:where(.dark, [data-theme="dark"]) .ui-ns__badge { background: #2a2a2d; color: var(--aui-muted, #c4c4c4); }
-:where(.dark, [data-theme="dark"]) .ui-ns__close:hover { background: var(--aui-subtle, rgba(255, 255, 255, 0.06)); }
-:where(.dark, [data-theme="dark"]) .ui-ns__btn {
-  background: var(--aui-surface, #2a2a2d);
-  box-shadow: 0 0 0 1px var(--ui-ns-line), 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-:where(.dark, [data-theme="dark"]) .ui-ns__btn:hover { background: #313135; }
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode } from "react";
-
-/*
- * Number Input – a single self-contained file, clean style.
- * A field for one number: − and + to step it (hold to keep going), the arrow keys, Page Up / Page Down for big steps,
- * Home / End for the limits. A unit sits right after the value ("4,000 tokens", "25 %"), the value is formatted for
- * the locale when you leave the field and kept between min and max. Label, hint and error like the Text Field; focus
- * only firms up the edge – the buttons get the ring. The styles are injected below, so no extra files are needed.
- */
-
-export type NumberInputProps = Omit<
-  ComponentPropsWithRef<"input">,
-  "type" | "size" | "prefix" | "value" | "defaultValue" | "onChange" | "min" | "max" | "step"
-> & {
-  /** The number; null is an empty field. Pass it with onValueChange to control the field */
-  value?: number | null;
-  /** The starting number when the field keeps its own value */
-  defaultValue?: number | null;
-  /** Called with the new number after a step, or when typing is done (blur or Enter) – null when emptied */
-  onValueChange?: (value: number | null) => void;
-  /** The lowest value – typing less is raised to it, − stops there */
-  min?: number;
-  /** The highest value – typing more is lowered to it, + stops there */
-  max?: number;
-  /** How much − / + and the arrow keys change the value */
-  step?: number;
-  /** How much Page Up / Page Down change it – 10 steps by default */
-  largeStep?: number;
-  /** Text after the value – e.g. "tokens" or "%" */
-  unit?: ReactNode;
-  /** Text or an icon before the value – e.g. "$" */
-  prefix?: ReactNode;
-  /** The locale the value is shown and read in – the browser's by default */
-  locale?: string;
-  /** How the value is shown, e.g. { maximumFractionDigits: 2 } or { style: "percent" } */
-  formatOptions?: Intl.NumberFormatOptions;
-  /** Shown above the field and tied to it */
-  label?: ReactNode;
-  /** A quiet line under the field – the error takes its place while there is one */
-  hint?: ReactNode;
-  /** Marks the field invalid and shows this under it, in place of the hint */
-  error?: ReactNode;
-  /** "Optional" next to the label */
-  optional?: boolean;
-  /** sm 28 · md 32 · lg 36 high */
-  size?: "sm" | "md" | "lg";
-  /** Extra class on the input itself; className goes on the wrapper */
-  inputClassName?: string;
-};
-
-export function NumberInput({
-  value,
-  defaultValue = null,
-  onValueChange,
-  min,
-  max,
-  step = 1,
-  largeStep,
-  unit,
-  prefix,
-  locale,
-  formatOptions,
-  label,
-  hint,
-  error,
-  optional = false,
-  size = "md",
-  className,
-  inputClassName,
-  id,
-  name,
-  form,
-  disabled,
-  readOnly,
-  placeholder,
-  onKeyDown,
-  onBlur,
-  ref,
-  "aria-describedby": describedBy,
-  ...rest
-}: NumberInputProps) {
-  const autoId = useId();
-  const inputId = id ?? \`\${autoId}-input\`;
-  const messageId = \`\${autoId}-message\`;
-  const input = useRef<HTMLInputElement | null>(null);
-
-  const [own, setOwn] = useState<number | null>(defaultValue);
-  const controlled = value !== undefined;
-  const current = controlled ? value : own;
-  const num = current != null && Number.isFinite(current) ? current : null;
-  // What's typed while the field is being edited; null shows the formatted value
-  const [draft, setDraft] = useState<string | null>(null);
-
-  const stepSize = step > 0 && Number.isFinite(step) ? step : 1;
-  const bigStep = largeStep && largeStep > 0 ? largeStep : stepSize * 10;
-  const lo = min ?? -Infinity;
-  const hi = max ?? Infinity;
-
-  const fmt = useMemo(() => {
-    try {
-      return new Intl.NumberFormat(locale, formatOptions);
-    } catch {
-      return new Intl.NumberFormat(undefined, formatOptions);
-    }
-  }, [locale, formatOptions]);
-  const percent = formatOptions?.style === "percent";
-  const marks = useMemo(() => separators(fmt), [fmt]);
-
-  const shown = draft ?? (num === null ? "" : fmt.format(num));
-  const invalid = Boolean(error) || rest["aria-invalid"] === true || rest["aria-invalid"] === "true";
-  const message = shows(error) ? error : shows(hint) ? hint : null;
-  const scale = SIZES.includes(size) ? size : "md";
-  const fallbackName = label == null && !rest["aria-label"] && !rest["aria-labelledby"] && typeof placeholder === "string" ? placeholder : undefined;
-
-  const clamp = (v: number) => Math.min(hi, Math.max(lo, v));
-  const set = (next: number | null) => {
-    if (!controlled) setOwn(next);
-    if (next !== num) onValueChange?.(next);
-  };
-
-  /** Reads what's typed: the locale's separators, a minus, a percent – null when empty, NaN when it's no number */
-  const read = (text: string): number | null => {
-    let t = text.replace(/[\\s  ]/g, "");
-    if (t === "") return null;
-    if (marks.group) t = t.split(marks.group).join("");
-    if (marks.decimal !== ".") t = t.split(marks.decimal).join(".");
-    const negative = /^[-−]|[-−]$|^\\(.*\\)$/.test(t);
-    t = t.replace(/[^\\d.]/g, "");
-    if (t === "" || t === "." || (t.match(/\\./g)?.length ?? 0) > 1) return NaN;
-    const n = Number(t) * (negative ? -1 : 1);
-    return percent ? n / 100 : n;
-  };
-
-  /** Takes what's typed: clamped, formatted; something unreadable goes back to the last value */
-  const commit = () => {
-    if (draft === null) return;
-    const parsed = read(draft);
-    setDraft(null);
-    if (parsed === null) return set(null);
-    if (!Number.isFinite(parsed)) return;
-    set(clamp(round(parsed, stepSize)));
-  };
-
-  /** One step up or down from the current (or typed) value, onto the step grid */
-  const nudge = (dir: 1 | -1, by = stepSize) => {
-    if (disabled || readOnly) return;
-    const typed = draft !== null ? read(draft) : num;
-    const base = typed !== null && Number.isFinite(typed) ? typed : null;
-    // An empty field starts at min (or 0) – the first press doesn't skip a step
-    const origin = Number.isFinite(lo) ? lo : 0;
-    let next: number;
-    if (base === null) next = clamp(Number.isFinite(lo) ? lo : 0);
-    else if (by !== stepSize) next = clamp(round(origin + Math.round((base + dir * by - origin) / stepSize) * stepSize, stepSize));
-    else {
-      const k = (base - origin) / by;
-      // Off the grid: the first step lands on it instead of jumping past
-      const snapped = dir > 0 ? Math.floor(k + 1e-9) + 1 : Math.ceil(k - 1e-9) - 1;
-      next = clamp(round(origin + snapped * by, by));
-    }
-    setDraft(null);
-    // Already at the limit: nothing moves
-    if (next === base) {
-      if (draft !== null) set(next);
-      return;
-    }
-    set(next);
-    roll(input.current, dir);
-  };
-
-  const atMin = num !== null && num <= lo;
-  const atMax = num !== null && num >= hi;
-
-  // Hold − or + to keep stepping: a pause, then faster
-  const hold = useRef<{ timer: number; dir: 1 | -1 } | null>(null);
-  const stop = () => {
-    if (hold.current) window.clearTimeout(hold.current.timer);
-    hold.current = null;
-  };
-  const nudgeRef = useRef(nudge);
-  nudgeRef.current = nudge;
-  const press = (dir: 1 | -1) => {
-    stop();
-    nudgeRef.current(dir);
-    const tick = (delay: number) => {
-      hold.current = {
-        dir,
-        timer: window.setTimeout(() => {
-          nudgeRef.current(dir);
-          // After the first pause it repeats quickly and speeds up a little
-          tick(delay >= 400 ? 120 : Math.max(40, delay * 0.9));
-        }, delay),
-      };
-    };
-    tick(400);
-  };
-  useEffect(() => stop, []);
-  // Stops at the limit, so a held button doesn't keep firing at nothing
-  useEffect(() => {
-    if (hold.current && ((hold.current.dir > 0 && atMax) || (hold.current.dir < 0 && atMin))) stop();
-  }, [atMax, atMin]);
-
-  const unitText = typeof unit === "string" ? unit : "";
-  const valueText = num === null ? undefined : \`\${typeof prefix === "string" ? prefix : ""}\${fmt.format(num)}\${unitText ? \` \${unitText}\` : ""}\`;
-
-  const stepper = (dir: 1 | -1) => {
-    const blocked = disabled || readOnly || (dir > 0 ? atMax : atMin);
-    return (
-      <button
-        type="button"
-        className="ui-nmic__step"
-        // One tab stop per field, as in the spinbutton pattern: the arrow keys step, the buttons are for the pointer
-        tabIndex={-1}
-        aria-label={dir > 0 ? "Increase" : "Decrease"}
-        aria-controls={inputId}
-        aria-disabled={blocked || undefined}
-        disabled={disabled}
-        // Keeps the caret in the field while you click, and starts the hold-to-repeat
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          e.preventDefault();
-          if (!blocked) press(dir);
-        }}
-        onPointerUp={stop}
-        onPointerLeave={stop}
-        onPointerCancel={stop}
-        onContextMenu={(e) => e.preventDefault()}
-        // Enter or Space on a focused button (pointer clicks are handled above)
-        onClick={(e) => {
-          if (e.detail === 0 && !blocked) nudge(dir);
-        }}
-      >
-        {dir > 0 ? <PlusIcon /> : <MinusIcon />}
-      </button>
-    );
-  };
-
-  return (
-    <div
-      className={["ui-nmic", className].filter(Boolean).join(" ")}
-      data-size={scale}
-      data-invalid={invalid || undefined}
-      data-disabled={disabled || undefined}
-      data-readonly={readOnly || undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many fields render */}
-      <style href="ui-number-input-clean" precedence="default">
-        {css}
-      </style>
-      {label != null && (
-        <div className="ui-nmic__head">
-          <label className="ui-nmic__label" htmlFor={inputId}>
-            {label}
-          </label>
-          {optional && <span className="ui-nmic__optional">Optional</span>}
-        </div>
-      )}
-      {/* A click anywhere on the box – the unit, the padding – puts the caret in the input */}
-      <div
-        className="ui-nmic__box"
-        onPointerDown={(e) => {
-          if (e.target === input.current || (e.target as HTMLElement).closest("button")) return;
-          e.preventDefault();
-          input.current?.focus();
-        }}
-      >
-        {prefix != null && <span className="ui-nmic__affix" data-side="start">{prefix}</span>}
-        <input
-          {...rest}
-          ref={(el) => {
-            input.current = el;
-            if (typeof ref === "function") ref(el);
-            else if (ref) ref.current = el;
-          }}
-          id={inputId}
-          className={["ui-nmic__input", inputClassName].filter(Boolean).join(" ")}
-          type="text"
-          // Phone keypads: digits only, a decimal key when the value has decimals, the full keyboard when it can go below 0
-          inputMode={lo < 0 ? "text" : !Number.isInteger(stepSize) || marks.decimals || percent ? "decimal" : "numeric"}
-          role="spinbutton"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          value={shown}
-          placeholder={placeholder}
-          disabled={disabled}
-          readOnly={readOnly}
-          form={form}
-          aria-label={rest["aria-label"] ?? fallbackName}
-          aria-valuenow={num ?? undefined}
-          aria-valuemin={Number.isFinite(lo) ? lo : undefined}
-          aria-valuemax={Number.isFinite(hi) ? hi : undefined}
-          aria-valuetext={valueText}
-          aria-invalid={invalid || undefined}
-          aria-describedby={[describedBy, message ? messageId : null].filter(Boolean).join(" ") || undefined}
-          // The value hugs its text, so the unit sits right after it
-          style={{ width: \`calc(\${Math.max(2, (shown || placeholder || "").length)}ch + 2px)\`, ...rest.style }}
-          onChange={(e) => setDraft(e.target.value.replace(ALLOWED, ""))}
-          onBlur={(e) => {
-            commit();
-            onBlur?.(e);
-          }}
-          onKeyDown={(e) => {
-            onKeyDown?.(e);
-            if (e.defaultPrevented || e.nativeEvent.isComposing) return;
-            const keys: Record<string, () => void> = {
-              ArrowUp: () => nudge(1),
-              ArrowDown: () => nudge(-1),
-              PageUp: () => nudge(1, bigStep),
-              PageDown: () => nudge(-1, bigStep),
-              Enter: () => commit(),
-              Escape: () => setDraft(null),
-            };
-            if (Number.isFinite(lo)) keys.Home = () => (setDraft(null), set(lo), roll(input.current, -1));
-            if (Number.isFinite(hi)) keys.End = () => (setDraft(null), set(hi), roll(input.current, 1));
-            const run = keys[e.key];
-            if (!run || readOnly) return;
-            // Enter still submits the form; Escape only counts while something was typed
-            if (e.key === "Escape" && draft === null) return;
-            if (e.key !== "Enter") e.preventDefault();
-            run();
-          }}
-        />
-        {unit != null && <span className="ui-nmic__affix" data-side="end">{unit}</span>}
-        <span className="ui-nmic__steps">
-          {stepper(-1)}
-          {stepper(1)}
-        </span>
-      </div>
-      {/* The plain number goes with the form, not the formatted text */}
-      {name && <input type="hidden" name={name} form={form} value={num ?? ""} disabled={disabled} />}
-      {message && (
-        <p className="ui-nmic__message" id={messageId} key={shows(error) ? "error" : "hint"} dir="auto" aria-live={shows(error) ? "polite" : undefined}>
-          {message}
-        </p>
-      )}
-    </div>
-  );
-}
-
-const SIZES = ["sm", "md", "lg"];
-/** What can be typed: digits, separators, a minus, a percent sign – letters never show up */
-const ALLOWED = /[^\\d.,'’\\s  \\-−%]/g;
-/** Text or an element – not true, false, null or an empty string */
-const shows = (v: ReactNode) => v != null && typeof v !== "boolean" && v !== "";
-
-/** The locale's group and decimal marks, and whether the format always shows decimals */
-function separators(fmt: Intl.NumberFormat) {
-  const parts = fmt.formatToParts(-12345.6789);
-  return {
-    group: parts.find((p) => p.type === "group")?.value ?? "",
-    decimal: parts.find((p) => p.type === "decimal")?.value ?? ".",
-    // Shown with decimals on purpose (minimumFractionDigits), so a decimal key is needed
-    decimals: (fmt.resolvedOptions().minimumFractionDigits ?? 0) > 0,
-  };
-}
-
-/** Rounds away float noise (0.1 + 0.2) to the step's own decimals, at least 10 */
-function round(v: number, step: number) {
-  const places = Math.max(10, (String(step).split(".")[1] ?? "").length);
-  return Number(v.toFixed(Math.min(places, 15)));
-}
-
-/** The one motion: the new value rolls in from the direction it moved */
-function roll(el: HTMLInputElement | null, dir: 1 | -1) {
-  if (!el || typeof el.animate !== "function") return;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-  el.animate(
-    [
-      { transform: \`translateY(\${dir * 5}px)\`, opacity: 0.35, filter: "blur(1.5px)" },
-      { transform: "none", opacity: 1, filter: "none" },
-    ],
-    { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-  );
-}
-
-/* Icons: Hugeicons Free (MIT), drawn at 16px */
-function MinusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <path d="M20 12H4" />
-    </svg>
-  );
-}
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 4v16M20 12H4" />
-    </svg>
-  );
-}
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-nmic (see Theming in the docs) */
-.ui-nmic {
-  --ui-nmic-title: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-nmic-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-nmic-subtle: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-nmic-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.3));
-  --ui-nmic-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
-  --ui-nmic-surface: var(--aui-surface, #ffffff);
-  --ui-nmic-wash: rgba(0, 0, 0, 0.04);
-  --ui-nmic-press: rgba(0, 0, 0, 0.07);
-  --ui-nmic-readonly: rgba(0, 0, 0, 0.02);
-  --ui-nmic-shadow: 0 0 0 0.5px var(--aui-border, rgba(0, 0, 0, 0.08)), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-nmic-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.13)), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  --ui-nmic-shadow-focus: 0 0 0 1px var(--aui-border-strong, rgba(0, 0, 0, 0.28)), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  --ui-nmic-danger: var(--aui-danger, #c4320a);
-  --ui-nmic-danger-edge: color-mix(in srgb, var(--aui-red, #f04438) 55%, transparent);
-  --ui-nmic-danger-edge-focus: rgba(229, 72, 77, 0.8);
-  --ui-nmic-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-nmic-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --h: 32px;
-  --px: 10px;
-  --fs: 13px;
-  --radius: var(--aui-radius, 7px);
-
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ui-nmic-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-nmic[data-size="sm"] { --h: 28px; --px: 8px; --radius: calc(var(--aui-radius, 7px) - 1px); }
-.ui-nmic[data-size="lg"] { --h: 36px; --px: 12px; --fs: 14px; --radius: calc(var(--aui-radius, 7px) + 1px); }
-/* Touch screens: a comfortable tap height, and 16px text so iOS doesn't zoom in on focus */
-@media (pointer: coarse) {
-  .ui-nmic { --fs: 16px; }
-  .ui-nmic[data-size="sm"] { --h: 36px; }
-  .ui-nmic[data-size="md"] { --h: 40px; }
-  .ui-nmic[data-size="lg"] { --h: 44px; }
-}
-
-.ui-nmic__head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.ui-nmic__label { min-width: 0; font-weight: 500; color: var(--ui-nmic-title); overflow-wrap: anywhere; cursor: default; }
-.ui-nmic__optional { flex: none; font-size: 12px; line-height: 16px; color: var(--ui-nmic-subtle); }
-
-/* The box: white, a hairline shadow as its edge; hover and focus only make that edge firmer – no ring */
-.ui-nmic__box {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  box-sizing: border-box;
-  height: var(--h);
-  min-width: 0;
-  padding-inline: var(--px) 4px;
-  border-radius: var(--radius);
-  background: var(--ui-nmic-surface);
-  box-shadow: var(--ui-nmic-shadow);
-  cursor: text;
-  transition: box-shadow 140ms ease, background-color 140ms ease;
-}
-.ui-nmic__box:hover { box-shadow: var(--ui-nmic-shadow-hover); }
-.ui-nmic__box:has(.ui-nmic__input:focus) { box-shadow: var(--ui-nmic-shadow-focus); }
-.ui-nmic[data-invalid] .ui-nmic__box { box-shadow: 0 0 0 1px var(--ui-nmic-danger-edge), 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
-.ui-nmic[data-invalid] .ui-nmic__box:has(.ui-nmic__input:focus) { box-shadow: 0 0 0 1px var(--ui-nmic-danger-edge-focus), 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
-.ui-nmic[data-readonly] .ui-nmic__box { background: var(--ui-nmic-readonly); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.08); cursor: default; }
-.ui-nmic[data-disabled] .ui-nmic__box { background: var(--ui-nmic-readonly); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06); cursor: not-allowed; }
-.ui-nmic[data-disabled] { opacity: 0.55; }
-
-/* The value: as wide as its text (set inline), so the unit follows it; it shrinks before the buttons do */
-.ui-nmic__input {
-  flex: 0 1 auto;
-  min-width: 2ch;
-  max-width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font: inherit;
-  font-size: var(--fs);
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-nmic-ink);
-  text-overflow: ellipsis;
-  -webkit-appearance: none;
-  appearance: none;
-}
-.ui-nmic__input::placeholder { color: var(--ui-nmic-faint); opacity: 1; }
-.ui-nmic__input:disabled { cursor: not-allowed; }
-
-/* Prefix and unit: quiet text right against the value */
-.ui-nmic__affix {
-  display: inline-flex;
-  flex: 0 1 auto;
-  align-items: center;
-  min-width: 0;
-  max-width: 40%;
-  font-size: var(--fs);
-  color: var(--ui-nmic-subtle);
-  white-space: nowrap;
-  user-select: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ui-nmic__affix[data-side="start"] { margin-inline-end: -2px; }
-.ui-nmic__affix > svg { display: block; width: 16px; height: 16px; flex: none; color: var(--ui-nmic-icon); }
-
-/* − and +: two small ghost buttons at the end */
-.ui-nmic__steps { display: flex; flex: none; gap: 2px; margin-inline-start: auto; padding-inline-start: 4px; }
-.ui-nmic__step {
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: calc(var(--h) - 8px);
-  height: calc(var(--h) - 8px);
-  max-width: 26px;
-  max-height: 26px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: calc(var(--radius) - 3px);
-  background: transparent;
-  color: var(--ui-nmic-icon);
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-.ui-nmic__step:hover:not([aria-disabled]):not(:disabled) { background: var(--ui-nmic-wash); color: var(--ui-nmic-ink); }
-.ui-nmic__step:active:not([aria-disabled]):not(:disabled) { background: var(--ui-nmic-press); }
-.ui-nmic__step:focus-visible { outline: 2px solid var(--ui-nmic-focus); outline-offset: -2px; }
-.ui-nmic__step[aria-disabled], .ui-nmic__step:disabled { opacity: 0.35; cursor: default; }
-.ui-nmic__step svg { display: block; transition: transform 120ms var(--ui-nmic-ease); }
-.ui-nmic__step:active:not([aria-disabled]):not(:disabled) svg { transform: scale(0.86); }
-.ui-nmic[data-readonly] .ui-nmic__steps { display: none; }
-/* Touch screens: bigger buttons and a hit area that reaches past them */
-@media (pointer: coarse) {
-  .ui-nmic__step { width: 32px; height: 32px; max-width: none; max-height: none; }
-  .ui-nmic__step::before { content: ""; position: absolute; inset: -4px 0; }
-}
-
-/* Under the field: the hint, or the error in its place */
-.ui-nmic__message {
-  margin: 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--ui-nmic-subtle);
-  overflow-wrap: anywhere;
-  animation: ui-nmic-message 260ms var(--ui-nmic-ease);
-}
-.ui-nmic[data-invalid] .ui-nmic__message { color: var(--ui-nmic-danger); }
-
-@keyframes ui-nmic-message {
-  from { opacity: 0; transform: translateY(-3px); filter: blur(2px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-nmic * { animation-duration: 1ms !important; transition-duration: 1ms !important; }
-  .ui-nmic__box { transition-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-nmic {
-  --ui-nmic-title: var(--aui-ink, rgba(255, 255, 255, 0.92));
-  --ui-nmic-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-nmic-subtle: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-nmic-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
-  --ui-nmic-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
-  --ui-nmic-surface: var(--aui-surface, #1c1c1e);
-  --ui-nmic-wash: rgba(255, 255, 255, 0.07);
-  --ui-nmic-press: rgba(255, 255, 255, 0.11);
-  --ui-nmic-readonly: rgba(255, 255, 255, 0.03);
-  --ui-nmic-shadow: 0 0 0 0.5px var(--aui-border, rgba(255, 255, 255, 0.14)), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --ui-nmic-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.2)), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --ui-nmic-shadow-focus: 0 0 0 1px var(--aui-border-strong, rgba(255, 255, 255, 0.3)), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --ui-nmic-danger: var(--aui-danger, #ff8a7a);
-  --ui-nmic-danger-edge: color-mix(in srgb, var(--aui-red, #ff6b5f) 50%, transparent);
-  --ui-nmic-danger-edge-focus: rgba(255, 99, 105, 0.75);
-  --ui-nmic-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-:where(.dark, [data-theme="dark"]) .ui-nmic[data-readonly] .ui-nmic__box,
-:where(.dark, [data-theme="dark"]) .ui-nmic[data-disabled] .ui-nmic__box { box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12); }
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useMemo, useRef, useState, type ComponentPropsWithRef, type ReactNode } from "react";
-
-/*
- * Number Input – a single self-contained file.
- * A field for one number: − and + to step it (hold to keep going), the arrow keys, Page Up / Page Down for big steps,
- * Home / End for the limits. A unit sits right after the value ("4,000 tokens", "25 %"), the value is formatted for
- * the locale when you leave the field and kept between min and max. Label, hint and error like the Text Field; a white
- * field with a soft gray edge that only darkens on focus – the buttons get the ring. The styles are injected below, so no extra files are needed.
- */
-
-export type NumberInputProps = Omit<
-  ComponentPropsWithRef<"input">,
-  "type" | "size" | "prefix" | "value" | "defaultValue" | "onChange" | "min" | "max" | "step"
-> & {
-  /** The number; null is an empty field. Pass it with onValueChange to control the field */
-  value?: number | null;
-  /** The starting number when the field keeps its own value */
-  defaultValue?: number | null;
-  /** Called with the new number after a step, or when typing is done (blur or Enter) – null when emptied */
-  onValueChange?: (value: number | null) => void;
-  /** The lowest value – typing less is raised to it, − stops there */
-  min?: number;
-  /** The highest value – typing more is lowered to it, + stops there */
-  max?: number;
-  /** How much − / + and the arrow keys change the value */
-  step?: number;
-  /** How much Page Up / Page Down change it – 10 steps by default */
-  largeStep?: number;
-  /** Text after the value – e.g. "tokens" or "%" */
-  unit?: ReactNode;
-  /** Text or an icon before the value – e.g. "$" */
-  prefix?: ReactNode;
-  /** The locale the value is shown and read in – the browser's by default */
-  locale?: string;
-  /** How the value is shown, e.g. { maximumFractionDigits: 2 } or { style: "percent" } */
-  formatOptions?: Intl.NumberFormatOptions;
-  /** Shown above the field and tied to it */
-  label?: ReactNode;
-  /** A quiet line under the field – the error takes its place while there is one */
-  hint?: ReactNode;
-  /** Marks the field invalid and shows this under it, in place of the hint */
-  error?: ReactNode;
-  /** "Optional" next to the label */
-  optional?: boolean;
-  /** sm 32 · md 36 · lg 40 high */
-  size?: "sm" | "md" | "lg";
-  /** Extra class on the input itself; className goes on the wrapper */
-  inputClassName?: string;
-};
-
-export function NumberInput({
-  value,
-  defaultValue = null,
-  onValueChange,
-  min,
-  max,
-  step = 1,
-  largeStep,
-  unit,
-  prefix,
-  locale,
-  formatOptions,
-  label,
-  hint,
-  error,
-  optional = false,
-  size = "md",
-  className,
-  inputClassName,
-  id,
-  name,
-  form,
-  disabled,
-  readOnly,
-  placeholder,
-  onKeyDown,
-  onBlur,
-  ref,
-  "aria-describedby": describedBy,
-  ...rest
-}: NumberInputProps) {
-  const autoId = useId();
-  const inputId = id ?? \`\${autoId}-input\`;
-  const messageId = \`\${autoId}-message\`;
-  const input = useRef<HTMLInputElement | null>(null);
-
-  const [own, setOwn] = useState<number | null>(defaultValue);
-  const controlled = value !== undefined;
-  const current = controlled ? value : own;
-  const num = current != null && Number.isFinite(current) ? current : null;
-  // What's typed while the field is being edited; null shows the formatted value
-  const [draft, setDraft] = useState<string | null>(null);
-
-  const stepSize = step > 0 && Number.isFinite(step) ? step : 1;
-  const bigStep = largeStep && largeStep > 0 ? largeStep : stepSize * 10;
-  const lo = min ?? -Infinity;
-  const hi = max ?? Infinity;
-
-  const fmt = useMemo(() => {
-    try {
-      return new Intl.NumberFormat(locale, formatOptions);
-    } catch {
-      return new Intl.NumberFormat(undefined, formatOptions);
-    }
-  }, [locale, formatOptions]);
-  const percent = formatOptions?.style === "percent";
-  const marks = useMemo(() => separators(fmt), [fmt]);
-
-  const shown = draft ?? (num === null ? "" : fmt.format(num));
-  const invalid = Boolean(error) || rest["aria-invalid"] === true || rest["aria-invalid"] === "true";
-  const message = shows(error) ? error : shows(hint) ? hint : null;
-  const scale = SIZES.includes(size) ? size : "md";
-  const fallbackName = label == null && !rest["aria-label"] && !rest["aria-labelledby"] && typeof placeholder === "string" ? placeholder : undefined;
-
-  const clamp = (v: number) => Math.min(hi, Math.max(lo, v));
-  const set = (next: number | null) => {
-    if (!controlled) setOwn(next);
-    if (next !== num) onValueChange?.(next);
-  };
-
-  /** Reads what's typed: the locale's separators, a minus, a percent – null when empty, NaN when it's no number */
-  const read = (text: string): number | null => {
-    let t = text.replace(/[\\s  ]/g, "");
-    if (t === "") return null;
-    if (marks.group) t = t.split(marks.group).join("");
-    if (marks.decimal !== ".") t = t.split(marks.decimal).join(".");
-    const negative = /^[-−]|[-−]$|^\\(.*\\)$/.test(t);
-    t = t.replace(/[^\\d.]/g, "");
-    if (t === "" || t === "." || (t.match(/\\./g)?.length ?? 0) > 1) return NaN;
-    const n = Number(t) * (negative ? -1 : 1);
-    return percent ? n / 100 : n;
-  };
-
-  /** Takes what's typed: clamped, formatted; something unreadable goes back to the last value */
-  const commit = () => {
-    if (draft === null) return;
-    const parsed = read(draft);
-    setDraft(null);
-    if (parsed === null) return set(null);
-    if (!Number.isFinite(parsed)) return;
-    set(clamp(round(parsed, stepSize)));
-  };
-
-  /** One step up or down from the current (or typed) value, onto the step grid */
-  const nudge = (dir: 1 | -1, by = stepSize) => {
-    if (disabled || readOnly) return;
-    const typed = draft !== null ? read(draft) : num;
-    const base = typed !== null && Number.isFinite(typed) ? typed : null;
-    // An empty field starts at min (or 0) – the first press doesn't skip a step
-    const origin = Number.isFinite(lo) ? lo : 0;
-    let next: number;
-    if (base === null) next = clamp(Number.isFinite(lo) ? lo : 0);
-    else if (by !== stepSize) next = clamp(round(origin + Math.round((base + dir * by - origin) / stepSize) * stepSize, stepSize));
-    else {
-      const k = (base - origin) / by;
-      // Off the grid: the first step lands on it instead of jumping past
-      const snapped = dir > 0 ? Math.floor(k + 1e-9) + 1 : Math.ceil(k - 1e-9) - 1;
-      next = clamp(round(origin + snapped * by, by));
-    }
-    setDraft(null);
-    // Already at the limit: nothing moves
-    if (next === base) {
-      if (draft !== null) set(next);
-      return;
-    }
-    set(next);
-    roll(input.current, dir);
-  };
-
-  const atMin = num !== null && num <= lo;
-  const atMax = num !== null && num >= hi;
-
-  // Hold − or + to keep stepping: a pause, then faster
-  const hold = useRef<{ timer: number; dir: 1 | -1 } | null>(null);
-  const stop = () => {
-    if (hold.current) window.clearTimeout(hold.current.timer);
-    hold.current = null;
-  };
-  const nudgeRef = useRef(nudge);
-  nudgeRef.current = nudge;
-  const press = (dir: 1 | -1) => {
-    stop();
-    nudgeRef.current(dir);
-    const tick = (delay: number) => {
-      hold.current = {
-        dir,
-        timer: window.setTimeout(() => {
-          nudgeRef.current(dir);
-          // After the first pause it repeats quickly and speeds up a little
-          tick(delay >= 400 ? 120 : Math.max(40, delay * 0.9));
-        }, delay),
-      };
-    };
-    tick(400);
-  };
-  useEffect(() => stop, []);
-  // Stops at the limit, so a held button doesn't keep firing at nothing
-  useEffect(() => {
-    if (hold.current && ((hold.current.dir > 0 && atMax) || (hold.current.dir < 0 && atMin))) stop();
-  }, [atMax, atMin]);
-
-  const unitText = typeof unit === "string" ? unit : "";
-  const valueText = num === null ? undefined : \`\${typeof prefix === "string" ? prefix : ""}\${fmt.format(num)}\${unitText ? \` \${unitText}\` : ""}\`;
-
-  const stepper = (dir: 1 | -1) => {
-    const blocked = disabled || readOnly || (dir > 0 ? atMax : atMin);
-    return (
-      <button
-        type="button"
-        className="ui-nmi__step"
-        // One tab stop per field, as in the spinbutton pattern: the arrow keys step, the buttons are for the pointer
-        tabIndex={-1}
-        aria-label={dir > 0 ? "Increase" : "Decrease"}
-        aria-controls={inputId}
-        aria-disabled={blocked || undefined}
-        disabled={disabled}
-        // Keeps the caret in the field while you click, and starts the hold-to-repeat
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          e.preventDefault();
-          if (!blocked) press(dir);
-        }}
-        onPointerUp={stop}
-        onPointerLeave={stop}
-        onPointerCancel={stop}
-        onContextMenu={(e) => e.preventDefault()}
-        // Enter or Space on a focused button (pointer clicks are handled above)
-        onClick={(e) => {
-          if (e.detail === 0 && !blocked) nudge(dir);
-        }}
-      >
-        {dir > 0 ? <PlusIcon /> : <MinusIcon />}
-      </button>
-    );
-  };
-
-  return (
-    <div
-      className={["ui-nmi", className].filter(Boolean).join(" ")}
-      data-size={scale}
-      data-invalid={invalid || undefined}
-      data-disabled={disabled || undefined}
-      data-readonly={readOnly || undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many fields render */}
-      <style href="ui-number-input" precedence="default">
-        {css}
-      </style>
-      {label != null && (
-        <div className="ui-nmi__head">
-          <label className="ui-nmi__label" htmlFor={inputId}>
-            {label}
-          </label>
-          {optional && <span className="ui-nmi__optional">Optional</span>}
-        </div>
-      )}
-      {/* A click anywhere on the box – the unit, the padding – puts the caret in the input */}
-      <div
-        className="ui-nmi__box"
-        onPointerDown={(e) => {
-          if (e.target === input.current || (e.target as HTMLElement).closest("button")) return;
-          e.preventDefault();
-          input.current?.focus();
-        }}
-      >
-        {prefix != null && <span className="ui-nmi__affix" data-side="start">{prefix}</span>}
-        <input
-          {...rest}
-          ref={(el) => {
-            input.current = el;
-            if (typeof ref === "function") ref(el);
-            else if (ref) ref.current = el;
-          }}
-          id={inputId}
-          className={["ui-nmi__input", inputClassName].filter(Boolean).join(" ")}
-          type="text"
-          // Phone keypads: digits only, a decimal key when the value has decimals, the full keyboard when it can go below 0
-          inputMode={lo < 0 ? "text" : !Number.isInteger(stepSize) || marks.decimals || percent ? "decimal" : "numeric"}
-          role="spinbutton"
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          value={shown}
-          placeholder={placeholder}
-          disabled={disabled}
-          readOnly={readOnly}
-          form={form}
-          aria-label={rest["aria-label"] ?? fallbackName}
-          aria-valuenow={num ?? undefined}
-          aria-valuemin={Number.isFinite(lo) ? lo : undefined}
-          aria-valuemax={Number.isFinite(hi) ? hi : undefined}
-          aria-valuetext={valueText}
-          aria-invalid={invalid || undefined}
-          aria-describedby={[describedBy, message ? messageId : null].filter(Boolean).join(" ") || undefined}
-          // The value hugs its text, so the unit sits right after it
-          style={{ width: \`calc(\${Math.max(2, (shown || placeholder || "").length)}ch + 2px)\`, ...rest.style }}
-          onChange={(e) => setDraft(e.target.value.replace(ALLOWED, ""))}
-          onBlur={(e) => {
-            commit();
-            onBlur?.(e);
-          }}
-          onKeyDown={(e) => {
-            onKeyDown?.(e);
-            if (e.defaultPrevented || e.nativeEvent.isComposing) return;
-            const keys: Record<string, () => void> = {
-              ArrowUp: () => nudge(1),
-              ArrowDown: () => nudge(-1),
-              PageUp: () => nudge(1, bigStep),
-              PageDown: () => nudge(-1, bigStep),
-              Enter: () => commit(),
-              Escape: () => setDraft(null),
-            };
-            if (Number.isFinite(lo)) keys.Home = () => (setDraft(null), set(lo), roll(input.current, -1));
-            if (Number.isFinite(hi)) keys.End = () => (setDraft(null), set(hi), roll(input.current, 1));
-            const run = keys[e.key];
-            if (!run || readOnly) return;
-            // Enter still submits the form; Escape only counts while something was typed
-            if (e.key === "Escape" && draft === null) return;
-            if (e.key !== "Enter") e.preventDefault();
-            run();
-          }}
-        />
-        {unit != null && <span className="ui-nmi__affix" data-side="end">{unit}</span>}
-        <span className="ui-nmi__steps">
-          {stepper(-1)}
-          {stepper(1)}
-        </span>
-      </div>
-      {/* The plain number goes with the form, not the formatted text */}
-      {name && <input type="hidden" name={name} form={form} value={num ?? ""} disabled={disabled} />}
-      {message && (
-        <p className="ui-nmi__message" id={messageId} key={shows(error) ? "error" : "hint"} dir="auto" aria-live={shows(error) ? "polite" : undefined}>
-          {message}
-        </p>
-      )}
-    </div>
-  );
-}
-
-const SIZES = ["sm", "md", "lg"];
-/** What can be typed: digits, separators, a minus, a percent sign – letters never show up */
-const ALLOWED = /[^\\d.,'’\\s  \\-−%]/g;
-/** Text or an element – not true, false, null or an empty string */
-const shows = (v: ReactNode) => v != null && typeof v !== "boolean" && v !== "";
-
-/** The locale's group and decimal marks, and whether the format always shows decimals */
-function separators(fmt: Intl.NumberFormat) {
-  const parts = fmt.formatToParts(-12345.6789);
-  return {
-    group: parts.find((p) => p.type === "group")?.value ?? "",
-    decimal: parts.find((p) => p.type === "decimal")?.value ?? ".",
-    // Shown with decimals on purpose (minimumFractionDigits), so a decimal key is needed
-    decimals: (fmt.resolvedOptions().minimumFractionDigits ?? 0) > 0,
-  };
-}
-
-/** Rounds away float noise (0.1 + 0.2) to the step's own decimals, at least 10 */
-function round(v: number, step: number) {
-  const places = Math.max(10, (String(step).split(".")[1] ?? "").length);
-  return Number(v.toFixed(Math.min(places, 15)));
-}
-
-/** The one motion: the new value rolls in from the direction it moved */
-function roll(el: HTMLInputElement | null, dir: 1 | -1) {
-  if (!el || typeof el.animate !== "function") return;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-  el.animate(
-    [
-      { transform: \`translateY(\${dir * 5}px)\`, opacity: 0.35, filter: "blur(1.5px)" },
-      { transform: "none", opacity: 1, filter: "none" },
-    ],
-    { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-  );
-}
-
-/* Icons: Hugeicons Free (MIT), drawn at 16px */
-function MinusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <path d="M20 12H4" />
-    </svg>
-  );
-}
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 4v16M20 12H4" />
-    </svg>
-  );
-}
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-nmi (see Theming in the docs) */
-.ui-nmi {
-  --ui-nmi-title: var(--aui-ink, #171717);
-  --ui-nmi-ink: var(--aui-ink, #171717);
-  --ui-nmi-subtle: var(--aui-muted, #8f8f8f);
-  --ui-nmi-faint: var(--aui-placeholder, #b5b5b5);
-  --ui-nmi-icon: var(--aui-muted, #8f8f8f);
-  --ui-nmi-surface: var(--aui-surface, #ffffff);
-  --ui-nmi-wash: #f4f4f5;
-  --ui-nmi-press: #ebebed;
-  --ui-nmi-readonly: #fafafa;
-  --ui-nmi-line: var(--aui-border, #e6e6e8);
-  --ui-nmi-shadow: 0 0 0 1px var(--ui-nmi-line), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --ui-nmi-shadow-hover: 0 0 0 1px var(--aui-border-strong, #d4d4d8), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --ui-nmi-shadow-focus: 0 0 0 1px var(--aui-border-strong, #b4b4bb), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --ui-nmi-danger: var(--aui-danger, #c4320a);
-  --ui-nmi-danger-edge: #ff8a7a;
-  --ui-nmi-danger-edge-focus: #f04438;
-  --ui-nmi-danger-wash: color-mix(in srgb, var(--aui-red, #f04438) 4%, transparent);
-  --ui-nmi-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-nmi-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --h: 36px;
-  --px: 12px;
-  --fs: 13.5px;
-  --radius: var(--aui-radius, 10px);
-
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 20px;
-  color: var(--ui-nmi-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-nmi[data-size="sm"] { --h: 32px; --px: 10px; --fs: 13px; --radius: calc(var(--aui-radius, 10px) - 1px); }
-.ui-nmi[data-size="lg"] { --h: 40px; --px: 14px; --fs: 14px; --radius: calc(var(--aui-radius, 10px) + 2px); }
-/* Touch screens: a comfortable tap height, and 16px text so iOS doesn't zoom in on focus */
-@media (pointer: coarse) {
-  .ui-nmi { --fs: 16px; }
-  .ui-nmi[data-size="sm"] { --h: 36px; }
-  .ui-nmi[data-size="md"] { --h: 40px; }
-  .ui-nmi[data-size="lg"] { --h: 44px; }
-}
-
-.ui-nmi__head { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 0 2px; }
-.ui-nmi__label { min-width: 0; font-size: 13px; font-weight: 500; color: var(--ui-nmi-title); overflow-wrap: anywhere; cursor: default; }
-.ui-nmi__optional { flex: none; font-size: 12px; line-height: 16px; color: var(--ui-nmi-subtle); }
-
-/* The box: white with a 1px gray edge; hover and focus only darken that edge – no ring */
-.ui-nmi__box {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  box-sizing: border-box;
-  height: var(--h);
-  min-width: 0;
-  padding-inline: var(--px) 5px;
-  border-radius: var(--radius);
-  background: var(--ui-nmi-surface);
-  box-shadow: var(--ui-nmi-shadow);
-  cursor: text;
-  transition: box-shadow 160ms ease, background-color 160ms ease;
-}
-.ui-nmi__box:hover { box-shadow: var(--ui-nmi-shadow-hover); }
-.ui-nmi__box:has(.ui-nmi__input:focus) { box-shadow: var(--ui-nmi-shadow-focus); }
-.ui-nmi[data-invalid] .ui-nmi__box { background: var(--ui-nmi-danger-wash); box-shadow: 0 0 0 1px var(--ui-nmi-danger-edge), 0 1px 2px rgba(0, 0, 0, 0.04); }
-.ui-nmi[data-invalid] .ui-nmi__box:has(.ui-nmi__input:focus) { box-shadow: 0 0 0 1px var(--ui-nmi-danger-edge-focus), 0 1px 2px rgba(0, 0, 0, 0.04); }
-.ui-nmi[data-readonly] .ui-nmi__box { background: var(--ui-nmi-readonly); box-shadow: 0 0 0 1px var(--ui-nmi-line); cursor: default; }
-.ui-nmi[data-disabled] .ui-nmi__box { background: var(--ui-nmi-readonly); box-shadow: 0 0 0 1px var(--ui-nmi-line); cursor: not-allowed; }
-.ui-nmi[data-disabled] { opacity: 0.55; }
-
-/* The value: as wide as its text (set inline), so the unit follows it; it shrinks before the buttons do */
-.ui-nmi__input {
-  flex: 0 1 auto;
-  min-width: 2ch;
-  max-width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font: inherit;
-  font-size: var(--fs);
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-nmi-ink);
-  text-overflow: ellipsis;
-  -webkit-appearance: none;
-  appearance: none;
-}
-.ui-nmi__input::placeholder { color: var(--ui-nmi-faint); opacity: 1; }
-.ui-nmi__input:disabled { cursor: not-allowed; }
-
-/* Prefix and unit: quiet text right against the value */
-.ui-nmi__affix {
-  display: inline-flex;
-  flex: 0 1 auto;
-  align-items: center;
-  min-width: 0;
-  max-width: 40%;
-  font-size: var(--fs);
-  color: var(--ui-nmi-subtle);
-  white-space: nowrap;
-  user-select: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ui-nmi__affix[data-side="start"] { margin-inline-end: -2px; }
-.ui-nmi__affix > svg { display: block; width: 16px; height: 16px; flex: none; color: var(--ui-nmi-icon); }
-
-/* − and +: two small buttons at the end */
-.ui-nmi__steps { display: flex; flex: none; gap: 2px; margin-inline-start: auto; padding-inline-start: 4px; }
-.ui-nmi__step {
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: calc(var(--h) - 10px);
-  height: calc(var(--h) - 10px);
-  max-width: 28px;
-  max-height: 28px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: calc(var(--radius) - 4px);
-  background: transparent;
-  color: var(--ui-nmi-icon);
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-.ui-nmi__step:hover:not([aria-disabled]):not(:disabled) { background: var(--ui-nmi-wash); color: var(--ui-nmi-ink); }
-.ui-nmi__step:active:not([aria-disabled]):not(:disabled) { background: var(--ui-nmi-press); }
-.ui-nmi__step:focus-visible { outline: 2px solid var(--ui-nmi-focus); outline-offset: -2px; }
-.ui-nmi__step[aria-disabled], .ui-nmi__step:disabled { opacity: 0.35; cursor: default; }
-.ui-nmi__step svg { display: block; transition: transform 120ms var(--ui-nmi-ease); }
-.ui-nmi__step:active:not([aria-disabled]):not(:disabled) svg { transform: scale(0.86); }
-.ui-nmi[data-readonly] .ui-nmi__steps { display: none; }
-/* Touch screens: bigger buttons and a hit area that reaches past them */
-@media (pointer: coarse) {
-  .ui-nmi__step { width: 32px; height: 32px; max-width: none; max-height: none; }
-  .ui-nmi__step::before { content: ""; position: absolute; inset: -4px 0; }
-}
-
-/* Under the field: the hint, or the error in its place */
-.ui-nmi__message {
-  margin: 0;
-  padding: 0 2px;
-  font-size: 12.5px;
-  line-height: 17px;
-  color: var(--ui-nmi-subtle);
-  overflow-wrap: anywhere;
-  animation: ui-nmi-message 260ms var(--ui-nmi-ease);
-}
-.ui-nmi[data-invalid] .ui-nmi__message { color: var(--ui-nmi-danger); }
-
-@keyframes ui-nmi-message {
-  from { opacity: 0; transform: translateY(-3px); filter: blur(2px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-nmi * { animation-duration: 1ms !important; transition-duration: 1ms !important; }
-  .ui-nmi__box { transition-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-nmi {
-  --ui-nmi-title: var(--aui-ink, #ededed);
-  --ui-nmi-ink: var(--aui-ink, #ededed);
-  --ui-nmi-subtle: var(--aui-muted, #8b8b92);
-  --ui-nmi-faint: var(--aui-placeholder, #5c5c63);
-  --ui-nmi-icon: var(--aui-muted, #8b8b92);
-  --ui-nmi-surface: var(--aui-surface, #19191b);
-  --ui-nmi-wash: #26262a;
-  --ui-nmi-press: #2e2e33;
-  --ui-nmi-readonly: #151517;
-  --ui-nmi-line: var(--aui-border, #2a2a2e);
-  --ui-nmi-shadow: 0 0 0 1px var(--ui-nmi-line);
-  --ui-nmi-shadow-hover: 0 0 0 1px var(--aui-border-strong, #3a3a40);
-  --ui-nmi-shadow-focus: 0 0 0 1px var(--aui-border-strong, #4e4e55);
-  --ui-nmi-danger: var(--aui-danger, #ff8a7a);
-  --ui-nmi-danger-edge: color-mix(in srgb, var(--aui-red, #ff6b5f) 45%, transparent);
-  --ui-nmi-danger-edge-focus: rgba(255, 99, 105, 0.75);
-  --ui-nmi-danger-wash: color-mix(in srgb, var(--aui-red, #ff6b5f) 6%, transparent);
-  --ui-nmi-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("o",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-
-/*
- * OTP Input (Clean) – the verification code field, in a single self-contained file.
- * Clean style: white cells with hairline shadows, a thin blue focus outline and caret, quiet gray helper text
- * and a tab-style "Resend code" button.
- * One real input sits under the boxes, so typing, Backspace, paste and the SMS autofill of
- * iOS and Android all work natively; the boxes only draw what it holds.
- * The focus ring glides from box to box with a soft blinking caret, digits pop in, a pasted code
- * fills the boxes one after another. Verifying shimmers, a wrong code shakes and clears for retyping,
- * a right one folds the boxes into a single faintly green "Verified" chip. A resend button counts down below.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type OtpStatus = "idle" | "verifying" | "error" | "success";
-
-export type OtpInputProps = {
-  /** Number of boxes */
-  length?: number;
-  /** A small dash between the boxes – \`true\` puts it in the middle, a number after that many boxes */
-  separator?: boolean | number;
-  /** Digits only (numeric keyboard on phones); \`false\` allows letters too, shown in capitals */
-  numeric?: boolean;
-  /** The code – makes it controlled */
-  value?: string;
-  /** Starting code when uncontrolled */
-  defaultValue?: string;
-  onChange?: (code: string) => void;
-  /** Called once the last box is filled – typed, pasted or autofilled */
-  onComplete?: (code: string) => void;
-  status?: OtpStatus;
-  /** Shown below the boxes while \`status\` is "error" */
-  errorMessage?: ReactNode;
-  /** Clears the boxes shortly after an error, ready for the next try */
-  clearOnError?: boolean;
-  /** Text in the pill after a successful check */
-  successLabel?: string;
-  /** Shows "Resend code" below the boxes once the countdown is over */
-  onResend?: () => void;
-  /** Seconds until the code can be resent */
-  resendIn?: number;
-  /** Center the boxes and the lines below them */
-  align?: "start" | "center";
-  disabled?: boolean;
-  autoFocus?: boolean;
-  /** Accessible name of the field */
-  label?: string;
-  className?: string;
-};
-
-/* ---------- Helpers ---------- */
-
-const pad = (n: number) => String(n).padStart(2, "0");
-/** "0:24", "1:05:00", "3d 1h" */
-const clock = (s: number) => {
-  if (s >= 86400) return \`\${Math.floor(s / 86400)}d \${Math.floor((s % 86400) / 3600)}h\`;
-  if (s >= 3600) return \`\${Math.floor(s / 3600)}:\${pad(Math.floor((s % 3600) / 60))}:\${pad(s % 60)}\`;
-  return \`\${Math.floor(s / 60)}:\${pad(s % 60)}\`;
-};
-
-/** Longest code the boxes are drawn for – past that the cells get too small to read */
-const MAX_LENGTH = 24;
-
-/** Full-width (１２３) and Arabic-Indic digits (٤٨٢) count as the digits they are */
-const normalize = (text: string) =>
-  text
-    .normalize("NFKC")
-    .replace(/[\\u0660-\\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
-    .replace(/[\\u06f0-\\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
-
-const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const icons = {
-  check: "M5.5 12.5l4 4L18.5 8",
-  alert: "M12 8v4.5M12 16h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
-};
-
-export function OtpInput({
-  length: lengthProp = 6,
-  separator = false,
-  numeric = true,
-  value,
-  defaultValue = "",
-  onChange,
-  onComplete,
-  status = "idle",
-  errorMessage = "That code didn't work. Try again.",
-  clearOnError = true,
-  successLabel = "Verified",
-  onResend,
-  resendIn: resendInProp = 30,
-  align = "start",
-  disabled = false,
-  autoFocus = false,
-  label = "Verification code",
-  className,
-}: OtpInputProps) {
-  // A NaN or fractional length and a NaN countdown fall back instead of breaking the field
-  const length = Number.isFinite(lengthProp) ? Math.min(MAX_LENGTH, Math.max(1, Math.floor(lengthProp))) : 6;
-  const resendIn = Number.isFinite(resendInProp) && resendInProp > 0 ? Math.floor(resendInProp) : 0;
-
-  /** Keeps allowed characters only – spaces and dashes of a pasted "482 913" fall away */
-  const clean = (text: string) => {
-    let out = "";
-    for (const ch of normalize(String(text ?? ""))) {
-      const c = numeric ? (/[0-9]/.test(ch) ? ch : "") : /[a-z0-9]/i.test(ch) ? ch.toUpperCase() : "";
-      if (c && out.length < length) out += c;
-    }
-    return out;
-  };
-
-  const [inner, setInner] = useState(() => clean(defaultValue));
-  const code = clean(value ?? inner);
-  const [idx, setIdx] = useState(Math.min(code.length, length - 1));
-  const [focused, setFocused] = useState(false);
-  const [errorShown, setErrorShown] = useState(false);
-  const [clearing, setClearing] = useState(false); // the wrong code fades out
-  const [locked, setLocked] = useState(false); // no typing between the shake and the clearing
-  const [left, setLeft] = useState(resendIn);
-  const [announce, setAnnounce] = useState("");
-
-  const input = useRef<HTMLInputElement>(null);
-  const slots = useRef<HTMLDivElement>(null);
-  const ring = useRef<HTMLSpanElement>(null);
-  const pill = useRef<HTMLSpanElement>(null);
-  const pillInner = useRef<HTMLSpanElement>(null);
-  const boxes = useRef<(HTMLSpanElement | null)[]>([]);
-  const timers = useRef<number[]>([]);
-  const id = useId();
-
-  // Every character remembers when it arrived, so it pops in once; pasted codes arrive one after another
-  const prevCode = useRef(code);
-  const stamps = useRef<number[]>([]);
-  const delays = useRef<number[]>([]);
-  const counter = useRef(0);
-  if (prevCode.current !== code) {
-    const before = prevCode.current;
-    const changed = [...code].map((c, i) => c !== before[i]);
-    const first = changed.indexOf(true);
-    const bulk = changed.filter(Boolean).length > 1;
-    changed.forEach((ch, i) => {
-      if (!ch) return;
-      stamps.current[i] = ++counter.current;
-      delays.current[i] = bulk ? (i - first) * 45 : 0;
-    });
-    prevCode.current = code;
-  }
-
-  // An outside change of the value (or a shorter code) keeps the active box in reach
-  const active = Math.min(idx, code.length, length - 1);
-
-  const sepAt = separator === true ? Math.floor(length / 2) : typeof separator === "number" ? separator : 0;
-  const busy = status === "verifying" || status === "success";
-  const readOnly = busy || locked || disabled;
-  const showError = status === "error" && errorShown;
-  // The ring shows where the next character goes: while focused, or mid-way through a code
-  const showRing = !busy && !disabled && (focused || (code.length > 0 && code.length < length));
-
-  const commit = (next: string, nextIdx: number, user = true) => {
-    if (value === undefined) setInner(next);
-    if (next !== code) onChange?.(next);
-    setIdx(Math.max(0, Math.min(nextIdx, next.length, length - 1)));
-    if (!user) return;
-    if (errorShown && next.length) setErrorShown(false);
-    if (next.length === length && next !== code) onComplete?.(next);
-  };
-
-  /* ---------- Native input ---------- */
-
-  const onInput = (el: HTMLInputElement) => {
-    if (readOnly) return;
-    const raw = el.value;
-    const caretRaw = el.selectionStart ?? raw.length;
-    const next = clean(raw);
-    // The caret counts the kept characters in front of it
-    const caret = clean(raw.slice(0, caretRaw)).length;
-    if (next === code) {
-      el.value = code;
-      syncSelection();
-      return;
-    }
-    commit(next, caret);
-  };
-
-  const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    if (readOnly) return;
-    const text = clean(e.clipboardData.getData("text"));
-    if (!text) return;
-    // A whole code replaces everything; a part is written from the active box on
-    if (text.length >= length) return commit(text.slice(0, length), length - 1);
-    const next = (code.slice(0, active) + text + code.slice(active + text.length)).slice(0, length);
-    commit(next, active + text.length);
-  };
-
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    const last = Math.min(code.length, length - 1);
-    const moves: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: last, ArrowUp: 0, ArrowDown: last };
-    if (e.key in moves && !e.shiftKey && !e.metaKey) {
-      e.preventDefault();
-      setIdx(Math.max(0, Math.min(moves[e.key], last)));
-    }
-  };
-
-  /** A tap or click picks the box under the pointer – never beyond the first empty one */
-  const pick = (x: number) => {
-    let i = boxes.current.findIndex((b) => b && x < b.getBoundingClientRect().right + 4);
-    if (i < 0) i = length - 1;
-    setIdx(Math.min(i, code.length, length - 1));
-    requestAnimationFrame(syncSelection);
-  };
-
-  // The real input selects the active character, so typing replaces it and Backspace removes it
-  const syncSelection = () => {
-    const el = input.current;
-    if (!el || document.activeElement !== el) return;
-    const i = Math.min(idx, code.length, length - 1);
-    if (i < code.length) el.setSelectionRange(i, i + 1);
-    else el.setSelectionRange(i, i);
-  };
-  useLayoutEffect(syncSelection);
-
-  useEffect(() => {
-    if (autoFocus) input.current?.focus({ preventScroll: true });
-  }, [autoFocus]);
-
-  /* ---------- The gliding ring and the success pill ---------- */
-
-  useLayoutEffect(() => {
-    const r = ring.current;
-    const box = boxes.current[active];
-    if (r && box) {
-      const first = !r.dataset.ready;
-      if (first) r.style.transition = "none";
-      r.style.width = \`\${box.offsetWidth}px\`;
-      r.style.height = \`\${box.offsetHeight}px\`;
-      r.style.transform = \`translate(\${box.offsetLeft}px, \${box.offsetTop}px)\`;
-      if (first) {
-        r.dataset.ready = "1";
-        void r.offsetWidth;
-        r.style.transition = "";
-      }
-    }
-    // The pill starts as wide as all the boxes and morphs down to its label
-    const p = pill.current;
-    const s = slots.current;
-    if (p && s && pillInner.current) {
-      const w = status === "success" ? pillInner.current.offsetWidth : s.offsetWidth;
-      p.style.width = \`\${w}px\`;
-      // A label wider than the boxes slides back inside the field instead of hanging over its edge
-      const root = s.parentElement?.parentElement;
-      let shift = 0;
-      if (root && w > s.offsetWidth) {
-        const box = root.getBoundingClientRect();
-        const own = s.getBoundingClientRect();
-        const left = own.left + own.width / 2 - w / 2;
-        shift = Math.min(Math.max(left, box.left), box.right - w) - left;
-      }
-      p.style.marginLeft = shift ? \`\${shift}px\` : "";
-    }
-  });
-
-  // Phones turning, containers resizing: ring and pill follow
-  useEffect(() => {
-    const s = slots.current;
-    if (!s) return;
-    const ro = new ResizeObserver(() => {
-      const r = ring.current;
-      const box = boxes.current[active];
-      if (r && box) {
-        r.style.width = \`\${box.offsetWidth}px\`;
-        r.style.height = \`\${box.offsetHeight}px\`;
-        r.style.transform = \`translate(\${box.offsetLeft}px, \${box.offsetTop}px)\`;
-      }
-      if (pill.current && status !== "success") pill.current.style.width = \`\${s.offsetWidth}px\`;
-    });
-    ro.observe(s);
-    return () => ro.disconnect();
-  }, [active, status]);
-
-  /* ---------- Status ---------- */
-
-  const prevStatus = useRef(status);
-  useEffect(() => {
-    const before = prevStatus.current;
-    prevStatus.current = status;
-    if (status === before) return;
-    if (status === "verifying") setAnnounce("Verifying code");
-    if (status === "success") setAnnounce(successLabel);
-    if (status !== "error") {
-      setErrorShown(false);
-      return;
-    }
-    setErrorShown(true);
-    setAnnounce(typeof errorMessage === "string" ? errorMessage : "That code didn't work");
-    // A calm shake, then the wrong code fades out so the next try starts fresh
-    if (!reduced()) {
-      slots.current?.animate(
-        [{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "translateX(2px)" }, { transform: "none" }],
-        { duration: 420, easing: "ease-out" },
-      );
-    }
-    if (!clearOnError) return;
-    setLocked(true);
-    timers.current.push(
-      window.setTimeout(() => setClearing(true), 700),
-      window.setTimeout(() => {
-        setClearing(false);
-        setLocked(false);
-        commit("", 0, false);
-      }, 980),
-    );
-  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  /* ---------- Resend countdown ---------- */
-
-  useEffect(() => {
-    if (left <= 0) {
-      if (onResend && resendIn > 0) setAnnounce("You can resend the code now");
-      return;
-    }
-    const t = window.setTimeout(() => setLeft((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const resend = () => {
-    onResend?.();
-    setLeft(resendIn);
-    setAnnounce("A new code is on its way");
-  };
-
-  /* ---------- Render ---------- */
-
-  const cells: ReactNode[] = [];
-  for (let i = 0; i < length; i++) {
-    if (sepAt > 0 && sepAt < length && i === sepAt) cells.push(<span key="sep" className="ui-otpc__sep" />);
-    const ch = code[i];
-    cells.push(
-      <span
-        key={i}
-        ref={(el) => {
-          boxes.current[i] = el;
-        }}
-        className="ui-otpc__box"
-        data-filled={ch ? "" : undefined}
-        style={{ "--i": i } as CSSProperties}
-      >
-        {ch && (
-          <span key={stamps.current[i]} className="ui-otpc__char" style={{ animationDelay: \`\${delays.current[i] ?? 0}ms\` }}>
-            {ch}
-          </span>
-        )}
-      </span>,
-    );
-  }
-
-  return (
-    <div
-      className={["ui-otpc", className].filter(Boolean).join(" ")}
-      data-status={status}
-      data-error={showError || undefined}
-      data-align={align}
-      data-disabled={disabled || undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many fields render */}
-      <style href="ui-otp-input-clean" precedence="default">
-        {css}
-      </style>
-
-      <div className="ui-otpc__field">
-        <div
-          ref={slots}
-          className="ui-otpc__slots"
-          dir="ltr"
-          data-clearing={clearing || undefined}
-          style={{ "--n": length, "--sep-w": sepAt > 0 && sepAt < length ? "calc(var(--ui-otpc-gap) + 8px)" : "0px" } as CSSProperties}
-        >
-          {cells}
-          <span ref={ring} className="ui-otpc__ring" data-show={showRing || undefined} aria-hidden="true">
-            <span className="ui-otpc__caret" data-show={(focused && !code[active] && !readOnly) || undefined} />
-          </span>
-          <span ref={pill} className="ui-otpc__pill" aria-hidden="true">
-            <span ref={pillInner} className="ui-otpc__pill-inner">
-              <svg viewBox="0 0 24 24" className="ui-otpc__check" aria-hidden="true">
-                <path d={icons.check} pathLength={1} />
-              </svg>
-              <span className="ui-otpc__pill-text" title={successLabel}>
-                {successLabel}
-              </span>
-            </span>
-          </span>
-          <input
-            ref={input}
-            className="ui-otpc__input"
-            type="text"
-            value={code}
-            inputMode={numeric ? "numeric" : "text"}
-            pattern={numeric ? "[0-9]*" : undefined}
-            autoComplete="one-time-code"
-            autoCapitalize={numeric ? "off" : "characters"}
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            aria-label={\`\${label}, \${length} \${numeric ? (length === 1 ? "digit" : "digits") : length === 1 ? "character" : "characters"}\`}
-            aria-invalid={showError || undefined}
-            aria-describedby={showError ? \`\${id}-msg\` : undefined}
-            disabled={disabled}
-            readOnly={busy || locked}
-            onChange={(e) => onInput(e.currentTarget)}
-            onPaste={onPaste}
-            onKeyDown={onKeyDown}
-            onFocus={() => {
-              setFocused(true);
-              requestAnimationFrame(syncSelection);
-            }}
-            onBlur={() => setFocused(false)}
-            onPointerUp={(e) => pick(e.clientX)}
-            onSelect={(e) => {
-              // A native caret move (long press, mouse drag) snaps back to a single box
-              const el = e.currentTarget;
-              const want = active < code.length ? [active, active + 1] : [active, active];
-              if (el.selectionStart !== want[0] || el.selectionEnd !== want[1]) syncSelection();
-            }}
-          />
-        </div>
-      </div>
-
-      {/* The error message slides in below and folds away once retyping starts */}
-      <div className="ui-otpc__msg" data-show={showError || undefined}>
-        <div className="ui-otpc__msg-inner">
-          <p id={\`\${id}-msg\`} className="ui-otpc__msg-text">
-            <svg viewBox="0 0 24 24" className="ui-otpc__alert" aria-hidden="true">
-              <path d={icons.alert} />
-            </svg>
-            <span>{errorMessage}</span>
-          </p>
-        </div>
-      </div>
-
-      {onResend && (
-        <div className="ui-otpc__resend" data-hidden={status === "success" || undefined}>
-          <span className="ui-otpc__resend-q">Didn't get a code?</span>{" "}
-          {left > 0 ? (
-            <span key="wait" className="ui-otpc__swap ui-otpc__wait">
-              Resend in{"\\u00a0"}
-              <span className="ui-otpc__time">{clock(left)}</span>
-            </span>
-          ) : (
-            <button key="go" type="button" className="ui-otpc__swap ui-otpc__resend-btn" onClick={resend} disabled={disabled || busy}>
-              Resend code
-            </button>
-          )}
-        </div>
-      )}
-
-      <span className="ui-otpc__live" aria-live="polite">
-        {announce}
-      </span>
-    </div>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-
-const css = /* css */ \`
-/* Colors, size and motion as variables – override them on .ui-otpc */
-.ui-otpc {
-  --ui-otpc-box: 40px;
-  --ui-otpc-gap: 8px;
-  --ui-otpc-card: var(--aui-surface, #ffffff);
-  --ui-otpc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-otpc-strong: #000000;
-  --ui-otpc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
-  --ui-otpc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-otpc-faint: rgba(0, 0, 0, 0.27);
-  --ui-otpc-icon: rgba(0, 0, 0, 0.447);
-  --ui-otpc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
-  --ui-otpc-fill: rgba(0, 0, 0, 0.06);
-  --ui-otpc-wash: var(--aui-subtle, rgba(0, 0, 0, 0.03));
-  --ui-otpc-shine: rgba(255, 255, 255, 0.82);
-  --ui-otpc-accent: rgba(0, 96, 226, 0.765);
-  --ui-otpc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-otpc-halo: rgba(0, 96, 226, 0.35);
-  --ui-otpc-danger: var(--aui-red, #f04438);
-  --ui-otpc-success: var(--aui-success, #1e8a4f);
-  --ui-otpc-danger-tint: color-mix(in srgb, var(--aui-red, #f04438) 8%, transparent);
-  --ui-otpc-success-tint: color-mix(in srgb, var(--aui-green, #5fc88a) 8%, transparent);
-  /* Strokes are shadows: a 0.5px hairline plus a soft lift */
-  --ui-otpc-lift: 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-otpc-shadow: var(--aui-shadow-card, 0 0 0 0.5px var(--ui-otpc-line), var(--ui-otpc-lift));
-  --ui-otpc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  box-sizing: border-box;
-  container-type: inline-size;
-  display: grid;
-  justify-self: stretch; /* it sizes the boxes from its own width, so it must never shrink to fit them */
-  width: 100%;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  color: var(--ui-otpc-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-otpc *, .ui-otpc *::before, .ui-otpc *::after { box-sizing: border-box; }
-:where(.ui-otpc) button { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
-.ui-otpc[data-align="center"] { justify-items: center; text-align: center; }
-.ui-otpc[data-disabled] { opacity: 0.55; }
-
-.ui-otpc__field { display: flex; min-width: 0; padding: 3px 0; }
-.ui-otpc[data-align="center"] .ui-otpc__field { justify-content: center; }
-
-/* The cells scale down to fit their container (phones at 320px), up to --ui-otpc-box */
-.ui-otpc__slots {
-  --size: min(var(--ui-otpc-box), calc((100cqi - 6px - (var(--n) - 1) * var(--ui-otpc-gap) - var(--sep-w)) / var(--n)));
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--ui-otpc-gap);
-}
-/* White cells with the card's hairline shadow */
-.ui-otpc__box {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--size);
-  height: calc(var(--size) * 1.1);
-  overflow: hidden;
-  border-radius: calc(var(--size) * 0.2);
-  background: var(--ui-otpc-card);
-  box-shadow: var(--ui-otpc-shadow);
-  font-size: min(15px, calc(var(--size) * 0.375));
-  line-height: 24px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-otpc-ink);
-  transition: box-shadow 220ms ease, background-color 220ms ease, color 220ms ease, transform 380ms var(--ui-otpc-ease), opacity 260ms ease;
-}
-.ui-otpc__sep { flex: none; width: 8px; height: 1px; border-radius: 1px; background: var(--ui-otpc-faint); transition: opacity 200ms ease; }
-
-/* Digits pop in – a small lift out of a blur, no bounce */
-.ui-otpc__char { display: block; animation: ui-otpc-pop 280ms var(--ui-otpc-ease) both; }
-.ui-otpc__slots[data-clearing] .ui-otpc__char { animation: ui-otpc-out 240ms ease both; animation-delay: calc((var(--n) - var(--i)) * 22ms) !important; }
-
-/* One blue outline glides from cell to cell; its thin caret blinks softly in an empty cell */
-.ui-otpc__ring {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  border-radius: calc(var(--size) * 0.2);
-  box-shadow: 0 0 0 0.5px var(--ui-otpc-accent), 0 0 0 2px var(--ui-otpc-halo);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 260ms var(--ui-otpc-ease), width 260ms var(--ui-otpc-ease), opacity 180ms ease, box-shadow 220ms ease;
-}
-.ui-otpc__ring[data-show] { opacity: 1; }
-.ui-otpc__caret { width: 1px; height: 18px; max-height: 42%; border-radius: 1px; background: var(--ui-otpc-accent); opacity: 0; }
-.ui-otpc__caret[data-show] { animation: ui-otpc-blink 1.1s ease-in-out infinite; }
-
-/* The real input lies over the cells, invisible – it takes taps, keys, paste and SMS autofill */
-.ui-otpc__input {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  caret-color: transparent;
-  font-size: 16px; /* iOS doesn't zoom into inputs of 16px and up */
-  letter-spacing: -1em;
-  cursor: text;
-  appearance: none;
-}
-.ui-otpc__input::selection { background: transparent; }
-.ui-otpc__input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px transparent inset; transition: background-color 9999s; }
-.ui-otpc__input[readonly], .ui-otpc__input:disabled { cursor: default; }
-
-/* Verifying: the digits turn gray and a lighter band passes over the cells, one after another */
-.ui-otpc__box::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 20%, var(--ui-otpc-shine) 50%, transparent 80%);
-  transform: translateX(-120%);
-  opacity: 0;
-  pointer-events: none;
-}
-.ui-otpc[data-status="verifying"] .ui-otpc__box::after { opacity: 1; animation: ui-otpc-shimmer 1.3s ease-in-out infinite; animation-delay: calc(var(--i) * 70ms); }
-.ui-otpc[data-status="verifying"] .ui-otpc__box { background: var(--ui-otpc-wash); box-shadow: 0 0 0 0.5px var(--ui-otpc-line); color: var(--ui-otpc-text); }
-
-/* Error: no red strokes – the cells get a faint red fill and the digits turn red */
-.ui-otpc[data-error] .ui-otpc__box { background: var(--ui-otpc-danger-tint); color: var(--ui-otpc-danger); }
-
-/* Success: the cells slide together and fade while one frame morphs into the "Verified" chip */
-.ui-otpc__pill {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  height: calc(var(--size) * 1.1);
-  overflow: hidden;
-  border-radius: calc(var(--size) * 0.2);
-  background: var(--ui-otpc-card);
-  box-shadow: var(--ui-otpc-shadow);
-  opacity: 0;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  transition: width 300ms var(--ui-otpc-ease), background-color 300ms ease, opacity 160ms ease 140ms;
-}
-.ui-otpc__pill-inner {
-  display: inline-flex;
-  max-width: 100cqi; /* a long label shortens instead of leaving the field */
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px 0 12px;
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--ui-otpc-ink);
-  opacity: 0;
-  transition: opacity 160ms ease;
-}
-.ui-otpc__pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ui-otpc__check { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--ui-otpc-success); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ui-otpc__check path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 120ms ease; }
-.ui-otpc[data-status="success"] .ui-otpc__box {
-  transform: translateX(calc(((var(--n) - 1) / 2 - var(--i)) * (var(--size) + var(--ui-otpc-gap)))) scale(0.7);
-  opacity: 0;
-  transition: transform 340ms var(--ui-otpc-ease), opacity 220ms ease 120ms;
-}
-.ui-otpc[data-status="success"] .ui-otpc__sep { opacity: 0; }
-.ui-otpc[data-status="success"] .ui-otpc__pill {
-  background: var(--ui-otpc-success-tint);
-  opacity: 1;
-  transition: width 460ms var(--ui-otpc-ease) 220ms, background-color 300ms ease 300ms, opacity 160ms ease 120ms;
-}
-.ui-otpc[data-status="success"] .ui-otpc__pill-inner { opacity: 1; transition: opacity 240ms ease 460ms; }
-.ui-otpc[data-status="success"] .ui-otpc__check path { stroke-dashoffset: 0; transition: stroke-dashoffset 380ms var(--ui-otpc-ease) 560ms; }
-
-/* The error message grows in below, then folds away */
-.ui-otpc__msg { display: grid; grid-template-rows: 0fr; width: 100%; transition: grid-template-rows 300ms var(--ui-otpc-ease); }
-.ui-otpc__msg[data-show] { grid-template-rows: 1fr; }
-.ui-otpc__msg-inner { min-height: 0; overflow: hidden; }
-.ui-otpc__msg-text {
-  margin: 0;
-  overflow-wrap: anywhere;
-  padding-top: 8px;
-  font-size: 12px;
-  line-height: 16px;
-  text-wrap: balance;
-  color: var(--ui-otpc-text);
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity 200ms ease, transform 300ms var(--ui-otpc-ease);
-}
-.ui-otpc__msg[data-show] .ui-otpc__msg-text { opacity: 1; transform: none; transition-delay: 60ms; }
-/* The icon sits inline, so a wrapped message stays centered with it */
-.ui-otpc__alert { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -3px; fill: none; stroke: var(--ui-otpc-danger); stroke-width: 1.7; stroke-linecap: round; }
-
-/* Resend: a countdown that turns into a tab-style button */
-.ui-otpc__resend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  min-height: 28px;
-  margin-top: 12px;
-  font-size: 12px;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-otpc-muted);
-  transition: opacity 220ms ease;
-}
-.ui-otpc[data-align="center"] .ui-otpc__resend { justify-content: center; }
-.ui-otpc__resend[data-hidden] { opacity: 0; visibility: hidden; transition: opacity 220ms ease, visibility 0s 220ms; }
-.ui-otpc__swap { display: inline-block; animation: ui-otpc-in 260ms var(--ui-otpc-ease) both; }
-.ui-otpc__wait { color: var(--ui-otpc-text); }
-.ui-otpc__time { display: inline-block; min-width: 3.4ch; text-align: left; color: var(--ui-otpc-ink); }
-.ui-otpc__resend-btn {
-  position: relative;
-  padding: 4px 10px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  box-shadow: inset 0 0 0 0.5px var(--ui-otpc-line);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--ui-otpc-text);
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.ui-otpc__resend-btn:hover { background: var(--ui-otpc-wash); color: var(--ui-otpc-ink); }
-.ui-otpc__resend-btn:active { background: var(--ui-otpc-fill); }
-.ui-otpc__resend-btn:focus-visible { outline: 2px solid var(--ui-otpc-focus); outline-offset: 2px; }
-.ui-otpc__resend-btn:disabled { color: var(--aui-placeholder, var(--ui-otpc-faint)); background: none; cursor: default; }
-.ui-otpc__live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-@keyframes ui-otpc-pop { from { opacity: 0; transform: translateY(4px) scale(0.7); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes ui-otpc-out { to { opacity: 0; transform: translateY(-4px) scale(0.8); filter: blur(2px); } }
-@keyframes ui-otpc-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-@keyframes ui-otpc-shimmer { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
-@keyframes ui-otpc-in { from { opacity: 0; transform: translateY(3px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
-
-/* Narrow containers (phones): tighter gaps, the question before "Resend" drops first */
-@container (max-width: 340px) {
-  .ui-otpc__slots { --ui-otpc-gap: 6px; }
-  .ui-otpc__sep { width: 6px; }
-}
-@container (max-width: 250px) {
-  .ui-otpc__resend-q { display: none; }
-}
-/* Touch screens: a taller Resend button */
-@media (hover: none) and (pointer: coarse) {
-  .ui-otpc__resend-btn { padding: 7px 12px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-otpc *, .ui-otpc *::before, .ui-otpc *::after { animation: none !important; transition: none !important; }
-  .ui-otpc__caret[data-show] { opacity: 1; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-otpc {
-  --ui-otpc-card: var(--aui-surface, #1c1c1e);
-  --ui-otpc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-otpc-strong: #ffffff;
-  --ui-otpc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
-  --ui-otpc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-otpc-faint: rgba(255, 255, 255, 0.3);
-  --ui-otpc-icon: rgba(255, 255, 255, 0.5);
-  --ui-otpc-line: var(--aui-border, rgba(255, 255, 255, 0.1));
-  --ui-otpc-fill: rgba(255, 255, 255, 0.08);
-  --ui-otpc-wash: var(--aui-subtle, rgba(255, 255, 255, 0.03));
-  --ui-otpc-shine: rgba(255, 255, 255, 0.1);
-  --ui-otpc-accent: var(--aui-blue, #4fb0fe);
-  --ui-otpc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  --ui-otpc-halo: rgba(77, 141, 255, 0.5);
-  --ui-otpc-danger: var(--aui-red, #ff6b5f);
-  --ui-otpc-success: var(--aui-green, #5fc88a);
-  --ui-otpc-danger-tint: color-mix(in srgb, var(--aui-red, #ff6b5f) 14%, transparent);
-  --ui-otpc-success-tint: color-mix(in srgb, var(--aui-green, #7dcf9f) 14%, transparent);
-  --ui-otpc-lift: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-
-/*
- * OTP Input – the verification code field, in a single self-contained file.
- * One real input sits under the boxes, so typing, Backspace, paste and the SMS autofill of
- * iOS and Android all work natively; the boxes only draw what it holds.
- * The focus ring glides from box to box with a soft blinking caret, digits pop in, a pasted code
- * fills the boxes one after another. Verifying shimmers, a wrong code shakes and clears for retyping,
- * a right one folds the boxes into a single "Verified" pill. A resend link counts down below.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type OtpStatus = "idle" | "verifying" | "error" | "success";
-
-export type OtpInputProps = {
-  /** Number of boxes */
-  length?: number;
-  /** A small dash between the boxes – \`true\` puts it in the middle, a number after that many boxes */
-  separator?: boolean | number;
-  /** Digits only (numeric keyboard on phones); \`false\` allows letters too, shown in capitals */
-  numeric?: boolean;
-  /** The code – makes it controlled */
-  value?: string;
-  /** Starting code when uncontrolled */
-  defaultValue?: string;
-  onChange?: (code: string) => void;
-  /** Called once the last box is filled – typed, pasted or autofilled */
-  onComplete?: (code: string) => void;
-  status?: OtpStatus;
-  /** Shown below the boxes while \`status\` is "error" */
-  errorMessage?: ReactNode;
-  /** Clears the boxes shortly after an error, ready for the next try */
-  clearOnError?: boolean;
-  /** Text in the pill after a successful check */
-  successLabel?: string;
-  /** Shows "Resend code" below the boxes once the countdown is over */
-  onResend?: () => void;
-  /** Seconds until the code can be resent */
-  resendIn?: number;
-  /** Center the boxes and the lines below them */
-  align?: "start" | "center";
-  disabled?: boolean;
-  autoFocus?: boolean;
-  /** Accessible name of the field */
-  label?: string;
-  className?: string;
-};
-
-/* ---------- Helpers ---------- */
-
-const pad = (n: number) => String(n).padStart(2, "0");
-/** "0:24", "1:05:00", "3d 1h" */
-const clock = (s: number) => {
-  if (s >= 86400) return \`\${Math.floor(s / 86400)}d \${Math.floor((s % 86400) / 3600)}h\`;
-  if (s >= 3600) return \`\${Math.floor(s / 3600)}:\${pad(Math.floor((s % 3600) / 60))}:\${pad(s % 60)}\`;
-  return \`\${Math.floor(s / 60)}:\${pad(s % 60)}\`;
-};
-
-/** Longest code the boxes are drawn for – past that the cells get too small to read */
-const MAX_LENGTH = 24;
-
-/** Full-width (１２３) and Arabic-Indic digits (٤٨٢) count as the digits they are */
-const normalize = (text: string) =>
-  text
-    .normalize("NFKC")
-    .replace(/[\\u0660-\\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660))
-    .replace(/[\\u06f0-\\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
-
-const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-const icons = {
-  check: "M5.5 12.5l4 4L18.5 8",
-  alert: "M12 8v4.5M12 16h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
-};
-
-export function OtpInput({
-  length: lengthProp = 6,
-  separator = false,
-  numeric = true,
-  value,
-  defaultValue = "",
-  onChange,
-  onComplete,
-  status = "idle",
-  errorMessage = "That code didn't work. Try again.",
-  clearOnError = true,
-  successLabel = "Verified",
-  onResend,
-  resendIn: resendInProp = 30,
-  align = "start",
-  disabled = false,
-  autoFocus = false,
-  label = "Verification code",
-  className,
-}: OtpInputProps) {
-  // A NaN or fractional length and a NaN countdown fall back instead of breaking the field
-  const length = Number.isFinite(lengthProp) ? Math.min(MAX_LENGTH, Math.max(1, Math.floor(lengthProp))) : 6;
-  const resendIn = Number.isFinite(resendInProp) && resendInProp > 0 ? Math.floor(resendInProp) : 0;
-
-  /** Keeps allowed characters only – spaces and dashes of a pasted "482 913" fall away */
-  const clean = (text: string) => {
-    let out = "";
-    for (const ch of normalize(String(text ?? ""))) {
-      const c = numeric ? (/[0-9]/.test(ch) ? ch : "") : /[a-z0-9]/i.test(ch) ? ch.toUpperCase() : "";
-      if (c && out.length < length) out += c;
-    }
-    return out;
-  };
-
-  const [inner, setInner] = useState(() => clean(defaultValue));
-  const code = clean(value ?? inner);
-  const [idx, setIdx] = useState(Math.min(code.length, length - 1));
-  const [focused, setFocused] = useState(false);
-  const [errorShown, setErrorShown] = useState(false);
-  const [clearing, setClearing] = useState(false); // the wrong code fades out
-  const [locked, setLocked] = useState(false); // no typing between the shake and the clearing
-  const [left, setLeft] = useState(resendIn);
-  const [announce, setAnnounce] = useState("");
-
-  const input = useRef<HTMLInputElement>(null);
-  const slots = useRef<HTMLDivElement>(null);
-  const ring = useRef<HTMLSpanElement>(null);
-  const pill = useRef<HTMLSpanElement>(null);
-  const pillInner = useRef<HTMLSpanElement>(null);
-  const boxes = useRef<(HTMLSpanElement | null)[]>([]);
-  const timers = useRef<number[]>([]);
-  const id = useId();
-
-  // Every character remembers when it arrived, so it pops in once; pasted codes arrive one after another
-  const prevCode = useRef(code);
-  const stamps = useRef<number[]>([]);
-  const delays = useRef<number[]>([]);
-  const counter = useRef(0);
-  if (prevCode.current !== code) {
-    const before = prevCode.current;
-    const changed = [...code].map((c, i) => c !== before[i]);
-    const first = changed.indexOf(true);
-    const bulk = changed.filter(Boolean).length > 1;
-    changed.forEach((ch, i) => {
-      if (!ch) return;
-      stamps.current[i] = ++counter.current;
-      delays.current[i] = bulk ? (i - first) * 45 : 0;
-    });
-    prevCode.current = code;
-  }
-
-  // An outside change of the value (or a shorter code) keeps the active box in reach
-  const active = Math.min(idx, code.length, length - 1);
-
-  const sepAt = separator === true ? Math.floor(length / 2) : typeof separator === "number" ? separator : 0;
-  const busy = status === "verifying" || status === "success";
-  const readOnly = busy || locked || disabled;
-  const showError = status === "error" && errorShown;
-  // The ring shows where the next character goes: while focused, or mid-way through a code
-  const showRing = !busy && !disabled && (focused || (code.length > 0 && code.length < length));
-
-  const commit = (next: string, nextIdx: number, user = true) => {
-    if (value === undefined) setInner(next);
-    if (next !== code) onChange?.(next);
-    setIdx(Math.max(0, Math.min(nextIdx, next.length, length - 1)));
-    if (!user) return;
-    if (errorShown && next.length) setErrorShown(false);
-    if (next.length === length && next !== code) onComplete?.(next);
-  };
-
-  /* ---------- Native input ---------- */
-
-  const onInput = (el: HTMLInputElement) => {
-    if (readOnly) return;
-    const raw = el.value;
-    const caretRaw = el.selectionStart ?? raw.length;
-    const next = clean(raw);
-    // The caret counts the kept characters in front of it
-    const caret = clean(raw.slice(0, caretRaw)).length;
-    if (next === code) {
-      el.value = code;
-      syncSelection();
-      return;
-    }
-    commit(next, caret);
-  };
-
-  const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    if (readOnly) return;
-    const text = clean(e.clipboardData.getData("text"));
-    if (!text) return;
-    // A whole code replaces everything; a part is written from the active box on
-    if (text.length >= length) return commit(text.slice(0, length), length - 1);
-    const next = (code.slice(0, active) + text + code.slice(active + text.length)).slice(0, length);
-    commit(next, active + text.length);
-  };
-
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    const last = Math.min(code.length, length - 1);
-    const moves: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: last, ArrowUp: 0, ArrowDown: last };
-    if (e.key in moves && !e.shiftKey && !e.metaKey) {
-      e.preventDefault();
-      setIdx(Math.max(0, Math.min(moves[e.key], last)));
-    }
-  };
-
-  /** A tap or click picks the box under the pointer – never beyond the first empty one */
-  const pick = (x: number) => {
-    let i = boxes.current.findIndex((b) => b && x < b.getBoundingClientRect().right + 4);
-    if (i < 0) i = length - 1;
-    setIdx(Math.min(i, code.length, length - 1));
-    requestAnimationFrame(syncSelection);
-  };
-
-  // The real input selects the active character, so typing replaces it and Backspace removes it
-  const syncSelection = () => {
-    const el = input.current;
-    if (!el || document.activeElement !== el) return;
-    const i = Math.min(idx, code.length, length - 1);
-    if (i < code.length) el.setSelectionRange(i, i + 1);
-    else el.setSelectionRange(i, i);
-  };
-  useLayoutEffect(syncSelection);
-
-  useEffect(() => {
-    if (autoFocus) input.current?.focus({ preventScroll: true });
-  }, [autoFocus]);
-
-  /* ---------- The gliding ring and the success pill ---------- */
-
-  useLayoutEffect(() => {
-    const r = ring.current;
-    const box = boxes.current[active];
-    if (r && box) {
-      const first = !r.dataset.ready;
-      if (first) r.style.transition = "none";
-      r.style.width = \`\${box.offsetWidth}px\`;
-      r.style.height = \`\${box.offsetHeight}px\`;
-      r.style.transform = \`translate(\${box.offsetLeft}px, \${box.offsetTop}px)\`;
-      if (first) {
-        r.dataset.ready = "1";
-        void r.offsetWidth;
-        r.style.transition = "";
-      }
-    }
-    // The pill starts as wide as all the boxes and morphs down to its label
-    const p = pill.current;
-    const s = slots.current;
-    if (p && s && pillInner.current) {
-      const w = status === "success" ? pillInner.current.offsetWidth : s.offsetWidth;
-      p.style.width = \`\${w}px\`;
-      // A label wider than the boxes slides back inside the field instead of hanging over its edge
-      const root = s.parentElement?.parentElement;
-      let shift = 0;
-      if (root && w > s.offsetWidth) {
-        const box = root.getBoundingClientRect();
-        const own = s.getBoundingClientRect();
-        const left = own.left + own.width / 2 - w / 2;
-        shift = Math.min(Math.max(left, box.left), box.right - w) - left;
-      }
-      p.style.marginLeft = shift ? \`\${shift}px\` : "";
-    }
-  });
-
-  // Phones turning, containers resizing: ring and pill follow
-  useEffect(() => {
-    const s = slots.current;
-    if (!s) return;
-    const ro = new ResizeObserver(() => {
-      const r = ring.current;
-      const box = boxes.current[active];
-      if (r && box) {
-        r.style.width = \`\${box.offsetWidth}px\`;
-        r.style.height = \`\${box.offsetHeight}px\`;
-        r.style.transform = \`translate(\${box.offsetLeft}px, \${box.offsetTop}px)\`;
-      }
-      if (pill.current && status !== "success") pill.current.style.width = \`\${s.offsetWidth}px\`;
-    });
-    ro.observe(s);
-    return () => ro.disconnect();
-  }, [active, status]);
-
-  /* ---------- Status ---------- */
-
-  const prevStatus = useRef(status);
-  useEffect(() => {
-    const before = prevStatus.current;
-    prevStatus.current = status;
-    if (status === before) return;
-    if (status === "verifying") setAnnounce("Verifying code");
-    if (status === "success") setAnnounce(successLabel);
-    if (status !== "error") {
-      setErrorShown(false);
-      return;
-    }
-    setErrorShown(true);
-    setAnnounce(typeof errorMessage === "string" ? errorMessage : "That code didn't work");
-    // A calm shake, then the wrong code fades out so the next try starts fresh
-    if (!reduced()) {
-      slots.current?.animate(
-        [{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "translateX(-3px)" }, { transform: "translateX(2px)" }, { transform: "none" }],
-        { duration: 420, easing: "ease-out" },
-      );
-    }
-    if (!clearOnError) return;
-    setLocked(true);
-    timers.current.push(
-      window.setTimeout(() => setClearing(true), 700),
-      window.setTimeout(() => {
-        setClearing(false);
-        setLocked(false);
-        commit("", 0, false);
-      }, 980),
-    );
-  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  /* ---------- Resend countdown ---------- */
-
-  useEffect(() => {
-    if (left <= 0) {
-      if (onResend && resendIn > 0) setAnnounce("You can resend the code now");
-      return;
-    }
-    const t = window.setTimeout(() => setLeft((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const resend = () => {
-    onResend?.();
-    setLeft(resendIn);
-    setAnnounce("A new code is on its way");
-  };
-
-  /* ---------- Render ---------- */
-
-  const cells: ReactNode[] = [];
-  for (let i = 0; i < length; i++) {
-    if (sepAt > 0 && sepAt < length && i === sepAt) cells.push(<span key="sep" className="ui-otp__sep" />);
-    const ch = code[i];
-    cells.push(
-      <span
-        key={i}
-        ref={(el) => {
-          boxes.current[i] = el;
-        }}
-        className="ui-otp__box"
-        data-filled={ch ? "" : undefined}
-        style={{ "--i": i } as CSSProperties}
-      >
-        {ch && (
-          <span key={stamps.current[i]} className="ui-otp__char" style={{ animationDelay: \`\${delays.current[i] ?? 0}ms\` }}>
-            {ch}
-          </span>
-        )}
-      </span>,
-    );
-  }
-
-  return (
-    <div
-      className={["ui-otp", className].filter(Boolean).join(" ")}
-      data-status={status}
-      data-error={showError || undefined}
-      data-align={align}
-      data-disabled={disabled || undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many fields render */}
-      <style href="ui-otp-input" precedence="default">
-        {css}
-      </style>
-
-      <div className="ui-otp__field">
-        <div
-          ref={slots}
-          className="ui-otp__slots"
-          dir="ltr"
-          data-clearing={clearing || undefined}
-          style={{ "--n": length, "--sep-w": sepAt > 0 && sepAt < length ? "calc(var(--ui-otp-gap) + 10px)" : "0px" } as CSSProperties}
-        >
-          {cells}
-          <span ref={ring} className="ui-otp__ring" data-show={showRing || undefined} aria-hidden="true">
-            <span className="ui-otp__caret" data-show={(focused && !code[active] && !readOnly) || undefined} />
-          </span>
-          <span ref={pill} className="ui-otp__pill" aria-hidden="true">
-            <span ref={pillInner} className="ui-otp__pill-inner">
-              <svg viewBox="0 0 24 24" className="ui-otp__check" aria-hidden="true">
-                <path d={icons.check} pathLength={1} />
-              </svg>
-              <span className="ui-otp__pill-text" title={successLabel}>
-                {successLabel}
-              </span>
-            </span>
-          </span>
-          <input
-            ref={input}
-            className="ui-otp__input"
-            type="text"
-            value={code}
-            inputMode={numeric ? "numeric" : "text"}
-            pattern={numeric ? "[0-9]*" : undefined}
-            autoComplete="one-time-code"
-            autoCapitalize={numeric ? "off" : "characters"}
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            aria-label={\`\${label}, \${length} \${numeric ? (length === 1 ? "digit" : "digits") : length === 1 ? "character" : "characters"}\`}
-            aria-invalid={showError || undefined}
-            aria-describedby={showError ? \`\${id}-msg\` : undefined}
-            disabled={disabled}
-            readOnly={busy || locked}
-            onChange={(e) => onInput(e.currentTarget)}
-            onPaste={onPaste}
-            onKeyDown={onKeyDown}
-            onFocus={() => {
-              setFocused(true);
-              requestAnimationFrame(syncSelection);
-            }}
-            onBlur={() => setFocused(false)}
-            onPointerUp={(e) => pick(e.clientX)}
-            onSelect={(e) => {
-              // A native caret move (long press, mouse drag) snaps back to a single box
-              const el = e.currentTarget;
-              const want = active < code.length ? [active, active + 1] : [active, active];
-              if (el.selectionStart !== want[0] || el.selectionEnd !== want[1]) syncSelection();
-            }}
-          />
-        </div>
-      </div>
-
-      {/* The error message slides in below and folds away once retyping starts */}
-      <div className="ui-otp__msg" data-show={showError || undefined}>
-        <div className="ui-otp__msg-inner">
-          <p id={\`\${id}-msg\`} className="ui-otp__msg-text">
-            <svg viewBox="0 0 24 24" className="ui-otp__alert" aria-hidden="true">
-              <path d={icons.alert} />
-            </svg>
-            <span>{errorMessage}</span>
-          </p>
-        </div>
-      </div>
-
-      {onResend && (
-        <div className="ui-otp__resend" data-hidden={status === "success" || undefined}>
-          <span className="ui-otp__resend-q">Didn't get a code?</span>{" "}
-          {left > 0 ? (
-            <span key="wait" className="ui-otp__swap ui-otp__wait">
-              Resend in{"\\u00a0"}
-              <span className="ui-otp__time">{clock(left)}</span>
-            </span>
-          ) : (
-            <button key="go" type="button" className="ui-otp__swap ui-otp__resend-btn" onClick={resend} disabled={disabled || busy}>
-              Resend code
-            </button>
-          )}
-        </div>
-      )}
-
-      <span className="ui-otp__live" aria-live="polite">
-        {announce}
-      </span>
-    </div>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors, size and motion as variables – override them on .ui-otp */
-.ui-otp {
-  --ui-otp-box: 48px;
-  --ui-otp-gap: 8px;
-  --ui-otp-bg: var(--aui-subtle, #fafafa);
-  --ui-otp-card: var(--aui-surface, #ffffff);
-  --ui-otp-line: var(--aui-border, #e4e4e7);
-  --ui-otp-line-strong: var(--aui-border-strong, #cfcfd4);
-  --ui-otp-ink: var(--aui-ink, #171717);
-  --ui-otp-text: var(--aui-ink, #404040);
-  --ui-otp-muted: var(--aui-muted, #8f8f8f);
-  --ui-otp-faint: #c4c4c8;
-  --ui-otp-halo: rgba(23, 23, 23, 0.07);
-  --ui-otp-wait: #f2f2f3;
-  --ui-otp-shine: rgba(255, 255, 255, 0.95);
-  --ui-otp-danger: var(--aui-red, #f04438);
-  --ui-otp-danger-line: color-mix(in srgb, var(--aui-red, #f04438) 60%, transparent);
-  --ui-otp-danger-halo: color-mix(in srgb, var(--aui-red, #f04438) 12%, transparent);
-  --ui-otp-success: var(--aui-success, #1e8a4f);
-  --ui-otp-accent: var(--aui-blue, #4fb0fe);
-  --ui-otp-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-otp-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  box-sizing: border-box;
-  container-type: inline-size;
-  display: grid;
-  justify-self: stretch; /* it sizes the boxes from its own width, so it must never shrink to fit them */
-  width: 100%;
-  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--ui-otp-text);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-otp *, .ui-otp *::before, .ui-otp *::after { box-sizing: border-box; }
-.ui-otp[data-align="center"] { justify-items: center; text-align: center; }
-.ui-otp[data-disabled] { opacity: 0.55; }
-
-.ui-otp__field { display: flex; min-width: 0; }
-.ui-otp[data-align="center"] .ui-otp__field { justify-content: center; }
-
-/* The boxes scale down to fit their container (phones at 320px), up to --ui-otp-box */
-.ui-otp__slots {
-  --size: min(var(--ui-otp-box), calc((100cqi - (var(--n) - 1) * var(--ui-otp-gap) - var(--sep-w)) / var(--n)));
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--ui-otp-gap);
-}
-.ui-otp__box {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--size);
-  height: calc(var(--size) * 1.18);
-  overflow: hidden;
-  border-radius: calc(var(--size) * 0.24);
-  background: var(--ui-otp-bg);
-  box-shadow: inset 0 0 0 1px var(--ui-otp-line);
-  font-size: calc(var(--size) * 0.46);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-otp-ink);
-  transition: box-shadow 220ms ease, background-color 220ms ease, transform 380ms var(--ui-otp-ease), opacity 260ms ease;
-}
-.ui-otp__box[data-filled] { background: var(--ui-otp-card); box-shadow: inset 0 0 0 1px var(--ui-otp-line-strong); }
-.ui-otp__sep { flex: none; width: 10px; height: 2px; border-radius: 1px; background: var(--ui-otp-faint); transition: opacity 200ms ease; }
-
-/* Digits pop in – a small lift out of a blur, no bounce */
-.ui-otp__char { display: block; animation: ui-otp-pop 280ms var(--ui-otp-ease) both; }
-.ui-otp__slots[data-clearing] .ui-otp__char { animation: ui-otp-out 240ms ease both; animation-delay: calc((var(--n) - var(--i)) * 22ms) !important; }
-
-/* One ring glides from box to box; its caret blinks softly in an empty box */
-.ui-otp__ring {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  border-radius: calc(var(--size) * 0.24);
-  box-shadow: inset 0 0 0 1.5px var(--ui-otp-ink), 0 0 0 4px var(--ui-otp-halo);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 260ms var(--ui-otp-ease), width 260ms var(--ui-otp-ease), opacity 180ms ease, box-shadow 220ms ease;
-}
-.ui-otp__ring[data-show] { opacity: 1; }
-.ui-otp__caret { width: 1.5px; height: 40%; border-radius: 1px; background: var(--ui-otp-ink); opacity: 0; }
-.ui-otp__caret[data-show] { animation: ui-otp-blink 1.1s ease-in-out infinite; }
-
-/* The real input lies over the boxes, invisible – it takes taps, keys, paste and SMS autofill */
-.ui-otp__input {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  caret-color: transparent;
-  font-size: 16px; /* iOS doesn't zoom into inputs of 16px and up */
-  letter-spacing: -1em;
-  cursor: text;
-  appearance: none;
-}
-.ui-otp__input::selection { background: transparent; }
-.ui-otp__input:-webkit-autofill { -webkit-box-shadow: 0 0 0 100px transparent inset; transition: background-color 9999s; }
-.ui-otp__input[readonly], .ui-otp__input:disabled { cursor: default; }
-
-/* Verifying: a soft light passes over the boxes, one after another */
-.ui-otp__box::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 20%, var(--ui-otp-shine) 50%, transparent 80%);
-  transform: translateX(-120%);
-  opacity: 0;
-  pointer-events: none;
-}
-.ui-otp[data-status="verifying"] .ui-otp__box::after { opacity: 1; animation: ui-otp-shimmer 1.3s ease-in-out infinite; animation-delay: calc(var(--i) * 70ms); }
-.ui-otp[data-status="verifying"] .ui-otp__box { background: var(--ui-otp-wait); box-shadow: inset 0 0 0 1px var(--ui-otp-line); color: var(--ui-otp-text); }
-
-/* Error: only the borders turn red */
-.ui-otp[data-error] .ui-otp__box { box-shadow: inset 0 0 0 1px var(--ui-otp-danger-line); }
-.ui-otp[data-error] .ui-otp__ring { box-shadow: inset 0 0 0 1.5px var(--ui-otp-danger), 0 0 0 4px var(--ui-otp-danger-halo); }
-.ui-otp[data-error] .ui-otp__caret { background: var(--ui-otp-danger); }
-
-/* Success: the boxes slide together and fade while one frame morphs into the "Verified" pill */
-.ui-otp__pill {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  height: calc(var(--size) * 1.18);
-  overflow: hidden;
-  border-radius: calc(var(--size) * 0.24);
-  background: var(--ui-otp-card);
-  box-shadow: inset 0 0 0 1px var(--ui-otp-line-strong);
-  opacity: 0;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  transition: width 300ms var(--ui-otp-ease), height 300ms var(--ui-otp-ease), border-radius 300ms var(--ui-otp-ease), opacity 160ms ease 140ms;
-}
-.ui-otp__pill-inner {
-  display: inline-flex;
-  max-width: 100cqi; /* a long label shortens instead of leaving the field */
-  align-items: center;
-  gap: 6px;
-  padding: 0 15px 0 12px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
-  white-space: nowrap;
-  color: var(--ui-otp-ink);
-  opacity: 0;
-  transition: opacity 160ms ease;
-}
-.ui-otp__pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ui-otp__check { flex: none; width: 17px; height: 17px; fill: none; stroke: var(--ui-otp-success); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.ui-otp__check path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 120ms ease; }
-.ui-otp[data-status="success"] .ui-otp__box {
-  transform: translateX(calc(((var(--n) - 1) / 2 - var(--i)) * (var(--size) + var(--ui-otp-gap)))) scale(0.7);
-  opacity: 0;
-  transition: transform 340ms var(--ui-otp-ease), opacity 220ms ease 120ms;
-}
-.ui-otp[data-status="success"] .ui-otp__sep { opacity: 0; }
-/* The pill settles at a compact height, not the height of the boxes */
-.ui-otp[data-status="success"] .ui-otp__pill {
-  height: 36px;
-  border-radius: 999px;
-  opacity: 1;
-  transition: width 460ms var(--ui-otp-ease) 220ms, height 460ms var(--ui-otp-ease) 220ms, border-radius 460ms var(--ui-otp-ease) 220ms, opacity 160ms ease 120ms;
-}
-.ui-otp[data-status="success"] .ui-otp__pill-inner { opacity: 1; transition: opacity 240ms ease 460ms; }
-.ui-otp[data-status="success"] .ui-otp__check path { stroke-dashoffset: 0; transition: stroke-dashoffset 380ms var(--ui-otp-ease) 560ms; }
-
-/* The error message grows in below, then folds away */
-.ui-otp__msg { display: grid; grid-template-rows: 0fr; width: 100%; transition: grid-template-rows 300ms var(--ui-otp-ease); }
-.ui-otp__msg[data-show] { grid-template-rows: 1fr; }
-.ui-otp__msg-inner { min-height: 0; overflow: hidden; }
-.ui-otp__msg-text {
-  margin: 0;
-  overflow-wrap: anywhere;
-  padding-top: 10px;
-  font-size: 13px;
-  text-wrap: balance;
-  color: var(--ui-otp-text);
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity 200ms ease, transform 300ms var(--ui-otp-ease);
-}
-.ui-otp__msg[data-show] .ui-otp__msg-text { opacity: 1; transform: none; transition-delay: 60ms; }
-/* The icon sits inline, so a wrapped message stays centered with it */
-.ui-otp__alert { display: inline-block; width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; fill: none; stroke: var(--ui-otp-danger); stroke-width: 2; stroke-linecap: round; }
-
-/* Resend: a countdown that turns into a button */
-.ui-otp__resend { margin-top: 14px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ui-otp-muted); transition: opacity 220ms ease; }
-.ui-otp__resend[data-hidden] { opacity: 0; visibility: hidden; transition: opacity 220ms ease, visibility 0s 220ms; }
-.ui-otp__swap { display: inline-block; animation: ui-otp-in 260ms var(--ui-otp-ease) both; }
-.ui-otp__wait { color: var(--ui-otp-text); }
-.ui-otp__time { display: inline-block; min-width: 3.4ch; text-align: left; }
-.ui-otp__resend-btn {
-  position: relative;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 500;
-  border-radius: 4px;
-  color: var(--ui-otp-accent);
-  cursor: pointer;
-}
-.ui-otp__resend-btn::before { content: ""; position: absolute; inset: -6px -8px; border-radius: 8px; }
-.ui-otp__resend-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
-.ui-otp__resend-btn:focus-visible { outline: 2px solid var(--ui-otp-focus); outline-offset: 2px; }
-.ui-otp__resend-btn:disabled { color: var(--ui-otp-muted); cursor: default; text-decoration: none; }
-.ui-otp__live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-@keyframes ui-otp-pop { from { opacity: 0; transform: translateY(4px) scale(0.7); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes ui-otp-out { to { opacity: 0; transform: translateY(-4px) scale(0.8); filter: blur(2px); } }
-@keyframes ui-otp-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-@keyframes ui-otp-shimmer { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
-@keyframes ui-otp-in { from { opacity: 0; transform: translateY(3px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
-
-/* Narrow containers (phones): tighter gaps, the question before "Resend" drops first */
-@container (max-width: 360px) {
-  .ui-otp__slots { --ui-otp-gap: 6px; }
-  .ui-otp__sep { width: 8px; }
-}
-@container (max-width: 250px) {
-  .ui-otp__resend-q { display: none; }
-}
-/* Touch screens: a bigger target for Resend */
-@media (hover: none) and (pointer: coarse) {
-  .ui-otp__resend-btn::before { inset: -11px -12px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-otp *, .ui-otp *::before, .ui-otp *::after { animation: none !important; transition: none !important; }
-  .ui-otp__caret[data-show] { opacity: 1; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-otp {
-  --ui-otp-bg: var(--aui-subtle, #1d1d20);
-  --ui-otp-card: var(--aui-surface, #19191b);
-  --ui-otp-line: var(--aui-border, #2a2a2e);
-  --ui-otp-line-strong: var(--aui-border-strong, #3a3a40);
-  --ui-otp-ink: var(--aui-ink, #ededed);
-  --ui-otp-text: var(--aui-ink, #c8c8cc);
-  --ui-otp-muted: var(--aui-muted, #8b8b92);
-  --ui-otp-faint: #4a4a50;
-  --ui-otp-halo: rgba(255, 255, 255, 0.08);
-  --ui-otp-wait: #1d1d20;
-  --ui-otp-shine: rgba(255, 255, 255, 0.07);
-  --ui-otp-danger: var(--aui-red, #ff6b5f);
-  --ui-otp-danger-line: color-mix(in srgb, var(--aui-red, #ff6b5f) 55%, transparent);
-  --ui-otp-danger-halo: color-mix(in srgb, var(--aui-red, #ff6b5f) 14%, transparent);
-  --ui-otp-success: var(--aui-green, #5fc88a);
-  --ui-otp-accent: var(--aui-blue, #4fb0fe);
-  --ui-otp-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("p",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type CSSProperties } from "react";
-
-/*
- * Pagination – a single self-contained file, clean style.
- * Moves through pages of rows: the range you see ("1–20 of 1,284"), previous and next, page numbers with … between
- * them and, when you give it sizes, a rows-per-page choice. The numbers keep a fixed count of slots and one width,
- * so nothing jumps from page to page, 1 page or 10,000. When the row gets too narrow for the numbers, only the range
- * and the arrows stay. The styles are injected below, so no extra files are needed.
- */
-
-export type PaginationProps = Omit<ComponentPropsWithRef<"nav">, "children" | "onChange"> & {
-  /** The page shown, from 1 */
-  page: number;
-  onPageChange: (page: number) => void;
-  /** All rows – shows the range ("1–20 of 1,284") and works out the pages */
-  total?: number;
-  /** Rows on a page */
-  pageSize?: number;
-  /** The number of pages, when you don't know the total rows */
-  pageCount?: number;
-  /** Shows a rows-per-page choice with these sizes, e.g. [10, 20, 50] */
-  pageSizes?: number[];
-  /** A new size; the page that holds the first row you saw is passed to onPageChange as well */
-  onPageSizeChange?: (pageSize: number) => void;
-  /** Page numbers on each side of the current one */
-  siblings?: number;
-  /** Only the range and the arrows – no page numbers, e.g. under a small table */
-  compact?: boolean;
-  /** While rows load: shown, but nothing can be pressed */
-  disabled?: boolean;
-};
-
-const fmt = new Intl.NumberFormat("en-US");
-
-export function Pagination({
-  page: pageProp,
-  onPageChange,
-  total,
-  pageSize = 20,
-  pageCount,
-  pageSizes,
-  onPageSizeChange,
-  siblings = 1,
-  compact = false,
-  disabled = false,
-  className,
-  "aria-label": ariaLabel = "Pagination",
-  ref,
-  ...rest
-}: PaginationProps) {
-  const uid = useId();
-  const size = Math.max(1, Math.floor(pageSize) || 1);
-  const rows = total != null && Number.isFinite(total) ? Math.max(0, Math.floor(total)) : null;
-  const count = Math.max(1, rows != null ? Math.ceil(rows / size) : Math.floor(pageCount ?? 1) || 1);
-  const page = Math.min(count, Math.max(1, Math.floor(pageProp) || 1));
-  const sib = Math.max(0, Math.floor(siblings) || 0);
-
-  // Too narrow for the numbers: only the range and the arrows (checked before paint, again when it gets wider)
-  const nav = useRef<HTMLElement | null>(null);
-  const [tight, setTight] = useState(false);
-  const tightAt = useRef(0);
-  // More pages (wider numbers) or other slots: measure again
-  const sig = \`\${count}|\${sib}|\${compact}\`;
-  const [seen, setSeen] = useState(sig);
-  if (seen !== sig) {
-    setSeen(sig);
-    setTight(false);
-  }
-  useLayoutEffect(() => {
-    const el = nav.current;
-    if (!el || tight || compact) return;
-    if (el.scrollWidth > el.clientWidth + 1) {
-      tightAt.current = el.clientWidth;
-      setTight(true);
-    }
-  });
-  useEffect(() => {
-    const el = nav.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      if (el.clientWidth > tightAt.current + 1) setTight(false);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // After a number is pressed, the focus follows the page to its new slot
-  const follow = useRef(false);
-  useLayoutEffect(() => {
-    if (!follow.current) return;
-    follow.current = false;
-    nav.current?.querySelector<HTMLElement>(\`[data-page="\${page}"]\`)?.focus({ preventScroll: true });
-  }, [page]);
-
-  const go = (to: number, fromNumber = false) => {
-    if (disabled) return;
-    const next = Math.min(count, Math.max(1, to));
-    if (next === page) return;
-    follow.current = fromNumber && !!nav.current?.contains(document.activeElement);
-    onPageChange(next);
-  };
-
-  const first = rows === 0 ? 0 : (page - 1) * size + 1;
-  const last = rows == null ? 0 : Math.min(page * size, rows);
-  const numbers = !compact && !tight;
-  const sizes = pageSizes?.length ? [...new Set([...pageSizes, size])].filter((s) => s > 0).sort((a, b) => a - b) : null;
-
-  return (
-    <nav
-      {...rest}
-      ref={(el) => {
-        nav.current = el;
-        if (typeof ref === "function") ref(el);
-        else if (ref) ref.current = el;
-      }}
-      aria-label={ariaLabel}
-      className={["ui-pgnc", className].filter(Boolean).join(" ")}
-      data-disabled={disabled || undefined}
-      style={{ ...rest.style, "--ui-pgnc-digits": fmt.format(count).length } as CSSProperties}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many pagers render */}
-      <style href="ui-pagination-clean" precedence="default">
-        {css}
-      </style>
-
-      <div className="ui-pgnc__info">
-        {sizes && (
-          <label className="ui-pgnc__size">
-            <span className="ui-pgnc__size-label">Rows per page</span>
-            <span className="ui-pgnc__select">
-              <select
-                id={\`\${uid}-size\`}
-                value={size}
-                disabled={disabled}
-                onChange={(e) => {
-                  const next = Number(e.target.value);
-                  onPageSizeChange?.(next);
-                  // Keep the first row you saw on screen
-                  const keep = Math.floor(((page - 1) * size) / next) + 1;
-                  if (keep !== page) onPageChange(keep);
-                }}
-              >
-                {sizes.map((s) => (
-                  <option key={s} value={s}>
-                    {fmt.format(s)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon />
-            </span>
-          </label>
-        )}
-        <span className="ui-pgnc__range" aria-live="polite" aria-atomic="true">
-          {rows != null ? (
-            rows === 0 ? (
-              "0 of 0"
-            ) : (
-              <>
-                {fmt.format(first)}–{fmt.format(last)} <span className="ui-pgnc__of">of</span> {fmt.format(rows)}
-              </>
-            )
-          ) : (
-            <>
-              Page {fmt.format(page)} <span className="ui-pgnc__of">of</span> {fmt.format(count)}
-            </>
-          )}
-        </span>
-      </div>
-
-      <ul className="ui-pgnc__pages">
-        <li>
-          <button
-            type="button"
-            className="ui-pgnc__step"
-            aria-label="Previous page"
-            aria-disabled={disabled || page <= 1 || undefined}
-            onClick={() => go(page - 1)}
-          >
-            <ChevronIcon dir="left" />
-          </button>
-        </li>
-        {numbers &&
-          slots(page, count, sib).map((p, i) =>
-            p === 0 ? (
-              <li key={i} className="ui-pgnc__gap" aria-hidden="true">
-                …
-              </li>
-            ) : (
-              <li key={i}>
-                <button
-                  type="button"
-                  className="ui-pgnc__num"
-                  data-page={p}
-                  aria-label={\`Page \${fmt.format(p)}\`}
-                  aria-current={p === page ? "page" : undefined}
-                  aria-disabled={disabled || undefined}
-                  onClick={() => go(p, true)}
-                >
-                  {fmt.format(p)}
-                </button>
-              </li>
-            ),
-          )}
-        <li>
-          <button
-            type="button"
-            className="ui-pgnc__step"
-            aria-label="Next page"
-            aria-disabled={disabled || page >= count || undefined}
-            onClick={() => go(page + 1)}
-          >
-            <ChevronIcon dir="right" />
-          </button>
-        </li>
-      </ul>
-    </nav>
-  );
-}
-
-/**
- * The page numbers – always the same number of slots once there are more pages than fit (first, last, the current
- * with its siblings and a … on either side), so the row never changes width. 0 stands for …
- */
-function slots(page: number, count: number, sib: number): number[] {
-  const n = 2 * sib + 5;
-  const run = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  if (count <= n) return run(1, count);
-  if (page - sib <= 3) return [...run(1, n - 2), 0, count];
-  if (page + sib >= count - 2) return [1, 0, ...run(count - (n - 3), count)];
-  return [1, 0, ...run(page - sib, page + sib), 0, count];
-}
-
-/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
-function ChevronIcon({ dir }: { dir: "left" | "right" }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
-      <path d={dir === "left" ? "M15 6s-6 4.42-6 6 6 6 6 6" : "M9 6s6 4.42 6 6-6 6-6 6"} />
-    </svg>
-  );
-}
-function ChevronDownIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
-      <path d="M18 9s-4.42 6-6 6-6-6-6-6" />
-    </svg>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-pgnc (see Theming in the docs) */
-.ui-pgnc {
-  --ui-pgnc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-pgnc-text: rgba(0, 0, 0, 0.61);
-  --ui-pgnc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-pgnc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
-  --ui-pgnc-wash: rgba(0, 0, 0, 0.04);
-  --ui-pgnc-active: var(--aui-subtle, rgba(0, 0, 0, 0.06));
-  --ui-pgnc-surface: var(--aui-surface, #ffffff);
-  --ui-pgnc-shadow: 0 0 0 0.5px var(--aui-border, rgba(0, 0, 0, 0.06)), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-pgnc-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.1)), 0 2px 6px -1px rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-pgnc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-pgnc-radius: var(--aui-radius, 6px);
-  --ui-pgnc-h: 28px;
-
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-pgnc-muted);
-  white-space: nowrap;
-  -webkit-font-smoothing: antialiased;
-}
-.ui-pgnc *, .ui-pgnc *::before, .ui-pgnc *::after { box-sizing: border-box; }
-.ui-pgnc svg { display: block; flex: none; }
-
-.ui-pgnc__info { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.ui-pgnc__range { color: var(--ui-pgnc-text); }
-.ui-pgnc__of { color: var(--ui-pgnc-muted); }
-
-/* Rows per page: a quiet label and a small white field – the browser's own list opens from it */
-.ui-pgnc__size { display: inline-flex; align-items: center; gap: 8px; cursor: default; }
-.ui-pgnc__select { position: relative; display: inline-flex; align-items: center; }
-.ui-pgnc__select > select {
-  appearance: none;
-  height: var(--ui-pgnc-h);
-  margin: 0;
-  padding: 0 26px 0 10px;
-  border: 0;
-  border-radius: var(--ui-pgnc-radius);
-  background: var(--ui-pgnc-surface);
-  box-shadow: var(--ui-pgnc-shadow);
-  font: inherit;
-  font-weight: 500;
-  color: var(--ui-pgnc-ink);
-  cursor: pointer;
-  transition: box-shadow 140ms ease;
-}
-.ui-pgnc__select > select:hover:not(:disabled) { box-shadow: var(--ui-pgnc-shadow-hover); }
-.ui-pgnc__select > svg { position: absolute; right: 8px; width: 12px; height: 12px; color: var(--ui-pgnc-muted); pointer-events: none; }
-.ui-pgnc__select > select:dir(rtl) { padding: 0 10px 0 26px; }
-.ui-pgnc__select > select:dir(rtl) + svg { right: auto; left: 8px; }
-
-/* The arrows and the numbers: one row, every number as wide as the longest */
-.ui-pgnc__pages { display: flex; align-items: center; gap: 2px; margin: 0 0 0 auto; padding: 0; list-style: none; }
-.ui-pgnc__pages > li { display: flex; }
-.ui-pgnc__num,
-.ui-pgnc__step {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  height: var(--ui-pgnc-h);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-pgnc-radius);
-  background: none;
-  font: inherit;
-  color: var(--ui-pgnc-text);
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.ui-pgnc__num { min-width: max(var(--ui-pgnc-h), calc(var(--ui-pgnc-digits, 1) * 1ch + 14px)); padding: 0 7px; }
-.ui-pgnc__step { width: var(--ui-pgnc-h); color: var(--ui-pgnc-muted); }
-.ui-pgnc__step > svg { width: 14px; height: 14px; }
-.ui-pgnc__step > svg:dir(rtl) { transform: scaleX(-1); }
-.ui-pgnc__num:hover:not([aria-disabled]),
-.ui-pgnc__step:hover:not([aria-disabled]) { background: var(--ui-pgnc-wash); color: var(--ui-pgnc-ink); }
-/* The page you're on: a gray fill, like an active tab */
-.ui-pgnc__num[aria-current="page"],
-.ui-pgnc__num[aria-current="page"]:hover { background: var(--ui-pgnc-active); color: var(--ui-pgnc-ink); font-weight: 500; cursor: default; }
-.ui-pgnc__step[aria-disabled] { opacity: 0.4; cursor: default; }
-.ui-pgnc__num:focus-visible,
-.ui-pgnc__step:focus-visible,
-.ui-pgnc__select > select:focus-visible { outline: 2px solid var(--ui-pgnc-focus); outline-offset: 2px; }
-.ui-pgnc__select > select:focus:not(:focus-visible) { outline: none; }
-.ui-pgnc__gap { display: grid; place-items: center; min-width: 20px; height: var(--ui-pgnc-h); color: var(--ui-pgnc-faint); user-select: none; }
-
-/* While rows load: everything stays, nothing can be pressed */
-.ui-pgnc[data-disabled] .ui-pgnc__pages,
-.ui-pgnc[data-disabled] .ui-pgnc__size { opacity: 0.5; }
-.ui-pgnc[data-disabled] button { cursor: default; }
-.ui-pgnc[data-disabled] .ui-pgnc__num[aria-current="page"] { background: var(--ui-pgnc-active); }
-
-/* Touch screens: every number and arrow a finger can hit */
-@media (pointer: coarse) {
-  .ui-pgnc { --ui-pgnc-h: 36px; font-size: 15px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-pgnc__num, .ui-pgnc__step, .ui-pgnc__select > select { transition-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-pgnc {
-  --ui-pgnc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-pgnc-text: rgba(255, 255, 255, 0.62);
-  --ui-pgnc-muted: var(--aui-muted, rgba(255, 255, 255, 0.45));
-  --ui-pgnc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.28));
-  --ui-pgnc-wash: rgba(255, 255, 255, 0.06);
-  --ui-pgnc-active: var(--aui-subtle, rgba(255, 255, 255, 0.09));
-  --ui-pgnc-surface: var(--aui-surface, #1b1b1e);
-  --ui-pgnc-shadow: 0 0 0 0.5px var(--aui-border, rgba(255, 255, 255, 0.1)), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ui-pgnc-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.16)), 0 2px 6px rgba(0, 0, 0, 0.4);
-  --ui-pgnc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  color-scheme: dark;
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("l",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type CSSProperties } from "react";
-
-/*
- * Pagination – a single self-contained file.
- * Moves through pages of rows: the range you see ("1–20 of 1,284"), previous and next, page numbers with … between
- * them and, when you give it sizes, a rows-per-page choice. The numbers keep a fixed count of slots and one width,
- * so nothing jumps from page to page, 1 page or 10,000. When the row gets too narrow for the numbers, only the range
- * and the arrows stay. The styles are injected below, so no extra files are needed.
- */
-
-export type PaginationProps = Omit<ComponentPropsWithRef<"nav">, "children" | "onChange"> & {
-  /** The page shown, from 1 */
-  page: number;
-  onPageChange: (page: number) => void;
-  /** All rows – shows the range ("1–20 of 1,284") and works out the pages */
-  total?: number;
-  /** Rows on a page */
-  pageSize?: number;
-  /** The number of pages, when you don't know the total rows */
-  pageCount?: number;
-  /** Shows a rows-per-page choice with these sizes, e.g. [10, 20, 50] */
-  pageSizes?: number[];
-  /** A new size; the page that holds the first row you saw is passed to onPageChange as well */
-  onPageSizeChange?: (pageSize: number) => void;
-  /** Page numbers on each side of the current one */
-  siblings?: number;
-  /** Only the range and the arrows – no page numbers, e.g. under a small table */
-  compact?: boolean;
-  /** While rows load: shown, but nothing can be pressed */
-  disabled?: boolean;
-};
-
-const fmt = new Intl.NumberFormat("en-US");
-
-export function Pagination({
-  page: pageProp,
-  onPageChange,
-  total,
-  pageSize = 20,
-  pageCount,
-  pageSizes,
-  onPageSizeChange,
-  siblings = 1,
-  compact = false,
-  disabled = false,
-  className,
-  "aria-label": ariaLabel = "Pagination",
-  ref,
-  ...rest
-}: PaginationProps) {
-  const uid = useId();
-  const size = Math.max(1, Math.floor(pageSize) || 1);
-  const rows = total != null && Number.isFinite(total) ? Math.max(0, Math.floor(total)) : null;
-  const count = Math.max(1, rows != null ? Math.ceil(rows / size) : Math.floor(pageCount ?? 1) || 1);
-  const page = Math.min(count, Math.max(1, Math.floor(pageProp) || 1));
-  const sib = Math.max(0, Math.floor(siblings) || 0);
-
-  // Too narrow for the numbers: only the range and the arrows (checked before paint, again when it gets wider)
-  const nav = useRef<HTMLElement | null>(null);
-  const [tight, setTight] = useState(false);
-  const tightAt = useRef(0);
-  // More pages (wider numbers) or other slots: measure again
-  const sig = \`\${count}|\${sib}|\${compact}\`;
-  const [seen, setSeen] = useState(sig);
-  if (seen !== sig) {
-    setSeen(sig);
-    setTight(false);
-  }
-  useLayoutEffect(() => {
-    const el = nav.current;
-    if (!el || tight || compact) return;
-    if (el.scrollWidth > el.clientWidth + 1) {
-      tightAt.current = el.clientWidth;
-      setTight(true);
-    }
-  });
-  useEffect(() => {
-    const el = nav.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      if (el.clientWidth > tightAt.current + 1) setTight(false);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // After a number is pressed, the focus follows the page to its new slot
-  const follow = useRef(false);
-  useLayoutEffect(() => {
-    if (!follow.current) return;
-    follow.current = false;
-    nav.current?.querySelector<HTMLElement>(\`[data-page="\${page}"]\`)?.focus({ preventScroll: true });
-  }, [page]);
-
-  const go = (to: number, fromNumber = false) => {
-    if (disabled) return;
-    const next = Math.min(count, Math.max(1, to));
-    if (next === page) return;
-    follow.current = fromNumber && !!nav.current?.contains(document.activeElement);
-    onPageChange(next);
-  };
-
-  const first = rows === 0 ? 0 : (page - 1) * size + 1;
-  const last = rows == null ? 0 : Math.min(page * size, rows);
-  const numbers = !compact && !tight;
-  const sizes = pageSizes?.length ? [...new Set([...pageSizes, size])].filter((s) => s > 0).sort((a, b) => a - b) : null;
-
-  return (
-    <nav
-      {...rest}
-      ref={(el) => {
-        nav.current = el;
-        if (typeof ref === "function") ref(el);
-        else if (ref) ref.current = el;
-      }}
-      aria-label={ariaLabel}
-      className={["ui-pgn", className].filter(Boolean).join(" ")}
-      data-disabled={disabled || undefined}
-      style={{ ...rest.style, "--ui-pgn-digits": fmt.format(count).length } as CSSProperties}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many pagers render */}
-      <style href="ui-pagination" precedence="default">
-        {css}
-      </style>
-
-      <div className="ui-pgn__info">
-        {sizes && (
-          <label className="ui-pgn__size">
-            <span className="ui-pgn__size-label">Rows per page</span>
-            <span className="ui-pgn__select">
-              <select
-                id={\`\${uid}-size\`}
-                value={size}
-                disabled={disabled}
-                onChange={(e) => {
-                  const next = Number(e.target.value);
-                  onPageSizeChange?.(next);
-                  // Keep the first row you saw on screen
-                  const keep = Math.floor(((page - 1) * size) / next) + 1;
-                  if (keep !== page) onPageChange(keep);
-                }}
-              >
-                {sizes.map((s) => (
-                  <option key={s} value={s}>
-                    {fmt.format(s)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon />
-            </span>
-          </label>
-        )}
-        <span className="ui-pgn__range" aria-live="polite" aria-atomic="true">
-          {rows != null ? (
-            rows === 0 ? (
-              "0 of 0"
-            ) : (
-              <>
-                {fmt.format(first)}–{fmt.format(last)} <span className="ui-pgn__of">of</span> {fmt.format(rows)}
-              </>
-            )
-          ) : (
-            <>
-              Page {fmt.format(page)} <span className="ui-pgn__of">of</span> {fmt.format(count)}
-            </>
-          )}
-        </span>
-      </div>
-
-      <ul className="ui-pgn__pages">
-        <li>
-          <button
-            type="button"
-            className="ui-pgn__step"
-            aria-label="Previous page"
-            aria-disabled={disabled || page <= 1 || undefined}
-            onClick={() => go(page - 1)}
-          >
-            <ChevronIcon dir="left" />
-          </button>
-        </li>
-        {numbers &&
-          slots(page, count, sib).map((p, i) =>
-            p === 0 ? (
-              <li key={i} className="ui-pgn__gap" aria-hidden="true">
-                …
-              </li>
-            ) : (
-              <li key={i}>
-                <button
-                  type="button"
-                  className="ui-pgn__num"
-                  data-page={p}
-                  aria-label={\`Page \${fmt.format(p)}\`}
-                  aria-current={p === page ? "page" : undefined}
-                  aria-disabled={disabled || undefined}
-                  onClick={() => go(p, true)}
-                >
-                  {fmt.format(p)}
-                </button>
-              </li>
-            ),
-          )}
-        <li>
-          <button
-            type="button"
-            className="ui-pgn__step"
-            aria-label="Next page"
-            aria-disabled={disabled || page >= count || undefined}
-            onClick={() => go(page + 1)}
-          >
-            <ChevronIcon dir="right" />
-          </button>
-        </li>
-      </ul>
-    </nav>
-  );
-}
-
-/**
- * The page numbers – always the same number of slots once there are more pages than fit (first, last, the current
- * with its siblings and a … on either side), so the row never changes width. 0 stands for …
- */
-function slots(page: number, count: number, sib: number): number[] {
-  const n = 2 * sib + 5;
-  const run = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-  if (count <= n) return run(1, count);
-  if (page - sib <= 3) return [...run(1, n - 2), 0, count];
-  if (page + sib >= count - 2) return [1, 0, ...run(count - (n - 3), count)];
-  return [1, 0, ...run(page - sib, page + sib), 0, count];
-}
-
-/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
-function ChevronIcon({ dir }: { dir: "left" | "right" }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
-      <path d={dir === "left" ? "M15 6s-6 4.42-6 6 6 6 6 6" : "M9 6s6 4.42 6 6-6 6-6 6"} />
-    </svg>
-  );
-}
-function ChevronDownIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
-      <path d="M18 9s-4.42 6-6 6-6-6-6-6" />
-    </svg>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-pgn (see Theming in the docs) */
-.ui-pgn {
-  --ui-pgn-ink: var(--aui-ink, #171717);
-  --ui-pgn-text: #404040;
-  --ui-pgn-muted: var(--aui-muted, #737373);
-  --ui-pgn-faint: var(--aui-placeholder, #a3a3a3);
-  --ui-pgn-wash: #f0f0f0;
-  --ui-pgn-active: var(--aui-subtle, #ebebeb);
-  --ui-pgn-surface: var(--aui-surface, #ffffff);
-  --ui-pgn-surface-hover: #fafafa;
-  --ui-pgn-line: var(--aui-border, #e5e5e5);
-  --ui-pgn-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --ui-pgn-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-pgn-radius: calc(var(--aui-radius, 12px) - 2px);
-  --ui-pgn-h: 32px;
-
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 20px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--ui-pgn-muted);
-  white-space: nowrap;
-  -webkit-font-smoothing: antialiased;
-}
-.ui-pgn *, .ui-pgn *::before, .ui-pgn *::after { box-sizing: border-box; }
-.ui-pgn svg { display: block; flex: none; }
-
-.ui-pgn__info { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.ui-pgn__range { color: var(--ui-pgn-text); }
-.ui-pgn__of { color: var(--ui-pgn-muted); }
-
-/* Rows per page: a quiet label and a small white field – the browser's own list opens from it */
-.ui-pgn__size { display: inline-flex; align-items: center; gap: 8px; cursor: default; }
-.ui-pgn__select { position: relative; display: inline-flex; align-items: center; }
-.ui-pgn__select > select {
-  appearance: none;
-  height: var(--ui-pgn-h);
-  margin: 0;
-  padding: 0 28px 0 11px;
-  border: 1px solid var(--ui-pgn-line);
-  border-radius: var(--ui-pgn-radius);
-  background: var(--ui-pgn-surface);
-  box-shadow: var(--ui-pgn-shadow);
-  font: inherit;
-  font-weight: 500;
-  color: var(--ui-pgn-ink);
-  cursor: pointer;
-  transition: background-color 140ms ease;
-}
-.ui-pgn__select > select:hover:not(:disabled) { background: var(--ui-pgn-surface-hover); }
-.ui-pgn__select > svg { position: absolute; right: 9px; width: 14px; height: 14px; color: var(--ui-pgn-muted); pointer-events: none; }
-.ui-pgn__select > select:dir(rtl) { padding: 0 11px 0 28px; }
-.ui-pgn__select > select:dir(rtl) + svg { right: auto; left: 9px; }
-
-/* The arrows and the numbers: one row, every number as wide as the longest */
-.ui-pgn__pages { display: flex; align-items: center; gap: 4px; margin: 0 0 0 auto; padding: 0; list-style: none; }
-.ui-pgn__pages > li { display: flex; }
-.ui-pgn__num,
-.ui-pgn__step {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  height: var(--ui-pgn-h);
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-pgn-radius);
-  background: none;
-  font: inherit;
-  color: var(--ui-pgn-text);
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.ui-pgn__num { min-width: max(var(--ui-pgn-h), calc(var(--ui-pgn-digits, 1) * 1ch + 16px)); padding: 0 8px; }
-.ui-pgn__step { width: var(--ui-pgn-h); border: 1px solid var(--ui-pgn-line); background: var(--ui-pgn-surface); box-shadow: var(--ui-pgn-shadow); color: var(--ui-pgn-muted); }
-.ui-pgn__step > svg { width: 16px; height: 16px; }
-.ui-pgn__step > svg:dir(rtl) { transform: scaleX(-1); }
-.ui-pgn__num:hover:not([aria-disabled]) { background: var(--ui-pgn-wash); color: var(--ui-pgn-ink); }
-.ui-pgn__step:hover:not([aria-disabled]) { background: var(--ui-pgn-surface-hover); color: var(--ui-pgn-ink); }
-/* The page you're on: a gray fill, like an active tab */
-.ui-pgn__num[aria-current="page"],
-.ui-pgn__num[aria-current="page"]:hover { background: var(--ui-pgn-active); color: var(--ui-pgn-ink); font-weight: 500; cursor: default; }
-.ui-pgn__step[aria-disabled] { opacity: 0.45; box-shadow: none; cursor: default; }
-.ui-pgn__num:focus-visible,
-.ui-pgn__step:focus-visible,
-.ui-pgn__select > select:focus-visible { outline: 2px solid var(--ui-pgn-focus); outline-offset: 2px; }
-.ui-pgn__select > select:focus:not(:focus-visible) { outline: none; }
-.ui-pgn__gap { display: grid; place-items: center; min-width: 20px; height: var(--ui-pgn-h); color: var(--ui-pgn-faint); user-select: none; }
-
-/* While rows load: everything stays, nothing can be pressed */
-.ui-pgn[data-disabled] .ui-pgn__pages,
-.ui-pgn[data-disabled] .ui-pgn__size { opacity: 0.5; }
-.ui-pgn[data-disabled] button { cursor: default; }
-.ui-pgn[data-disabled] .ui-pgn__num[aria-current="page"] { background: var(--ui-pgn-active); }
-
-/* Touch screens: every number and arrow a finger can hit */
-@media (pointer: coarse) {
-  .ui-pgn { --ui-pgn-h: 40px; font-size: 15px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-pgn__num, .ui-pgn__step, .ui-pgn__select > select { transition-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-pgn {
-  --ui-pgn-ink: var(--aui-ink, #ededed);
-  --ui-pgn-text: #d4d4d8;
-  --ui-pgn-muted: var(--aui-muted, #8f8f8f);
-  --ui-pgn-faint: var(--aui-placeholder, #5c5c63);
-  --ui-pgn-wash: rgba(255, 255, 255, 0.06);
-  --ui-pgn-active: var(--aui-subtle, rgba(255, 255, 255, 0.1));
-  --ui-pgn-surface: var(--aui-surface, #232326);
-  --ui-pgn-surface-hover: #2a2a2d;
-  --ui-pgn-line: var(--aui-border, rgba(255, 255, 255, 0.1));
-  --ui-pgn-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ui-pgn-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  color-scheme: dark;
 }
 \`;
 `},Symbol.toStringTag,{value:"Module"})))})}}));

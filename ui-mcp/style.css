@@ -437,9 +437,11 @@
     min-width: 0;
     padding: 6px;
   }
-  .tile:hover {
-    border-color: var(--border2);
-    transform: translateY(-2px);
+  @media (hover: hover) and (pointer: fine) {
+    .tile:hover {
+      border-color: var(--border2);
+      transform: translateY(-2px);
+    }
   }
   .thumb,
   .stage {
@@ -488,6 +490,18 @@
     height: 525px;
     transform: translate(-50%, -50%) scale(var(--scale, 0.46));
     pointer-events: none;
+  }
+  .mini:is([data-section='screens'], [data-section='blocks']) .scene {
+    top: 2%;
+    height: auto;
+    transform-origin: 50% 0;
+    transform: translateX(-50%) scale(var(--scale, 0.46));
+  }
+  .mini[data-section='screens'] .scene {
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    transform: scale(var(--scale, 0.3));
   }
   .tile > .save,
   .tags {

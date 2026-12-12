@@ -1,4 +1,4 @@
-System.register([],(function(n,e){"use strict";return{execute:(function(){n("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+System.register([],(function(e,n){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
 import React, { useState } from 'react'\r
 import {\r
   Sparkles,\r
@@ -95,7 +95,7 @@ export default function Answer() {\r
     </div>\r
   )\r
 }\r
-`},Symbol.toStringTag,{value:"Module"}))),n("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useRef, useState } from 'react'
 import {
   Plus,
@@ -331,7 +331,486 @@ export default function ChatComposer({ onSend }) {
     </form>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),n("t",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("i",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useRef, useState } from 'react'
+import { Lock, Pencil, Plane, X } from 'lucide-react'
+
+const seats = ['Window', 'Aisle', 'No preference']
+const empty = { date: '', seat: 'No preference', budget: '' }
+
+function check(values) {
+  const errors = {}
+  if (!values.date) errors.date = 'Pick a departure date.'
+  else if (values.date < '2027-01-10')
+    errors.date = 'The trip starts on 10 Jan 2027 or later.'
+  if (values.budget !== '' && !(Number(values.budget) >= 1))
+    errors.budget = 'Enter an amount of at least $1, or leave it empty.'
+  return errors
+}
+const pretty = (date) =>
+  new Date(date + 'T12:00').toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+
+export default function InputRequest() {
+  const [values, setValues] = useState(empty)
+  const [errors, setErrors] = useState({})
+  const [answer, setAnswer] = useState(null)
+  const fields = { date: useRef(null), budget: useRef(null) }
+  const set = (key, value) => {
+    setValues({ ...values, [key]: value })
+    if (errors[key]) setErrors({ ...errors, [key]: undefined })
+  }
+
+  function submit(e) {
+    e.preventDefault()
+    const found = check(values)
+    setErrors(found)
+    const first = Object.keys(found)[0]
+    if (first) return fields[first].current?.focus()
+    const content = { date: values.date, seat: values.seat }
+    if (values.budget) content.budget = Number(values.budget)
+    setAnswer({ action: 'accept', content })
+  }
+
+  if (answer)
+    return (
+      <div className="local-input-request">
+        <style>{styles}</style>
+        <div className="surface enter" role="status">
+          <div className="line">
+            <span className={'mark ' + answer.action}>
+              {answer.action === 'accept' ? '✓' : '–'}
+            </span>
+            <b className="fill">
+              {answer.action === 'accept'
+                ? 'Sent to Travel agent'
+                : answer.action === 'decline'
+                  ? 'You declined. The agent continues without these details.'
+                  : 'Dismissed. The agent will ask again when it needs them.'}
+            </b>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setAnswer(null)}
+            >
+              <Pencil size="0.95em" /> Edit
+            </button>
+          </div>
+          {answer.content && (
+            <div className="chips">
+              <span>{pretty(answer.content.date)}</span>
+              <span>{answer.content.seat}</span>
+              {answer.content.budget && (
+                <span>Up to \${answer.content.budget}</span>
+              )}
+            </div>
+          )}
+          <code className="wire">{JSON.stringify(answer)}</code>
+        </div>
+      </div>
+    )
+
+  return (
+    <div className="local-input-request">
+      <style>{styles}</style>
+      <form
+        className="surface enter"
+        noValidate
+        onSubmit={submit}
+        aria-labelledby="input-request-title"
+        aria-describedby="input-request-why"
+      >
+        <header className="line top">
+          <span className="avatar">
+            <Plane size="1.05em" />
+          </span>
+          <div className="fill">
+            <b id="input-request-title">Travel agent needs 3 details</b>
+            <p id="input-request-why" className="fade">
+              To book your Lisbon flight I need a few things that aren’t in your
+              profile.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="icon"
+            aria-label="Dismiss request"
+            title="Dismiss"
+            onClick={() => setAnswer({ action: 'cancel' })}
+          >
+            <X size="1.1em" />
+          </button>
+        </header>
+
+        <label className="field">
+          <span>
+            Departure date <em>Required</em>
+          </span>
+          <input
+            ref={fields.date}
+            type="date"
+            min="2027-01-10"
+            value={values.date}
+            aria-invalid={Boolean(errors.date)}
+            aria-describedby={errors.date ? 'input-request-date' : undefined}
+            onChange={(e) => set('date', e.target.value)}
+          />
+          {errors.date && (
+            <small id="input-request-date" className="error">
+              {errors.date}
+            </small>
+          )}
+        </label>
+
+        <fieldset className="field">
+          <legend>Seat</legend>
+          <div className="segments">
+            {seats.map((seat) => (
+              <label key={seat}>
+                <input
+                  type="radio"
+                  name="input-request-seat"
+                  value={seat}
+                  checked={values.seat === seat}
+                  onChange={() => set('seat', seat)}
+                />
+                <span>{seat}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="field">
+          <span>
+            Budget cap <em>Optional</em>
+          </span>
+          <div className="money">
+            <span aria-hidden="true">$</span>
+            <input
+              ref={fields.budget}
+              inputMode="numeric"
+              placeholder="No limit"
+              value={values.budget}
+              aria-invalid={Boolean(errors.budget)}
+              aria-describedby={
+                errors.budget ? 'input-request-budget' : undefined
+              }
+              onChange={(e) => set('budget', e.target.value.replace(/\\D/g, ''))}
+            />
+          </div>
+          {errors.budget && (
+            <small id="input-request-budget" className="error">
+              {errors.budget}
+            </small>
+          )}
+        </label>
+
+        <footer className="line foot">
+          <small className="fill line">
+            <Lock size="1em" /> Only Travel agent sees this. Not saved.
+          </small>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() => setAnswer({ action: 'decline' })}
+          >
+            Decline
+          </button>
+          <button type="submit" className="cta">
+            Submit
+          </button>
+        </footer>
+      </form>
+    </div>
+  )
+}
+
+const styles = /* css */ \`.local-input-request {
+  width: 100%;
+  max-width: 500px;
+  margin: auto;
+  container-type: inline-size;
+  font:
+    500 15px/1.45 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.015em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #333338;
+  --shade: #2a2a2e;
+  --gray: #a0a0a6;
+  --blue: #57b3ff;
+  --green: #64d991;
+  --red: #f37077;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    background: #19191b;
+    border: 1px solid #29292d;
+    border-radius: 1em;
+    padding: 1.1em;
+    display: grid;
+    gap: 1em;
+    margin: 0;
+  }
+  p {
+    margin: 0.15em 0 0;
+  }
+  button,
+  input {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+  button {
+    cursor: pointer;
+    border-radius: 0.5em;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.12s var(--out);
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  b {
+    font-weight: 620;
+  }
+  small,
+  .fade {
+    color: var(--gray);
+  }
+  small {
+    font-size: 0.86em;
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .top {
+    align-items: flex-start;
+  }
+  .fill {
+    flex: 1;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 2.2em;
+    height: 2.2em;
+    border-radius: 0.65em;
+    color: var(--blue);
+    background: #57b3ff1a;
+  }
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 2em;
+    height: 2em;
+    color: var(--gray);
+  }
+  .field {
+    display: grid;
+    gap: 0.4em;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .field > span,
+  legend {
+    font-size: 0.9em;
+    font-weight: 600;
+    padding: 0;
+    margin-bottom: 0.4em;
+  }
+  .field > span {
+    margin: 0;
+  }
+  em {
+    font-style: normal;
+    font-weight: 500;
+    color: var(--gray);
+    margin-left: 0.4em;
+  }
+  input[type="date"],
+  .money {
+    background: var(--shade);
+    border: 1px solid transparent;
+    border-radius: 0.55em;
+    padding: 0.55em 0.75em;
+    transition: border-color 0.15s ease;
+  }
+  .money {
+    display: flex;
+    gap: 0.35em;
+    color: var(--gray);
+  }
+  .money input {
+    flex: 1;
+    color: #ececef;
+  }
+  .money input:focus-visible {
+    outline: none;
+  }
+  .money:focus-within {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+  .field:has([aria-invalid="true"]) :is(input[type="date"], .money) {
+    border-color: var(--red);
+  }
+  .error {
+    color: var(--red);
+    animation: input-request-in 0.2s var(--out) both;
+  }
+  .segments {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25em;
+    padding: 0.25em;
+    border-radius: 0.65em;
+    background: var(--shade);
+  }
+  .segments label {
+    position: relative;
+  }
+  .segments input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    cursor: pointer;
+  }
+  .segments span {
+    display: block;
+    text-align: center;
+    padding: 0.4em 0.3em;
+    border-radius: 0.45em;
+    color: var(--gray);
+    font-size: 0.92em;
+    transition:
+      background-color 0.18s ease,
+      color 0.18s ease;
+  }
+  .segments input:checked + span {
+    background: #3a3a40;
+    color: white;
+  }
+  .segments input:focus-visible + span {
+    outline: 2px solid var(--blue);
+  }
+  .foot {
+    border-top: 1px solid var(--line);
+    padding-top: 0.9em;
+    flex-wrap: wrap;
+  }
+  .cta {
+    background: #f2f2f3;
+    color: #151518;
+    font-weight: 600;
+    padding: 0.55em 1em;
+  }
+  .ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.55em 0.8em;
+    color: #c9c9ce;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ghost:hover,
+    .icon:hover {
+      background: #ffffff0f;
+      color: white;
+    }
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 1.6em;
+    height: 1.6em;
+    border-radius: 50%;
+    font-weight: 700;
+    background: var(--shade);
+    color: var(--gray);
+  }
+  .mark.accept {
+    color: #0f2a1a;
+    background: var(--green);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+  }
+  .chips span {
+    padding: 0.25em 0.6em;
+    border-radius: 0.45em;
+    background: var(--shade);
+    font-size: 0.9em;
+  }
+  .wire {
+    display: block;
+    padding: 0.6em 0.75em;
+    border-radius: 0.55em;
+    background: #111113;
+    border: 1px solid var(--line);
+    color: var(--gray);
+    font: 0.8em/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+  }
+  .enter {
+    animation: input-request-in 0.24s var(--out) both;
+  }
+  @keyframes input-request-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+      filter: blur(2px);
+    }
+  }
+  @container (max-width: 420px) {
+    .surface {
+      font-size: min(15px, 3.7cqw);
+      padding: 0.85em;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .enter,
+    .error {
+      animation-name: input-request-fade;
+    }
+    button:active {
+      transform: none;
+    }
+    @keyframes input-request-fade {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),e("t",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useEffect, useId, useState } from 'react'
 import { Check, ChevronDown, RotateCcw, X } from 'lucide-react'
 
@@ -660,7 +1139,434 @@ export default function ThinkingState({ loop = true, onDone }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),n("w",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useRef, useState } from 'react'
+import {
+  Check,
+  CornerDownLeft,
+  RotateCcw,
+  SquareTerminal,
+  X,
+} from 'lucide-react'
+
+const command = 'rm -rf .cache/build && npm test'
+const choices = [
+  { id: 'once', label: 'Yes' },
+  {
+    id: 'always',
+    label: (
+      <>
+        Yes, and don’t ask again for <code>rm -rf .cache/*</code> in this
+        project
+      </>
+    ),
+  },
+  { id: 'deny', label: 'No, and tell the agent what to do instead' },
+]
+
+export default function ToolConfirm() {
+  const [active, setActive] = useState(0)
+  const [decision, decide] = useState(null)
+  const [note, setNote] = useState('')
+  const [asking, setAsking] = useState(false)
+  const rows = useRef([])
+  const noteField = useRef(null)
+
+  function move(index) {
+    const next = (index + choices.length) % choices.length
+    setActive(next)
+    rows.current[next]?.focus()
+  }
+  function choose(index) {
+    setActive(index)
+    if (choices[index].id === 'deny') {
+      setAsking(true)
+      requestAnimationFrame(() => noteField.current?.focus())
+    } else decide({ choice: choices[index].id })
+  }
+  function onKeyDown(e) {
+    if (e.target === noteField.current) return
+    if (e.key === 'ArrowDown') move(active + 1)
+    else if (e.key === 'ArrowUp') move(active - 1)
+    else if (/^[1-3]$/.test(e.key)) choose(Number(e.key) - 1)
+    else if (e.key === 'Escape') choose(2)
+    else return
+    e.preventDefault()
+  }
+  function reset() {
+    decide(null)
+    setNote('')
+    setAsking(false)
+    setActive(0)
+  }
+
+  return (
+    <div className="local-tool-confirm">
+      <style>{styles}</style>
+      <div className="surface">
+        <p className="say">
+          <i className="dot" />
+          The build cache is stale. I’ll clear it and rerun the test suite.
+        </p>
+
+        {decision ? (
+          <div className="enter">
+            <div className="ran line" role="status">
+              {decision.choice === 'deny' ? (
+                <X className="bad" size="1.1em" />
+              ) : (
+                <Check className="good" size="1.1em" />
+              )}
+              <span className="fill">
+                {decision.choice === 'deny' ? 'Declined ' : 'Ran '}
+                <code>{command}</code>
+                <small>
+                  {decision.choice === 'always'
+                    ? ' · always allowed in this project'
+                    : decision.choice === 'once'
+                      ? ' · allowed once'
+                      : decision.note
+                        ? \` · “\${decision.note}”\`
+                        : ''}
+                </small>
+              </span>
+              <button type="button" className="ghost" onClick={reset}>
+                <RotateCcw size="1em" /> Ask again
+              </button>
+            </div>
+            <p className="say">
+              <i className="dot" />
+              {decision.choice === 'deny'
+                ? decision.note
+                  ? 'Understood. I’ll follow that and check with you before deleting anything.'
+                  : 'Okay, I won’t run it. What should I do instead?'
+                : '48 tests passed in 6.2 s. The flaky checkout test is gone.'}
+            </p>
+          </div>
+        ) : (
+          <section
+            className="box enter"
+            aria-labelledby="tool-confirm-title"
+            onKeyDown={onKeyDown}
+          >
+            <header className="line">
+              <SquareTerminal size="1.15em" />
+              <b id="tool-confirm-title" className="fill">
+                Run command
+              </b>
+              <span className="chip warn">Deletes files</span>
+            </header>
+            <pre className="cmd">
+              <span className="fade">$ </span>
+              {command}
+            </pre>
+            <small>in ~/shop-api · Bash · 30 s timeout</small>
+            <p className="ask">Do you want to run this command?</p>
+            <div role="group" aria-label="Your answer" className="choices">
+              {choices.map((c, i) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  ref={(el) => (rows.current[i] = el)}
+                  className="choice"
+                  aria-current={active === i ? 'true' : undefined}
+                  tabIndex={active === i ? 0 : -1}
+                  onFocus={() => setActive(i)}
+                  onClick={() => choose(i)}
+                >
+                  <span className="caret" aria-hidden="true">
+                    ›
+                  </span>
+                  <kbd>{i + 1}</kbd>
+                  <span className="fill">{c.label}</span>
+                  {c.id === 'deny' && <kbd>Esc</kbd>}
+                </button>
+              ))}
+            </div>
+            {asking && (
+              <form
+                className="note line enter"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  decide({ choice: 'deny', note: note.trim() })
+                }}
+              >
+                <input
+                  ref={noteField}
+                  aria-label="Tell the agent what to do instead"
+                  placeholder="e.g. Only clear .cache/build/tmp"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.stopPropagation()
+                      setAsking(false)
+                      move(2)
+                    }
+                  }}
+                />
+                <button type="submit" className="cta">
+                  Send <CornerDownLeft size="0.95em" />
+                </button>
+              </form>
+            )}
+            <small className="hint">↑ ↓ to move · Enter or 1–3 to answer</small>
+          </section>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const styles = /* css */ \`.local-tool-confirm {
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
+  container-type: inline-size;
+  font:
+    500 15px/1.45 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.015em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #333338;
+  --shade: #2a2a2e;
+  --gray: #a0a0a6;
+  --blue: #57b3ff;
+  --green: #64d991;
+  --orange: #ffb347;
+  --red: #f37077;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    background: #19191b;
+    border: 1px solid #29292d;
+    border-radius: 1em;
+    padding: 1.1em;
+    display: grid;
+    gap: 0.9em;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 0;
+  }
+  button,
+  input {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    text-align: inherit;
+  }
+  button {
+    cursor: pointer;
+    border-radius: 0.5em;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.12s var(--out);
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  .choice:active {
+    transform: scale(0.985);
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  b {
+    font-weight: 620;
+  }
+  small,
+  .fade {
+    color: var(--gray);
+  }
+  small {
+    font-size: 0.86em;
+  }
+  code,
+  kbd,
+  .cmd {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.86em;
+  }
+  code,
+  kbd {
+    padding: 0.1em 0.4em;
+    border-radius: 0.35em;
+    background: var(--shade);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .fill {
+    flex: 1;
+  }
+  .say {
+    display: flex;
+    gap: 0.65em;
+    color: #d6d6da;
+  }
+  .dot {
+    flex: none;
+    width: 0.5em;
+    height: 0.5em;
+    margin-top: 0.45em;
+    border-radius: 50%;
+    background: var(--gray);
+  }
+  .box {
+    border: 1px solid color-mix(in srgb, var(--orange) 45%, var(--line));
+    border-radius: 0.85em;
+    padding: 0.95em;
+    display: grid;
+    gap: 0.55em;
+    background: color-mix(in srgb, var(--orange) 4%, #1d1d20);
+  }
+  .chip {
+    font-size: 0.8em;
+    padding: 0.2em 0.55em;
+    border-radius: 0.4em;
+  }
+  .warn {
+    color: var(--orange);
+    background: #ffb3471a;
+  }
+  .good {
+    color: var(--green);
+  }
+  .bad {
+    color: var(--red);
+  }
+  .cmd {
+    margin: 0.1em 0 0;
+    padding: 0.7em 0.8em;
+    border-radius: 0.55em;
+    background: #111113;
+    border: 1px solid var(--line);
+    white-space: pre-wrap;
+    font-size: 0.92em;
+  }
+  .ask {
+    margin-top: 0.35em;
+    font-weight: 600;
+  }
+  .choices {
+    display: grid;
+    gap: 0.15em;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.5em 0.6em;
+    color: #c9c9ce;
+  }
+  .choice .caret {
+    width: 0.6em;
+    color: var(--blue);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .choice[aria-current="true"] {
+    background: #ffffff0f;
+    color: white;
+  }
+  .choice[aria-current="true"] .caret {
+    opacity: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .choice:hover,
+    .ghost:hover {
+      background: #ffffff0f;
+      color: white;
+    }
+  }
+  .note input {
+    flex: 1;
+    background: var(--shade);
+    padding: 0.55em 0.75em;
+    border-radius: 0.5em;
+  }
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    background: #f2f2f3;
+    color: #151518;
+    font-weight: 600;
+    padding: 0.55em 0.85em;
+  }
+  .ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.35em 0.6em;
+    color: var(--gray);
+    font-size: 0.88em;
+  }
+  .ran {
+    padding: 0.6em 0.75em;
+    border: 1px solid var(--line);
+    border-radius: 0.7em;
+    background: #1d1d20;
+    margin-bottom: 0.9em;
+  }
+  .hint {
+    padding-left: 0.6em;
+  }
+  .enter {
+    animation: tool-confirm-in 0.24s var(--out) both;
+  }
+  @keyframes tool-confirm-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+      filter: blur(2px);
+    }
+  }
+  @container (max-width: 440px) {
+    .surface {
+      font-size: min(15px, 3.6cqw);
+      padding: 0.85em;
+    }
+    .hint {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .enter {
+      animation-name: tool-confirm-fade;
+    }
+    button:active,
+    .choice:active {
+      transform: none;
+    }
+    @keyframes tool-confirm-fade {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),e("w",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
 import React, { useState } from 'react'\r
 import { Sparkles, ArrowUp } from 'lucide-react'\r
 export default function Writing() {\r
@@ -739,905 +1645,7 @@ export default function Writing() {\r
     </div>\r
   )\r
 }\r
-`},Symbol.toStringTag,{value:"Module"}))),n("b",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  useState,
-  type ComponentPropsWithRef,
-  type CSSProperties,
-  type ReactElement,
-} from "react";
-
-/*
- * Avatar – a single self-contained file, clean style.
- * A person's picture, falling back to their initials on a soft color of their own; workspaces as rounded squares; an
- * agent as its own pixel mark that twinkles while it works; a status dot; and AvatarGroup, which overlaps them and
- * ends in +N.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type AvatarSize = 20 | 24 | 32 | 40;
-
-export type AvatarProps = Omit<ComponentPropsWithRef<"span">, "children"> & {
-  /** Who it is – the initials, the accessible name and the color come from it */
-  name?: string;
-  /** The picture; while it loads, and when it fails, the initials show instead */
-  src?: string;
-  /** 20, 24, 32 or 40 pixels */
-  size?: AvatarSize;
-  /** circle: people · square: a rounded square for workspaces, teams and agents */
-  shape?: "circle" | "square";
-  /** A dot on the corner: online green, away amber, busy red – also read out after the name */
-  status?: "online" | "away" | "busy";
-  /** person: picture or initials · agent: the agent's pixel mark, never initials */
-  kind?: "person" | "agent";
-  /** What the color and an agent's pattern are made from, e.g. a user or agent id – the name when left out */
-  seed?: string;
-  /** agent: the mark's color – blue when left out */
-  color?: string;
-  /** agent: the mark twinkles in a wave while the agent works */
-  working?: boolean;
-};
-
-export function Avatar({
-  name,
-  src,
-  size = 32,
-  shape,
-  status,
-  kind = "person",
-  seed,
-  color,
-  working,
-  className,
-  style,
-  ...rest
-}: AvatarProps) {
-  // The picture that failed or finished loading – kept per src, so a new src tries again
-  const [failed, setFailed] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState<string | null>(null);
-
-  const agent = kind === "agent";
-  const scale = SIZES.includes(size) ? size : 32;
-  const form = shape === "circle" || shape === "square" ? shape : agent ? "square" : "circle";
-  const key = (seed ?? name ?? "").trim();
-  const showImage = !!src && failed !== src;
-  const ready = showImage && loaded === src;
-  const who = name?.trim();
-  // "Mara Lindqvist, online" – an aria-label of your own wins; with no name at all it is left to the text beside it
-  const label = rest["aria-label"] ?? (who ? (status && STATUS_LABEL[status] ? \`\${who}, \${STATUS_LABEL[status]}\` : who) : undefined);
-
-  return (
-    <>
-      {/* React 19 hoists this into <head> once, no matter how many avatars render */}
-      <style href="ui-avatar-clean" precedence="default">
-        {css}
-      </style>
-      <span
-        className={["ui-avtc", className].filter(Boolean).join(" ")}
-        data-size={scale}
-        data-shape={form}
-        data-kind={agent ? "agent" : "person"}
-        data-hue={agent || !key ? undefined : hueOf(key)}
-        data-ready={ready ? "" : undefined}
-        data-working={agent && working ? "" : undefined}
-        role={label ? "img" : undefined}
-        aria-label={label}
-        aria-hidden={label ? undefined : true}
-        style={agent && color ? ({ "--ui-avtc-mark": color, ...style } as CSSProperties) : style}
-        {...rest}
-      >
-        <span className="ui-avtc__face">
-          {agent ? <Mark cells={pattern(key || "agent")} /> : <Initials name={name ?? ""} />}
-          {showImage && (
-            <img
-              className="ui-avtc__img"
-              src={src}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              onLoad={() => setLoaded(src)}
-              onError={() => setFailed(src)}
-              // A cached picture can finish before React listens – take it as loaded right away
-              ref={(el) => {
-                if (el?.complete && el.naturalWidth > 0) setLoaded(src);
-              }}
-            />
-          )}
-        </span>
-        {status && STATUS_LABEL[status] && <span className="ui-avtc__status" data-status={status} aria-hidden="true" />}
-      </span>
-    </>
-  );
-}
-
-export type AvatarGroupProps = ComponentPropsWithRef<"div"> & {
-  /** How many avatars show before the rest becomes +N */
-  max?: number;
-  /** The size of every avatar in the group and of the +N */
-  size?: AvatarSize;
-  /** How many there are in all, when you pass only the first few – +N counts from it */
-  total?: number;
-};
-
-/** Avatars that overlap, each cut out of the one before by a ring in the background color, ending in +N */
-export function AvatarGroup({ max = 4, size = 32, total, className, children, ...rest }: AvatarGroupProps) {
-  const items = Children.toArray(children).filter(isValidElement) as ReactElement<AvatarProps>[];
-  const scale = SIZES.includes(size) ? size : 32;
-  const limit = Math.max(1, Math.floor(Number.isFinite(max) ? max : 4));
-  const all = Math.max(items.length, Math.floor(Number.isFinite(total) ? (total as number) : 0));
-  const shown = items.slice(0, limit);
-  const more = all - shown.length;
-  const last = shown[shown.length - 1]?.props.shape ?? (shown[shown.length - 1]?.props.kind === "agent" ? "square" : "circle");
-
-  return (
-    <>
-      <style href="ui-avatar-clean" precedence="default">
-        {css}
-      </style>
-      <div role="group" className={["ui-avtc__group", className].filter(Boolean).join(" ")} data-size={scale} {...rest}>
-        {shown.map((item) => (item.type === Avatar ? cloneElement(item, { size: scale }) : item))}
-        {more > 0 && (
-          <span className="ui-avtc__more" data-shape={last} role="img" aria-label={\`\${new Intl.NumberFormat().format(more)} more\`}>
-            {more > 99 ? "99+" : \`+\${more}\`}
-          </span>
-        )}
-      </div>
-    </>
-  );
-}
-
-const SIZES: number[] = [20, 24, 32, 40];
-const STATUS_LABEL: Record<string, string> = { online: "online", away: "away", busy: "busy" };
-
-/** One of eight soft colors, always the same for the same name or id */
-const hueOf = (key: string) => {
-  let h = 7;
-  for (const c of key) h = (h * 31 + c.codePointAt(0)!) >>> 0;
-  return String(h % 8);
-};
-
-/* ---------- Initials ---------- */
-
-type Segmenter = { segment: (text: string) => Iterable<{ segment: string }> };
-let segmenter: Segmenter | null | undefined;
-/** Whole characters – "é", "👩🏽‍💻" and flags stay one – with Intl.Segmenter where it exists */
-const graphemes = (text: string): string[] => {
-  if (segmenter === undefined) {
-    const S = (Intl as unknown as { Segmenter?: new (locale?: string, options?: { granularity: string }) => Segmenter }).Segmenter;
-    segmenter = S ? new S(undefined, { granularity: "grapheme" }) : null;
-  }
-  return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : Array.from(text);
-};
-const LETTER = /[\\p{L}\\p{N}]/u;
-const EMOJI = /\\p{Extended_Pictographic}|\\p{Regional_Indicator}/u;
-/** "III", "Jr." and the like close a name but don't make an initial – "Christopher Montgomery III" is CM */
-const SUFFIX = /^(jr|sr|ii|iii|iv|vi|phd|md|esq)\\.?$/i;
-
-/** Initials from the first and last word: "Mara Lindqvist" → ML, "Cher" → C, "🦊 Fox Team" → 🦊, "(Ana) Ruiz" → AR */
-function initialsOf(name: string) {
-  const words = name.trim().split(/\\s+/).filter(Boolean);
-  if (!words.length) return "";
-  const lead = graphemes(words[0])[0];
-  if (lead && EMOJI.test(lead) && !LETTER.test(lead)) return lead;
-  // Each word's first letter or digit, skipping quotes, brackets and other marks in front of it
-  const firsts = words
-    .filter((w, i, all) => !(i > 0 && i === all.length - 1 && SUFFIX.test(w)))
-    .map((w) => graphemes(w).find((g) => LETTER.test(g)))
-    .filter((g): g is string => !!g);
-  if (!firsts.length) return lead ?? "";
-  const pair = firsts.length > 1 ? firsts[0] + firsts[firsts.length - 1] : firsts[0];
-  return pair.toLocaleUpperCase();
-}
-
-function Initials({ name }: { name: string }) {
-  const text = initialsOf(name);
-  return (
-    <span className="ui-avtc__initials" dir="auto" aria-hidden="true">
-      {text || (
-        // No name: a person outline – Hugeicons Free (MIT, © Hugeicons, hugeicons.com)
-        <svg className="ui-avtc__anon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 21C19.713 17.269 16.729 14.315 12.995 14.066L12 14C11.645 14.01 11.313 14.023 11.001 14.038C7.3 14.219 4.284 17.306 4 21" />
-          <circle cx="12" cy="7" r="4" />
-        </svg>
-      )}
-    </span>
-  );
-}
-
-/* ---------- The agent's pixel mark ---------- */
-
-/** Twinkle order of the mark – a diagonal wave from the top left */
-const WAVE = [0, 120, 240, 120, 240, 360, 240, 360, 480];
-
-/** An agent's own 3×3 pattern, mirrored left to right, from its id – never fewer than five squares */
-const pattern = (id: string) => {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  for (let k = 0; k < 64; k++) {
-    const bits = (h >> (k % 26)) & 63;
-    const cells = [0, 1, 2].flatMap((r) => {
-      const a = (bits >> (r * 2)) & 1;
-      const b = (bits >> (r * 2 + 1)) & 1;
-      return [a, b, a];
-    });
-    if (cells.filter(Boolean).length >= 5) return cells;
-    h = (h * 1103515245 + 12345) >>> 0;
-  }
-  return [1, 0, 1, 0, 1, 0, 1, 0, 1];
-};
-
-function Mark({ cells }: { cells: number[] }) {
-  return (
-    <span className="ui-avtc__mark" aria-hidden="true">
-      {cells.map((on, i) => (
-        <i key={i} data-on={on ? "" : undefined} style={{ animationDelay: \`\${WAVE[i]}ms\` }} />
-      ))}
-    </span>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-avtc or .ui-avtc__group (see Theming in the docs) */
-.ui-avtc,
-.ui-avtc__group {
-  --ui-avtc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-avtc-text: rgba(0, 0, 0, 0.61);
-  --ui-avtc-fill: var(--aui-subtle, rgba(0, 0, 0, 0.06));
-  --ui-avtc-tile: var(--aui-surface, #ffffff);
-  --ui-avtc-edge: rgba(0, 0, 0, 0.08);
-  /* The ring that cuts each avatar out of the one before – set it to the background the group sits on */
-  --ui-avtc-ring: var(--aui-surface, #ffffff);
-  --ui-avtc-mark: rgba(0, 96, 226, 0.78);
-  --ui-avtc-online: var(--aui-green, #5fc88a);
-  --ui-avtc-away: var(--aui-amber, #e8b000);
-  --ui-avtc-busy: var(--aui-red, #f04438);
-  /* The soft colors behind initials: lightness and saturation of the tint and of the letters */
-  --ui-avtc-bg-l: 93%;
-  --ui-avtc-bg-s: 70%;
-  --ui-avtc-fg-l: 36%;
-  --ui-avtc-fg-s: 48%;
-
-  --s: 32px;
-  --fs: 12px;
-  --dot: 9px;
-  --sq: 4px;
-  --gap: 2px;
-}
-.ui-avtc[data-size="20"], .ui-avtc__group[data-size="20"] { --s: 20px; --fs: 8.5px; --dot: 6px; --sq: 3px; --gap: 1px; }
-.ui-avtc[data-size="24"], .ui-avtc__group[data-size="24"] { --s: 24px; --fs: 10px; --dot: 7px; --sq: 3px; --gap: 1.5px; }
-.ui-avtc[data-size="40"], .ui-avtc__group[data-size="40"] { --s: 40px; --fs: 14px; --dot: 10px; --sq: 5px; --gap: 2.5px; }
-
-.ui-avtc {
-  position: relative;
-  display: inline-grid;
-  flex: none;
-  box-sizing: border-box;
-  width: var(--s);
-  height: var(--s);
-  vertical-align: middle;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  -webkit-font-smoothing: antialiased;
-  user-select: none;
-}
-.ui-avtc__face {
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: var(--ui-avtc-fill);
-  color: var(--ui-avtc-text);
-}
-/* Rounded squares keep the same curve at every size: a quarter of the side */
-.ui-avtc[data-shape="square"] .ui-avtc__face { border-radius: calc(var(--s) / 4); }
-
-/* Initials sit on a soft color of their own, picked from the name */
-.ui-avtc[data-hue] .ui-avtc__face {
-  background: hsl(var(--h) var(--ui-avtc-bg-s) var(--ui-avtc-bg-l));
-  color: hsl(var(--h) var(--ui-avtc-fg-s) var(--ui-avtc-fg-l));
-}
-.ui-avtc[data-hue="0"] { --h: 214; }
-.ui-avtc[data-hue="1"] { --h: 152; }
-.ui-avtc[data-hue="2"] { --h: 40; }
-.ui-avtc[data-hue="3"] { --h: 22; }
-.ui-avtc[data-hue="4"] { --h: 330; }
-.ui-avtc[data-hue="5"] { --h: 268; }
-.ui-avtc[data-hue="6"] { --h: 174; }
-.ui-avtc[data-hue="7"] { --h: 196; }
-
-.ui-avtc__initials {
-  grid-area: 1 / 1;
-  font-size: var(--fs);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-.ui-avtc__anon {
-  display: block;
-  width: calc(var(--s) * 0.55);
-  height: calc(var(--s) * 0.55);
-}
-
-/* The picture covers the initials once it has loaded – they show while it loads and when it fails */
-.ui-avtc__img {
-  grid-area: 1 / 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 180ms ease;
-}
-.ui-avtc[data-ready] .ui-avtc__img { opacity: 1; }
-.ui-avtc[data-ready] .ui-avtc__initials { visibility: hidden; }
-
-/* A hairline on top of pictures and agent tiles, so white edges don't melt into a white page */
-.ui-avtc[data-ready] .ui-avtc__face::after,
-.ui-avtc[data-kind="agent"] .ui-avtc__face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 0.5px var(--ui-avtc-edge);
-  pointer-events: none;
-}
-
-/* Agent: its own pixel mark on a white tile */
-.ui-avtc[data-kind="agent"] .ui-avtc__face { background: var(--ui-avtc-tile); }
-.ui-avtc__mark {
-  grid-area: 1 / 1;
-  display: grid;
-  grid-template-columns: repeat(3, var(--sq));
-  grid-auto-rows: var(--sq);
-  gap: var(--gap);
-}
-.ui-avtc__mark i {
-  border-radius: calc(var(--sq) / 4);
-  background: var(--ui-avtc-mark);
-  opacity: 0;
-  transition: opacity 240ms ease;
-}
-.ui-avtc__mark i[data-on] { opacity: 1; }
-/* Working: every square twinkles, in a diagonal wave */
-.ui-avtc[data-working] .ui-avtc__mark i { animation: ui-avtc-pixel 1.2s ease-in-out infinite both; }
-.ui-avtc[data-working] .ui-avtc__mark i:not([data-on]) { opacity: 0.16; }
-@keyframes ui-avtc-pixel {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.2; }
-}
-
-/* Status: a dot on the corner, cut out of the avatar by a ring in the background color */
-.ui-avtc__status {
-  position: absolute;
-  inset-inline-end: 0;
-  bottom: 0;
-  width: var(--dot);
-  height: var(--dot);
-  border-radius: 50%;
-  background: var(--ui-avtc-online);
-  box-shadow: 0 0 0 1.5px var(--ui-avtc-ring);
-}
-.ui-avtc[data-shape="square"] .ui-avtc__status { inset-inline-end: -2px; bottom: -2px; }
-.ui-avtc__status[data-status="away"] { background: var(--ui-avtc-away); }
-.ui-avtc__status[data-status="busy"] { background: var(--ui-avtc-busy); }
-
-/* Group: each one overlaps the one before by a quarter, a ring in the background color between them */
-.ui-avtc__group {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-  isolation: isolate;
-}
-.ui-avtc__group > .ui-avtc .ui-avtc__face { box-shadow: 0 0 0 2px var(--ui-avtc-ring); }
-.ui-avtc__group > :is(.ui-avtc, .ui-avtc__more) + :is(.ui-avtc, .ui-avtc__more) { margin-inline-start: calc(var(--s) / -4); }
-.ui-avtc__more {
-  display: inline-grid;
-  place-items: center;
-  box-sizing: border-box;
-  min-width: var(--s);
-  height: var(--s);
-  padding: 0 4px;
-  border-radius: 999px;
-  /* The gray tint laid over the ring color, so the face behind it doesn't show through */
-  background: linear-gradient(var(--ui-avtc-fill), var(--ui-avtc-fill)), var(--ui-avtc-ring);
-  box-shadow: 0 0 0 2px var(--ui-avtc-ring);
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: var(--fs);
-  font-weight: 500;
-  line-height: 1;
-  color: var(--ui-avtc-text);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  -webkit-font-smoothing: antialiased;
-}
-.ui-avtc__more[data-shape="square"] { border-radius: calc(var(--s) / 4); }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-avtc__img { transition: none; }
-  .ui-avtc__mark i { transition: none; }
-  .ui-avtc[data-working] .ui-avtc__mark i { animation: none; }
-  .ui-avtc[data-working] .ui-avtc__mark i:not([data-on]) { opacity: 0; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) :is(.ui-avtc, .ui-avtc__group) {
-  --ui-avtc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-avtc-text: rgba(255, 255, 255, 0.62);
-  --ui-avtc-fill: var(--aui-subtle, rgba(255, 255, 255, 0.08));
-  --ui-avtc-tile: var(--aui-surface, #1c1c1e);
-  --ui-avtc-edge: rgba(255, 255, 255, 0.1);
-  --ui-avtc-ring: var(--aui-surface, #1c1c1e);
-  --ui-avtc-mark: rgba(77, 141, 255, 0.85);
-  --ui-avtc-online: var(--aui-green, #7dcf9f);
-  --ui-avtc-away: var(--aui-amber, #e6c24d);
-  --ui-avtc-busy: var(--aui-red, #ff6b5f);
-  --ui-avtc-bg-l: 24%;
-  --ui-avtc-bg-s: 28%;
-  --ui-avtc-fg-l: 80%;
-  --ui-avtc-fg-s: 60%;
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  useState,
-  type ComponentPropsWithRef,
-  type CSSProperties,
-  type ReactElement,
-} from "react";
-
-/*
- * Avatar – a single self-contained file.
- * A person's picture, falling back to their initials on a soft color of their own; workspaces as rounded squares; an
- * agent as its own pixel mark that twinkles while it works; a status dot; and AvatarGroup, which overlaps them and
- * ends in +N.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type AvatarSize = 20 | 24 | 32 | 40;
-
-export type AvatarProps = Omit<ComponentPropsWithRef<"span">, "children"> & {
-  /** Who it is – the initials, the accessible name and the color come from it */
-  name?: string;
-  /** The picture; while it loads, and when it fails, the initials show instead */
-  src?: string;
-  /** 20, 24, 32 or 40 pixels */
-  size?: AvatarSize;
-  /** circle: people · square: a rounded square for workspaces, teams and agents */
-  shape?: "circle" | "square";
-  /** A dot on the corner: online green, away amber, busy red – also read out after the name */
-  status?: "online" | "away" | "busy";
-  /** person: picture or initials · agent: the agent's pixel mark, never initials */
-  kind?: "person" | "agent";
-  /** What the color and an agent's pattern are made from, e.g. a user or agent id – the name when left out */
-  seed?: string;
-  /** agent: the mark's color – blue when left out */
-  color?: string;
-  /** agent: the mark twinkles in a wave while the agent works */
-  working?: boolean;
-};
-
-export function Avatar({
-  name,
-  src,
-  size = 32,
-  shape,
-  status,
-  kind = "person",
-  seed,
-  color,
-  working,
-  className,
-  style,
-  ...rest
-}: AvatarProps) {
-  // The picture that failed or finished loading – kept per src, so a new src tries again
-  const [failed, setFailed] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState<string | null>(null);
-
-  const agent = kind === "agent";
-  const scale = SIZES.includes(size) ? size : 32;
-  const form = shape === "circle" || shape === "square" ? shape : agent ? "square" : "circle";
-  const key = (seed ?? name ?? "").trim();
-  const showImage = !!src && failed !== src;
-  const ready = showImage && loaded === src;
-  const who = name?.trim();
-  // "Mara Lindqvist, online" – an aria-label of your own wins; with no name at all it is left to the text beside it
-  const label = rest["aria-label"] ?? (who ? (status && STATUS_LABEL[status] ? \`\${who}, \${STATUS_LABEL[status]}\` : who) : undefined);
-
-  return (
-    <>
-      {/* React 19 hoists this into <head> once, no matter how many avatars render */}
-      <style href="ui-avatar" precedence="default">
-        {css}
-      </style>
-      <span
-        className={["ui-avt", className].filter(Boolean).join(" ")}
-        data-size={scale}
-        data-shape={form}
-        data-kind={agent ? "agent" : "person"}
-        data-hue={agent || !key ? undefined : hueOf(key)}
-        data-ready={ready ? "" : undefined}
-        data-working={agent && working ? "" : undefined}
-        role={label ? "img" : undefined}
-        aria-label={label}
-        aria-hidden={label ? undefined : true}
-        style={agent && color ? ({ "--ui-avt-mark": color, ...style } as CSSProperties) : style}
-        {...rest}
-      >
-        <span className="ui-avt__face">
-          {agent ? <Mark cells={pattern(key || "agent")} /> : <Initials name={name ?? ""} />}
-          {showImage && (
-            <img
-              className="ui-avt__img"
-              src={src}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              onLoad={() => setLoaded(src)}
-              onError={() => setFailed(src)}
-              // A cached picture can finish before React listens – take it as loaded right away
-              ref={(el) => {
-                if (el?.complete && el.naturalWidth > 0) setLoaded(src);
-              }}
-            />
-          )}
-        </span>
-        {status && STATUS_LABEL[status] && <span className="ui-avt__status" data-status={status} aria-hidden="true" />}
-      </span>
-    </>
-  );
-}
-
-export type AvatarGroupProps = ComponentPropsWithRef<"div"> & {
-  /** How many avatars show before the rest becomes +N */
-  max?: number;
-  /** The size of every avatar in the group and of the +N */
-  size?: AvatarSize;
-  /** How many there are in all, when you pass only the first few – +N counts from it */
-  total?: number;
-};
-
-/** Avatars that overlap, each cut out of the one before by a ring in the background color, ending in +N */
-export function AvatarGroup({ max = 4, size = 32, total, className, children, ...rest }: AvatarGroupProps) {
-  const items = Children.toArray(children).filter(isValidElement) as ReactElement<AvatarProps>[];
-  const scale = SIZES.includes(size) ? size : 32;
-  const limit = Math.max(1, Math.floor(Number.isFinite(max) ? max : 4));
-  const all = Math.max(items.length, Math.floor(Number.isFinite(total) ? (total as number) : 0));
-  const shown = items.slice(0, limit);
-  const more = all - shown.length;
-  const last = shown[shown.length - 1]?.props.shape ?? (shown[shown.length - 1]?.props.kind === "agent" ? "square" : "circle");
-
-  return (
-    <>
-      <style href="ui-avatar" precedence="default">
-        {css}
-      </style>
-      <div role="group" className={["ui-avt__group", className].filter(Boolean).join(" ")} data-size={scale} {...rest}>
-        {shown.map((item) => (item.type === Avatar ? cloneElement(item, { size: scale }) : item))}
-        {more > 0 && (
-          <span className="ui-avt__more" data-shape={last} role="img" aria-label={\`\${new Intl.NumberFormat().format(more)} more\`}>
-            {more > 99 ? "99+" : \`+\${more}\`}
-          </span>
-        )}
-      </div>
-    </>
-  );
-}
-
-const SIZES: number[] = [20, 24, 32, 40];
-const STATUS_LABEL: Record<string, string> = { online: "online", away: "away", busy: "busy" };
-
-/** One of eight soft colors, always the same for the same name or id */
-const hueOf = (key: string) => {
-  let h = 7;
-  for (const c of key) h = (h * 31 + c.codePointAt(0)!) >>> 0;
-  return String(h % 8);
-};
-
-/* ---------- Initials ---------- */
-
-type Segmenter = { segment: (text: string) => Iterable<{ segment: string }> };
-let segmenter: Segmenter | null | undefined;
-/** Whole characters – "é", "👩🏽‍💻" and flags stay one – with Intl.Segmenter where it exists */
-const graphemes = (text: string): string[] => {
-  if (segmenter === undefined) {
-    const S = (Intl as unknown as { Segmenter?: new (locale?: string, options?: { granularity: string }) => Segmenter }).Segmenter;
-    segmenter = S ? new S(undefined, { granularity: "grapheme" }) : null;
-  }
-  return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : Array.from(text);
-};
-const LETTER = /[\\p{L}\\p{N}]/u;
-const EMOJI = /\\p{Extended_Pictographic}|\\p{Regional_Indicator}/u;
-/** "III", "Jr." and the like close a name but don't make an initial – "Christopher Montgomery III" is CM */
-const SUFFIX = /^(jr|sr|ii|iii|iv|vi|phd|md|esq)\\.?$/i;
-
-/** Initials from the first and last word: "Mara Lindqvist" → ML, "Cher" → C, "🦊 Fox Team" → 🦊, "(Ana) Ruiz" → AR */
-function initialsOf(name: string) {
-  const words = name.trim().split(/\\s+/).filter(Boolean);
-  if (!words.length) return "";
-  const lead = graphemes(words[0])[0];
-  if (lead && EMOJI.test(lead) && !LETTER.test(lead)) return lead;
-  // Each word's first letter or digit, skipping quotes, brackets and other marks in front of it
-  const firsts = words
-    .filter((w, i, all) => !(i > 0 && i === all.length - 1 && SUFFIX.test(w)))
-    .map((w) => graphemes(w).find((g) => LETTER.test(g)))
-    .filter((g): g is string => !!g);
-  if (!firsts.length) return lead ?? "";
-  const pair = firsts.length > 1 ? firsts[0] + firsts[firsts.length - 1] : firsts[0];
-  return pair.toLocaleUpperCase();
-}
-
-function Initials({ name }: { name: string }) {
-  const text = initialsOf(name);
-  return (
-    <span className="ui-avt__initials" dir="auto" aria-hidden="true">
-      {text || (
-        // No name: a person outline – Hugeicons Free (MIT, © Hugeicons, hugeicons.com)
-        <svg className="ui-avt__anon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 21C19.713 17.269 16.729 14.315 12.995 14.066L12 14C11.645 14.01 11.313 14.023 11.001 14.038C7.3 14.219 4.284 17.306 4 21" />
-          <circle cx="12" cy="7" r="4" />
-        </svg>
-      )}
-    </span>
-  );
-}
-
-/* ---------- The agent's pixel mark ---------- */
-
-/** Twinkle order of the mark – a diagonal wave from the top left */
-const WAVE = [0, 120, 240, 120, 240, 360, 240, 360, 480];
-
-/** An agent's own 3×3 pattern, mirrored left to right, from its id – never fewer than five squares */
-const pattern = (id: string) => {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  for (let k = 0; k < 64; k++) {
-    const bits = (h >> (k % 26)) & 63;
-    const cells = [0, 1, 2].flatMap((r) => {
-      const a = (bits >> (r * 2)) & 1;
-      const b = (bits >> (r * 2 + 1)) & 1;
-      return [a, b, a];
-    });
-    if (cells.filter(Boolean).length >= 5) return cells;
-    h = (h * 1103515245 + 12345) >>> 0;
-  }
-  return [1, 0, 1, 0, 1, 0, 1, 0, 1];
-};
-
-function Mark({ cells }: { cells: number[] }) {
-  return (
-    <span className="ui-avt__mark" aria-hidden="true">
-      {cells.map((on, i) => (
-        <i key={i} data-on={on ? "" : undefined} style={{ animationDelay: \`\${WAVE[i]}ms\` }} />
-      ))}
-    </span>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-avt or .ui-avt__group (see Theming in the docs) */
-.ui-avt,
-.ui-avt__group {
-  --ui-avt-ink: var(--aui-ink, #171717);
-  --ui-avt-text: #616161;
-  --ui-avt-fill: var(--aui-subtle, #f0f0f0);
-  --ui-avt-tile: var(--aui-surface, #ffffff);
-  --ui-avt-edge: rgba(0, 0, 0, 0.1);
-  --ui-avt-tile-low: #f7f7f8;
-  /* The ring that cuts each avatar out of the one before – set it to the background the group sits on */
-  --ui-avt-ring: var(--aui-surface, #ffffff);
-  --ui-avt-mark: rgba(0, 96, 226, 0.78);
-  --ui-avt-online: var(--aui-green, #5fc88a);
-  --ui-avt-away: var(--aui-amber, #e8b000);
-  --ui-avt-busy: var(--aui-red, #f04438);
-  /* The soft colors behind initials: lightness and saturation of the tint and of the letters */
-  --ui-avt-bg-l: 92%;
-  --ui-avt-bg-s: 70%;
-  --ui-avt-fg-l: 36%;
-  --ui-avt-fg-s: 48%;
-
-  --s: 32px;
-  --fs: 12px;
-  --dot: 9px;
-  --sq: 4px;
-  --gap: 2px;
-}
-.ui-avt[data-size="20"], .ui-avt__group[data-size="20"] { --s: 20px; --fs: 8.5px; --dot: 6px; --sq: 3px; --gap: 1px; }
-.ui-avt[data-size="24"], .ui-avt__group[data-size="24"] { --s: 24px; --fs: 10px; --dot: 7px; --sq: 3px; --gap: 1.5px; }
-.ui-avt[data-size="40"], .ui-avt__group[data-size="40"] { --s: 40px; --fs: 14px; --dot: 10px; --sq: 5px; --gap: 2.5px; }
-
-.ui-avt {
-  position: relative;
-  display: inline-grid;
-  flex: none;
-  box-sizing: border-box;
-  width: var(--s);
-  height: var(--s);
-  vertical-align: middle;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  -webkit-font-smoothing: antialiased;
-  user-select: none;
-}
-.ui-avt__face {
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: var(--ui-avt-fill);
-  color: var(--ui-avt-text);
-}
-/* Rounded squares keep the same curve at every size: 30% of the side */
-.ui-avt[data-shape="square"] .ui-avt__face { border-radius: calc(var(--s) * 0.3); }
-
-/* Initials sit on a soft color of their own, picked from the name */
-.ui-avt[data-hue] .ui-avt__face {
-  background: hsl(var(--h) var(--ui-avt-bg-s) var(--ui-avt-bg-l));
-  color: hsl(var(--h) var(--ui-avt-fg-s) var(--ui-avt-fg-l));
-}
-.ui-avt[data-hue="0"] { --h: 214; }
-.ui-avt[data-hue="1"] { --h: 152; }
-.ui-avt[data-hue="2"] { --h: 40; }
-.ui-avt[data-hue="3"] { --h: 22; }
-.ui-avt[data-hue="4"] { --h: 330; }
-.ui-avt[data-hue="5"] { --h: 268; }
-.ui-avt[data-hue="6"] { --h: 174; }
-.ui-avt[data-hue="7"] { --h: 196; }
-
-.ui-avt__initials {
-  grid-area: 1 / 1;
-  font-size: var(--fs);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-.ui-avt__anon {
-  display: block;
-  width: calc(var(--s) * 0.55);
-  height: calc(var(--s) * 0.55);
-}
-
-/* The picture covers the initials once it has loaded – they show while it loads and when it fails */
-.ui-avt__img {
-  grid-area: 1 / 1;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 180ms ease;
-}
-.ui-avt[data-ready] .ui-avt__img { opacity: 1; }
-.ui-avt[data-ready] .ui-avt__initials { visibility: hidden; }
-
-/* A hairline on top of pictures and agent tiles, so white edges don't melt into a white page */
-.ui-avt[data-ready] .ui-avt__face::after,
-.ui-avt[data-kind="agent"] .ui-avt__face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px var(--ui-avt-edge);
-  pointer-events: none;
-}
-
-/* Agent: its own pixel mark on a white tile with a soft lift */
-.ui-avt[data-kind="agent"] .ui-avt__face { background: linear-gradient(var(--ui-avt-tile), var(--ui-avt-tile-low)); }
-.ui-avt__mark {
-  grid-area: 1 / 1;
-  display: grid;
-  grid-template-columns: repeat(3, var(--sq));
-  grid-auto-rows: var(--sq);
-  gap: var(--gap);
-}
-.ui-avt__mark i {
-  border-radius: calc(var(--sq) / 4);
-  background: var(--ui-avt-mark);
-  opacity: 0;
-  transition: opacity 240ms ease;
-}
-.ui-avt__mark i[data-on] { opacity: 1; }
-/* Working: every square twinkles, in a diagonal wave */
-.ui-avt[data-working] .ui-avt__mark i { animation: ui-avt-pixel 1.2s ease-in-out infinite both; }
-.ui-avt[data-working] .ui-avt__mark i:not([data-on]) { opacity: 0.16; }
-@keyframes ui-avt-pixel {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.2; }
-}
-
-/* Status: a dot on the corner, cut out of the avatar by a ring in the background color */
-.ui-avt__status {
-  position: absolute;
-  inset-inline-end: 0;
-  bottom: 0;
-  width: var(--dot);
-  height: var(--dot);
-  border-radius: 50%;
-  background: var(--ui-avt-online);
-  box-shadow: 0 0 0 1.5px var(--ui-avt-ring);
-}
-.ui-avt[data-shape="square"] .ui-avt__status { inset-inline-end: -2px; bottom: -2px; }
-.ui-avt__status[data-status="away"] { background: var(--ui-avt-away); }
-.ui-avt__status[data-status="busy"] { background: var(--ui-avt-busy); }
-
-/* Group: each one overlaps the one before by a quarter, a ring in the background color between them */
-.ui-avt__group {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-  isolation: isolate;
-}
-.ui-avt__group > .ui-avt .ui-avt__face { box-shadow: 0 0 0 2px var(--ui-avt-ring); }
-.ui-avt__group > :is(.ui-avt, .ui-avt__more) + :is(.ui-avt, .ui-avt__more) { margin-inline-start: calc(var(--s) / -4); }
-.ui-avt__more {
-  display: inline-grid;
-  place-items: center;
-  box-sizing: border-box;
-  min-width: var(--s);
-  height: var(--s);
-  padding: 0 4px;
-  border-radius: 999px;
-  /* The gray tint laid over the ring color, so the face behind it doesn't show through */
-  background: linear-gradient(var(--ui-avt-fill), var(--ui-avt-fill)), var(--ui-avt-ring);
-  box-shadow: 0 0 0 2px var(--ui-avt-ring);
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: var(--fs);
-  font-weight: 600;
-  line-height: 1;
-  color: var(--ui-avt-text);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  -webkit-font-smoothing: antialiased;
-}
-.ui-avt__more[data-shape="square"] { border-radius: calc(var(--s) * 0.3); }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-avt__img { transition: none; }
-  .ui-avt__mark i { transition: none; }
-  .ui-avt[data-working] .ui-avt__mark i { animation: none; }
-  .ui-avt[data-working] .ui-avt__mark i:not([data-on]) { opacity: 0; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) :is(.ui-avt, .ui-avt__group) {
-  --ui-avt-ink: var(--aui-ink, #ededed);
-  --ui-avt-text: #a1a1a6;
-  --ui-avt-fill: var(--aui-subtle, #26262a);
-  --ui-avt-tile: var(--aui-surface, #222226);
-  --ui-avt-tile-low: #1b1b1e;
-  --ui-avt-edge: rgba(255, 255, 255, 0.1);
-  --ui-avt-ring: var(--aui-surface, #19191b);
-  --ui-avt-mark: rgba(77, 141, 255, 0.85);
-  --ui-avt-online: var(--aui-green, #7dcf9f);
-  --ui-avt-away: var(--aui-amber, #e6c24d);
-  --ui-avt-busy: var(--aui-red, #ff6b5f);
-  --ui-avt-bg-l: 24%;
-  --ui-avt-bg-s: 28%;
-  --ui-avt-fg-l: 80%;
-  --ui-avt-fg-s: 60%;
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { createElement, type ComponentPropsWithRef, type ReactNode } from "react";
 
@@ -1877,7 +1885,7 @@ const css = /* css */ \`
   --ui-bdgc-purple-fg: #c9a2f5;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { createElement, type ComponentPropsWithRef, type ReactNode } from "react";
 
@@ -2115,1182 +2123,7 @@ const css = /* css */ \`
   --ui-bdg-purple-fg: #c9a2f5;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import {
-  createElement,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentPropsWithRef,
-  type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
-
-/*
- * Breadcrumb – a single self-contained file, clean style.
- * The trail from the top of a hierarchy to the page you are on: links with a quiet slash or chevron between them and
- * the current page last, in ink. A long trail folds its middle into a … button that opens the hidden crumbs as a
- * menu – past maxItems, and on its own when the row gets too narrow for them. Long names shorten with … and show in
- * full on hover. The styles are injected below, so no extra files are needed.
- */
-
-/** An icon from Hugeicons (e.g. \`import { Folder01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
-export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
-
-export type BreadcrumbItem = {
-  label: string;
-  /** Makes the crumb a link */
-  href?: string;
-  /** Makes the crumb a button when there is no href – or runs before a link navigates (e.g. a router's navigate) */
-  onClick?: (event: MouseEvent<HTMLElement>) => void;
-  /** A 14px glyph before the label: an inline SVG or a Hugeicons icon object */
-  icon?: ReactNode | HugeIcon;
-};
-
-export type BreadcrumbProps = Omit<ComponentPropsWithRef<"nav">, "children"> & {
-  /** From the top down; the last one is the page you are on */
-  items: BreadcrumbItem[];
-  /** What sits between the crumbs */
-  separator?: "slash" | "chevron" | ReactNode;
-  /** The most crumbs shown before the middle folds into … (the first and the last ones stay) */
-  maxItems?: number;
-};
-
-export function Breadcrumb({
-  items,
-  separator = "slash",
-  maxItems = 4,
-  className,
-  "aria-label": ariaLabel = "Breadcrumb",
-  ref,
-  ...rest
-}: BreadcrumbProps) {
-  const list = useRef<HTMLOListElement>(null);
-  const n = items.length;
-  // Folded by count: everything past maxItems, taken from just after the first crumb
-  const byCount = n > Math.max(2, maxItems) ? n - Math.max(2, maxItems) : 0;
-  // Folded by width: one more each time the row doesn't fit, until only the first and the current are left
-  const [extra, setExtra] = useState(0);
-  const [, setWidth] = useState(0);
-  const sig = items.map((i) => i.label).join("\\u0000") + \`|\${maxItems}\`;
-  const [seen, setSeen] = useState(sig);
-  if (seen !== sig) {
-    setSeen(sig);
-    setExtra(0);
-  }
-  const hidden = Math.min(Math.max(0, n - 2), byCount + extra);
-  const folded = items.slice(1, 1 + hidden);
-
-  // Before paint: still too tight for every crumb at a readable width – fold one more
-  useLayoutEffect(() => {
-    const ol = list.current;
-    if (!ol || hidden >= n - 2) return;
-    if (need(ol) > ol.clientWidth + 1) setExtra((e) => e + 1);
-  });
-
-  // A narrower or wider row starts over from the folding by count
-  useEffect(() => {
-    const ol = list.current;
-    if (!ol || typeof ResizeObserver === "undefined") return;
-    let width = ol.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (Math.abs(ol.clientWidth - width) < 1) return;
-      width = ol.clientWidth;
-      setExtra(0);
-      setWidth(width);
-    });
-    ro.observe(ol);
-    return () => ro.disconnect();
-  }, [n === 0]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (n === 0) return null;
-
-  const sep = (key: string) => (
-    <li key={key} className="ui-bcrc__sep" role="presentation" aria-hidden="true">
-      {separator === "slash" ? "/" : separator === "chevron" ? <ChevronIcon /> : separator}
-    </li>
-  );
-
-  const nodes: ReactNode[] = [];
-  items.forEach((item, i) => {
-    if (i > 0 && i <= hidden) {
-      if (i === 1) {
-        nodes.push(sep("s-more"));
-        nodes.push(
-          <li key="more" className="ui-bcrc__item">
-            <More items={folded} />
-          </li>,
-        );
-      }
-      return;
-    }
-    if (i > 0) nodes.push(sep(\`s-\${i}\`));
-    const last = i === n - 1;
-    nodes.push(
-      <li key={\`\${i}-\${item.label}\`} className="ui-bcrc__item" data-current={last || undefined}>
-        <Crumb item={item} current={last} />
-      </li>,
-    );
-  });
-
-  return (
-    <nav
-      {...rest}
-      ref={ref}
-      aria-label={ariaLabel}
-      className={["ui-bcrc", className].filter(Boolean).join(" ")}
-      data-tight={hidden >= n - 2 && n > 2 ? "" : undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many breadcrumbs render */}
-      <style href="ui-breadcrumb-clean" precedence="default">
-        {css}
-      </style>
-      <ol ref={list} className="ui-bcrc__list">
-        {nodes}
-      </ol>
-    </nav>
-  );
-}
-
-/* ---------- One crumb ---------- */
-
-function Crumb({ item, current }: { item: BreadcrumbItem; current: boolean }) {
-  const inner = (
-    <>
-      {item.icon != null && (
-        <span className="ui-bcrc__icon" aria-hidden="true">
-          <Glyph icon={item.icon} />
-        </span>
-      )}
-      <span className="ui-bcrc__label" data-label="" dir="auto">
-        {item.label}
-      </span>
-    </>
-  );
-  if (current)
-    return (
-      <span className="ui-bcrc__current" aria-current="page" onPointerEnter={fullTitle(item.label)}>
-        {inner}
-      </span>
-    );
-  if (item.href)
-    return (
-      <a className="ui-bcrc__link" href={item.href} onClick={item.onClick} onPointerEnter={fullTitle(item.label)}>
-        {inner}
-      </a>
-    );
-  if (item.onClick)
-    return (
-      <button type="button" className="ui-bcrc__link" onClick={item.onClick} onPointerEnter={fullTitle(item.label)}>
-        {inner}
-      </button>
-    );
-  return (
-    <span className="ui-bcrc__link" data-static="" onPointerEnter={fullTitle(item.label)}>
-      {inner}
-    </span>
-  );
-}
-
-/** The full name as a tooltip – only while it is cut short */
-const fullTitle = (label: string) => (e: MouseEvent<HTMLElement>) => {
-  const text = e.currentTarget.querySelector<HTMLElement>("[data-label]");
-  if (!text) return;
-  if (text.scrollWidth > text.clientWidth + 1) e.currentTarget.title = label;
-  else e.currentTarget.removeAttribute("title");
-};
-
-/** The width the crumbs want: each at its full name, but no more than the 200px a label may take */
-function need(ol: HTMLElement) {
-  let sum = 0;
-  for (const li of Array.from(ol.children) as HTMLElement[]) {
-    const label = li.querySelector<HTMLElement>("[data-label]");
-    const box = li.getBoundingClientRect().width;
-    sum += label ? box - label.getBoundingClientRect().width + Math.min(label.scrollWidth, CAP) : box;
-  }
-  return sum;
-}
-const CAP = 200;
-
-/* ---------- The folded crumbs: … and its menu ---------- */
-
-function More({ items }: { items: BreadcrumbItem[] }) {
-  const uid = useId();
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-
-  const rows = () => Array.from(panel.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? []);
-  const close = (refocus: boolean) => {
-    setOpen(false);
-    if (refocus) button.current?.focus({ preventScroll: true });
-  };
-
-  // Into the top layer under the button, before paint; the first row takes the focus
-  useLayoutEffect(() => {
-    const el = panel.current;
-    const b = button.current;
-    if (!open || !el || !b) return;
-    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
-    const update = () => place(el, b.getBoundingClientRect());
-    update();
-    rows()[0]?.focus({ preventScroll: true });
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-      if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
-    };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // A press outside closes it
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!panel.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", down, true);
-    return () => document.removeEventListener("pointerdown", down, true);
-  }, [open]);
-
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const all = rows();
-    const at = all.indexOf(document.activeElement as HTMLElement);
-    const go = (i: number) => all[(i + all.length) % all.length]?.focus();
-    if (e.key === "ArrowDown") go(at + 1);
-    else if (e.key === "ArrowUp") go(at - 1);
-    else if (e.key === "Home") go(0);
-    else if (e.key === "End") go(all.length - 1);
-    else if (e.key === "Escape") close(true);
-    else if (e.key === "Tab") return setOpen(false);
-    else return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const pick = (item: BreadcrumbItem) => (e: MouseEvent<HTMLElement>) => {
-    item.onClick?.(e);
-    close(!item.href);
-  };
-
-  return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        className="ui-bcrc__more"
-        aria-label={items.length === 1 ? "Show 1 more crumb" : \`Show \${items.length} more crumbs\`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? \`\${uid}-menu\` : undefined}
-        title={items.map((i) => i.label).join(" / ")}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown" && !open) {
-            e.preventDefault();
-            setOpen(true);
-          }
-        }}
-      >
-        <MoreIcon />
-      </button>
-      {open && (
-        <div ref={panel} id={\`\${uid}-menu\`} className="ui-bcrc__menu" role="menu" aria-label="More crumbs" popover="manual" onKeyDown={onKey}>
-          {items.map((item, i) => {
-            const body = (
-              <>
-                <span className="ui-bcrc__menu-icon" aria-hidden="true">
-                  {item.icon != null ? <Glyph icon={item.icon} /> : <NestIcon />}
-                </span>
-                <span className="ui-bcrc__menu-label" dir="auto">
-                  {item.label}
-                </span>
-              </>
-            );
-            const style = { "--depth": Math.min(i, 3) } as CSSProperties;
-            return item.href ? (
-              <a key={i} role="menuitem" tabIndex={-1} className="ui-bcrc__menu-item" style={style} href={item.href} title={item.label} onClick={pick(item)}>
-                {body}
-              </a>
-            ) : (
-              <button
-                key={i}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                className="ui-bcrc__menu-item"
-                style={style}
-                title={item.label}
-                aria-disabled={item.onClick ? undefined : true}
-                onClick={item.onClick ? pick(item) : undefined}
-              >
-                {body}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Under the button, or above it when there is no room; pushed inside the window */
-function place(el: HTMLElement, r: DOMRect) {
-  const pad = 8;
-  const gap = 6;
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const vh = window.innerHeight;
-  el.style.maxHeight = "";
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  const below = vh - r.bottom - gap - pad;
-  const above = r.top - gap - pad;
-  const down = below >= h || below >= above;
-  const fit = Math.max(120, Math.min(h, down ? below : above));
-  const rtl = getComputedStyle(el).direction === "rtl";
-  let left = rtl ? r.right - w : r.left - 4;
-  left = Math.min(Math.max(pad, left), vw - pad - w);
-  el.style.top = \`\${Math.round(down ? r.bottom + gap : r.top - gap - fit)}px\`;
-  el.style.left = \`\${Math.round(left)}px\`;
-  if (h > fit) el.style.maxHeight = \`\${fit}px\`;
-  el.dataset.side = down ? "bottom" : "top";
-}
-
-/* ---------- Icons ---------- */
-
-const isHugeIcon = (icon: unknown): icon is HugeIcon =>
-  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
-
-/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
-function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
-  if (!isHugeIcon(icon)) return <>{icon}</>;
-  return (
-    <svg viewBox="0 0 24 24" fill="none" focusable="false">
-      {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { ...attrs, key: String(key ?? i) }))}
-    </svg>
-  );
-}
-
-/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-      <path d="M9 6s6 4.42 6 6-6 6-6 6" />
-    </svg>
-  );
-}
-function MoreIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
-      <path d="M6 12.5V12m12 .5V12m-6 .5V12m-5 .5a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm12 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm-6 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Z" />
-    </svg>
-  );
-}
-function NestIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-      <path d="M19 15h-7c-3.77 0-5.66 0-6.83-1.17C4 12.66 4 10.77 4 7V4" />
-      <path d="M15 20s5-3.68 5-5-5-5-5-5" />
-    </svg>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-bcrc (see Theming in the docs) */
-.ui-bcrc {
-  --ui-bcrc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-bcrc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-bcrc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
-  --ui-bcrc-wash: rgba(0, 0, 0, 0.04);
-  --ui-bcrc-surface: var(--aui-overlay, var(--aui-surface, #ffffff));
-  --ui-bcrc-text: rgba(0, 0, 0, 0.61);
-  --ui-bcrc-glow: rgba(0, 0, 0, 0.035);
-  --ui-bcrc-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.1)), 0 12px 32px -8px rgba(0, 0, 0, 0.16));
-  --ui-bcrc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-bcrc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  --ui-bcrc-radius: calc(var(--aui-radius-sm, 5px) - 1px);
-
-  display: block;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  color: var(--ui-bcrc-muted);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-bcrc *, .ui-bcrc *::before, .ui-bcrc *::after { box-sizing: border-box; }
-
-/* One line; the crumbs shorten before anything wraps */
-.ui-bcrc__list {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  white-space: nowrap;
-}
-/* The other crumbs keep their names (each capped at 200px, and folded into … when the row is short); only the
-   current page shortens to fit */
-.ui-bcrc__item { display: flex; flex: none; align-items: center; min-width: 0; }
-.ui-bcrc__item[data-current] { flex: 0 1 auto; }
-
-.ui-bcrc__sep {
-  display: grid;
-  flex: none;
-  place-items: center;
-  min-width: 20px;
-  padding: 0 2px;
-  color: var(--ui-bcrc-faint);
-  user-select: none;
-}
-.ui-bcrc__sep > svg { display: block; width: 12px; height: 12px; }
-.ui-bcrc__sep > svg:dir(rtl) { transform: scaleX(-1); }
-
-/* The links: quiet text that turns to ink on hover */
-.ui-bcrc__link,
-.ui-bcrc__current {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-bcrc-radius);
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.ui-bcrc__link { cursor: pointer; transition: color 120ms ease; }
-.ui-bcrc__link[data-static] { cursor: default; }
-.ui-bcrc__link:not([data-static]):hover { color: var(--ui-bcrc-ink); }
-.ui-bcrc__link:focus-visible,
-.ui-bcrc__more:focus-visible { outline: 2px solid var(--ui-bcrc-focus); outline-offset: 2px; }
-.ui-bcrc__current { font-weight: 500; color: var(--ui-bcrc-ink); cursor: default; animation: ui-bcrc-in 260ms var(--ui-bcrc-ease) both; }
-
-/* Long names shorten with … – the full one on hover */
-.ui-bcrc__label { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-bcrc__current .ui-bcrc__label { max-width: none; }
-.ui-bcrc__icon { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
-.ui-bcrc__icon > svg, .ui-bcrc__icon > img { display: block; width: 14px; height: 14px; }
-
-/* The … for the folded crumbs */
-.ui-bcrc__more {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 24px;
-  height: 20px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-bcrc-radius);
-  background: none;
-  color: var(--ui-bcrc-muted);
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.ui-bcrc__more:hover, .ui-bcrc__more[aria-expanded="true"] { background: var(--ui-bcrc-wash); color: var(--ui-bcrc-ink); }
-.ui-bcrc__more > svg { display: block; width: 16px; height: 16px; }
-
-/* The menu with the folded crumbs: the Dropdown Menu's card in the top layer */
-.ui-bcrc__menu {
-  position: fixed;
-  inset: auto;
-  z-index: 1000;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 1px;
-  box-sizing: border-box;
-  min-width: 168px;
-  max-width: min(320px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
-  margin: 0;
-  padding: 4px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-lg, 10px) + 2px);
-  background: var(--ui-bcrc-surface);
-  box-shadow: var(--ui-bcrc-shadow);
-  color: var(--ui-bcrc-text);
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-font-smoothing: antialiased;
-  transform-origin: top left;
-  animation: ui-bcrc-menu 220ms var(--ui-bcrc-ease) both;
-}
-.ui-bcrc__menu::backdrop { display: none; }
-.ui-bcrc__menu[data-side="top"] { transform-origin: bottom left; animation-name: ui-bcrc-menu-up; }
-.ui-bcrc__menu-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 32px;
-  margin: 0;
-  padding: 0 10px 0 calc(10px + var(--depth, 0) * 12px);
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 3px);
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: start;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.ui-bcrc__menu-item:hover:not([aria-disabled]), .ui-bcrc__menu-item:focus { background: var(--ui-bcrc-glow); color: var(--ui-bcrc-ink); outline: none; }
-.ui-bcrc__menu-item:focus-visible { outline: 2px solid var(--ui-bcrc-focus); outline-offset: -2px; }
-.ui-bcrc__menu-item[aria-disabled] { cursor: default; }
-.ui-bcrc__menu-icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--ui-bcrc-muted); }
-.ui-bcrc__menu-icon > svg, .ui-bcrc__menu-icon > img { display: block; width: 15px; height: 15px; }
-.ui-bcrc__menu-icon > svg:dir(rtl) { transform: scaleX(-1); }
-.ui-bcrc__menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-
-@keyframes ui-bcrc-in { from { opacity: 0; transform: translateX(-4px); } }
-@keyframes ui-bcrc-menu { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
-@keyframes ui-bcrc-menu-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
-
-/* Touch screens: crumbs and rows a finger can hit, without moving the text */
-@media (pointer: coarse) {
-  .ui-bcrc__link:not([data-static]) { position: relative; }
-  .ui-bcrc__link:not([data-static])::after { content: ""; position: absolute; inset: -10px -4px; }
-  .ui-bcrc__more::after { content: ""; position: absolute; inset: -8px -6px; }
-  .ui-bcrc__menu-item { min-height: 40px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-bcrc__current, .ui-bcrc__menu { animation: none; }
-  .ui-bcrc__link, .ui-bcrc__more, .ui-bcrc__menu-item { transition-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-bcrc {
-  --ui-bcrc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-bcrc-muted: var(--aui-muted, rgba(255, 255, 255, 0.45));
-  --ui-bcrc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.28));
-  --ui-bcrc-wash: rgba(255, 255, 255, 0.06);
-  --ui-bcrc-surface: var(--aui-overlay, var(--aui-surface, #1b1b1e));
-  --ui-bcrc-text: rgba(255, 255, 255, 0.62);
-  --ui-bcrc-glow: rgba(255, 255, 255, 0.06);
-  --ui-bcrc-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.14)), 0 12px 32px -8px rgba(0, 0, 0, 0.6));
-  --ui-bcrc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import {
-  createElement,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentPropsWithRef,
-  type CSSProperties,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
-
-/*
- * Breadcrumb – a single self-contained file.
- * The trail from the top of a hierarchy to the page you are on: links with a quiet chevron or slash between them and
- * the current page last, in ink. A long trail folds its middle into a … button that opens the hidden crumbs as a
- * menu – past maxItems, and on its own when the row gets too narrow for them. Long names shorten with … and show in
- * full on hover. The styles are injected below, so no extra files are needed.
- */
-
-/** An icon from Hugeicons (e.g. \`import { Folder01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
-export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
-
-export type BreadcrumbItem = {
-  label: string;
-  /** Makes the crumb a link */
-  href?: string;
-  /** Makes the crumb a button when there is no href – or runs before a link navigates (e.g. a router's navigate) */
-  onClick?: (event: MouseEvent<HTMLElement>) => void;
-  /** A 14px glyph before the label: an inline SVG or a Hugeicons icon object */
-  icon?: ReactNode | HugeIcon;
-};
-
-export type BreadcrumbProps = Omit<ComponentPropsWithRef<"nav">, "children"> & {
-  /** From the top down; the last one is the page you are on */
-  items: BreadcrumbItem[];
-  /** What sits between the crumbs */
-  separator?: "slash" | "chevron" | ReactNode;
-  /** The most crumbs shown before the middle folds into … (the first and the last ones stay) */
-  maxItems?: number;
-};
-
-export function Breadcrumb({
-  items,
-  separator = "chevron",
-  maxItems = 4,
-  className,
-  "aria-label": ariaLabel = "Breadcrumb",
-  ref,
-  ...rest
-}: BreadcrumbProps) {
-  const list = useRef<HTMLOListElement>(null);
-  const n = items.length;
-  // Folded by count: everything past maxItems, taken from just after the first crumb
-  const byCount = n > Math.max(2, maxItems) ? n - Math.max(2, maxItems) : 0;
-  // Folded by width: one more each time the row doesn't fit, until only the first and the current are left
-  const [extra, setExtra] = useState(0);
-  const [, setWidth] = useState(0);
-  const sig = items.map((i) => i.label).join("\\u0000") + \`|\${maxItems}\`;
-  const [seen, setSeen] = useState(sig);
-  if (seen !== sig) {
-    setSeen(sig);
-    setExtra(0);
-  }
-  const hidden = Math.min(Math.max(0, n - 2), byCount + extra);
-  const folded = items.slice(1, 1 + hidden);
-
-  // Before paint: still too tight for every crumb at a readable width – fold one more
-  useLayoutEffect(() => {
-    const ol = list.current;
-    if (!ol || hidden >= n - 2) return;
-    if (need(ol) > ol.clientWidth + 1) setExtra((e) => e + 1);
-  });
-
-  // A narrower or wider row starts over from the folding by count
-  useEffect(() => {
-    const ol = list.current;
-    if (!ol || typeof ResizeObserver === "undefined") return;
-    let width = ol.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (Math.abs(ol.clientWidth - width) < 1) return;
-      width = ol.clientWidth;
-      setExtra(0);
-      setWidth(width);
-    });
-    ro.observe(ol);
-    return () => ro.disconnect();
-  }, [n === 0]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (n === 0) return null;
-
-  const sep = (key: string) => (
-    <li key={key} className="ui-bcr__sep" role="presentation" aria-hidden="true">
-      {separator === "slash" ? "/" : separator === "chevron" ? <ChevronIcon /> : separator}
-    </li>
-  );
-
-  const nodes: ReactNode[] = [];
-  items.forEach((item, i) => {
-    if (i > 0 && i <= hidden) {
-      if (i === 1) {
-        nodes.push(sep("s-more"));
-        nodes.push(
-          <li key="more" className="ui-bcr__item">
-            <More items={folded} />
-          </li>,
-        );
-      }
-      return;
-    }
-    if (i > 0) nodes.push(sep(\`s-\${i}\`));
-    const last = i === n - 1;
-    nodes.push(
-      <li key={\`\${i}-\${item.label}\`} className="ui-bcr__item" data-current={last || undefined}>
-        <Crumb item={item} current={last} />
-      </li>,
-    );
-  });
-
-  return (
-    <nav
-      {...rest}
-      ref={ref}
-      aria-label={ariaLabel}
-      className={["ui-bcr", className].filter(Boolean).join(" ")}
-      data-tight={hidden >= n - 2 && n > 2 ? "" : undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many breadcrumbs render */}
-      <style href="ui-breadcrumb" precedence="default">
-        {css}
-      </style>
-      <ol ref={list} className="ui-bcr__list">
-        {nodes}
-      </ol>
-    </nav>
-  );
-}
-
-/* ---------- One crumb ---------- */
-
-function Crumb({ item, current }: { item: BreadcrumbItem; current: boolean }) {
-  const inner = (
-    <>
-      {item.icon != null && (
-        <span className="ui-bcr__icon" aria-hidden="true">
-          <Glyph icon={item.icon} />
-        </span>
-      )}
-      <span className="ui-bcr__label" data-label="" dir="auto">
-        {item.label}
-      </span>
-    </>
-  );
-  if (current)
-    return (
-      <span className="ui-bcr__current" aria-current="page" onPointerEnter={fullTitle(item.label)}>
-        {inner}
-      </span>
-    );
-  if (item.href)
-    return (
-      <a className="ui-bcr__link" href={item.href} onClick={item.onClick} onPointerEnter={fullTitle(item.label)}>
-        {inner}
-      </a>
-    );
-  if (item.onClick)
-    return (
-      <button type="button" className="ui-bcr__link" onClick={item.onClick} onPointerEnter={fullTitle(item.label)}>
-        {inner}
-      </button>
-    );
-  return (
-    <span className="ui-bcr__link" data-static="" onPointerEnter={fullTitle(item.label)}>
-      {inner}
-    </span>
-  );
-}
-
-/** The full name as a tooltip – only while it is cut short */
-const fullTitle = (label: string) => (e: MouseEvent<HTMLElement>) => {
-  const text = e.currentTarget.querySelector<HTMLElement>("[data-label]");
-  if (!text) return;
-  if (text.scrollWidth > text.clientWidth + 1) e.currentTarget.title = label;
-  else e.currentTarget.removeAttribute("title");
-};
-
-/** The width the crumbs want: each at its full name, but no more than the 200px a label may take */
-function need(ol: HTMLElement) {
-  let sum = 0;
-  for (const li of Array.from(ol.children) as HTMLElement[]) {
-    const label = li.querySelector<HTMLElement>("[data-label]");
-    const box = li.getBoundingClientRect().width;
-    sum += label ? box - label.getBoundingClientRect().width + Math.min(label.scrollWidth, CAP) : box;
-  }
-  return sum;
-}
-const CAP = 200;
-
-/* ---------- The folded crumbs: … and its menu ---------- */
-
-function More({ items }: { items: BreadcrumbItem[] }) {
-  const uid = useId();
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-
-  const rows = () => Array.from(panel.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? []);
-  const close = (refocus: boolean) => {
-    setOpen(false);
-    if (refocus) button.current?.focus({ preventScroll: true });
-  };
-
-  // Into the top layer under the button, before paint; the first row takes the focus
-  useLayoutEffect(() => {
-    const el = panel.current;
-    const b = button.current;
-    if (!open || !el || !b) return;
-    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
-    const update = () => place(el, b.getBoundingClientRect());
-    update();
-    rows()[0]?.focus({ preventScroll: true });
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-      if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
-    };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // A press outside closes it
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!panel.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", down, true);
-    return () => document.removeEventListener("pointerdown", down, true);
-  }, [open]);
-
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const all = rows();
-    const at = all.indexOf(document.activeElement as HTMLElement);
-    const go = (i: number) => all[(i + all.length) % all.length]?.focus();
-    if (e.key === "ArrowDown") go(at + 1);
-    else if (e.key === "ArrowUp") go(at - 1);
-    else if (e.key === "Home") go(0);
-    else if (e.key === "End") go(all.length - 1);
-    else if (e.key === "Escape") close(true);
-    else if (e.key === "Tab") return setOpen(false);
-    else return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const pick = (item: BreadcrumbItem) => (e: MouseEvent<HTMLElement>) => {
-    item.onClick?.(e);
-    close(!item.href);
-  };
-
-  return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        className="ui-bcr__more"
-        aria-label={items.length === 1 ? "Show 1 more crumb" : \`Show \${items.length} more crumbs\`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? \`\${uid}-menu\` : undefined}
-        title={items.map((i) => i.label).join(" / ")}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown" && !open) {
-            e.preventDefault();
-            setOpen(true);
-          }
-        }}
-      >
-        <MoreIcon />
-      </button>
-      {open && (
-        <div ref={panel} id={\`\${uid}-menu\`} className="ui-bcr__menu" role="menu" aria-label="More crumbs" popover="manual" onKeyDown={onKey}>
-          {items.map((item, i) => {
-            const body = (
-              <>
-                <span className="ui-bcr__menu-icon" aria-hidden="true">
-                  {item.icon != null ? <Glyph icon={item.icon} /> : <NestIcon />}
-                </span>
-                <span className="ui-bcr__menu-label" dir="auto">
-                  {item.label}
-                </span>
-              </>
-            );
-            const style = { "--depth": Math.min(i, 3) } as CSSProperties;
-            return item.href ? (
-              <a key={i} role="menuitem" tabIndex={-1} className="ui-bcr__menu-item" style={style} href={item.href} title={item.label} onClick={pick(item)}>
-                {body}
-              </a>
-            ) : (
-              <button
-                key={i}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                className="ui-bcr__menu-item"
-                style={style}
-                title={item.label}
-                aria-disabled={item.onClick ? undefined : true}
-                onClick={item.onClick ? pick(item) : undefined}
-              >
-                {body}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Under the button, or above it when there is no room; pushed inside the window */
-function place(el: HTMLElement, r: DOMRect) {
-  const pad = 8;
-  const gap = 6;
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const vh = window.innerHeight;
-  el.style.maxHeight = "";
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  const below = vh - r.bottom - gap - pad;
-  const above = r.top - gap - pad;
-  const down = below >= h || below >= above;
-  const fit = Math.max(120, Math.min(h, down ? below : above));
-  const rtl = getComputedStyle(el).direction === "rtl";
-  let left = rtl ? r.right - w : r.left - 4;
-  left = Math.min(Math.max(pad, left), vw - pad - w);
-  el.style.top = \`\${Math.round(down ? r.bottom + gap : r.top - gap - fit)}px\`;
-  el.style.left = \`\${Math.round(left)}px\`;
-  if (h > fit) el.style.maxHeight = \`\${fit}px\`;
-  el.dataset.side = down ? "bottom" : "top";
-}
-
-/* ---------- Icons ---------- */
-
-const isHugeIcon = (icon: unknown): icon is HugeIcon =>
-  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
-
-/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
-function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
-  if (!isHugeIcon(icon)) return <>{icon}</>;
-  return (
-    <svg viewBox="0 0 24 24" fill="none" focusable="false">
-      {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { ...attrs, key: String(key ?? i) }))}
-    </svg>
-  );
-}
-
-/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-      <path d="M9 6s6 4.42 6 6-6 6-6 6" />
-    </svg>
-  );
-}
-function MoreIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
-      <path d="M6 12.5V12m12 .5V12m-6 .5V12m-5 .5a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm12 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm-6 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Z" />
-    </svg>
-  );
-}
-function NestIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-      <path d="M19 15h-7c-3.77 0-5.66 0-6.83-1.17C4 12.66 4 10.77 4 7V4" />
-      <path d="M15 20s5-3.68 5-5-5-5-5-5" />
-    </svg>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-bcr (see Theming in the docs) */
-.ui-bcr {
-  --ui-bcr-ink: var(--aui-ink, #171717);
-  --ui-bcr-muted: var(--aui-muted, #737373);
-  --ui-bcr-faint: var(--aui-placeholder, #c4c4c4);
-  --ui-bcr-wash: #f0f0f0;
-  --ui-bcr-surface: var(--aui-overlay, var(--aui-surface, #ffffff));
-  --ui-bcr-text: var(--aui-ink, #262626);
-  --ui-bcr-icon: var(--aui-muted, #8f8f8f);
-  --ui-bcr-glow: #f4f4f5;
-  --ui-bcr-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(0, 0, 0, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.06));
-  --ui-bcr-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-bcr-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  --ui-bcr-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-
-  display: block;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 20px;
-  font-weight: 400;
-  color: var(--ui-bcr-muted);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-bcr *, .ui-bcr *::before, .ui-bcr *::after { box-sizing: border-box; }
-
-/* One line; the crumbs shorten before anything wraps */
-.ui-bcr__list {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  white-space: nowrap;
-}
-/* The other crumbs keep their names (each capped at 200px, and folded into … when the row is short); only the
-   current page shortens to fit */
-.ui-bcr__item { display: flex; flex: none; align-items: center; min-width: 0; }
-.ui-bcr__item[data-current] { flex: 0 1 auto; }
-
-.ui-bcr__sep {
-  display: grid;
-  flex: none;
-  place-items: center;
-  min-width: 20px;
-  padding: 0 2px;
-  color: var(--ui-bcr-faint);
-  user-select: none;
-}
-.ui-bcr__sep > svg { display: block; width: 14px; height: 14px; }
-.ui-bcr__sep > svg:dir(rtl) { transform: scaleX(-1); }
-
-/* The links: quiet text that turns to ink on hover */
-.ui-bcr__link,
-.ui-bcr__current {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-bcr-radius);
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.ui-bcr__link { cursor: pointer; transition: color 120ms ease; }
-.ui-bcr__link[data-static] { cursor: default; }
-.ui-bcr__link:not([data-static]):hover { color: var(--ui-bcr-ink); }
-.ui-bcr__link:focus-visible,
-.ui-bcr__more:focus-visible { outline: 2px solid var(--ui-bcr-focus); outline-offset: 2px; }
-.ui-bcr__current { font-weight: 500; color: var(--ui-bcr-ink); cursor: default; animation: ui-bcr-in 260ms var(--ui-bcr-ease) both; }
-
-/* Long names shorten with … – the full one on hover */
-.ui-bcr__label { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-bcr__current .ui-bcr__label { max-width: none; }
-.ui-bcr__icon { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
-.ui-bcr__icon > svg, .ui-bcr__icon > img { display: block; width: 14px; height: 14px; }
-
-/* The … for the folded crumbs */
-.ui-bcr__more {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 26px;
-  height: 22px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-bcr-radius);
-  background: none;
-  color: var(--ui-bcr-muted);
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.ui-bcr__more:hover, .ui-bcr__more[aria-expanded="true"] { background: var(--ui-bcr-wash); color: var(--ui-bcr-ink); }
-.ui-bcr__more > svg { display: block; width: 16px; height: 16px; }
-
-/* The menu with the folded crumbs: the Dropdown Menu's card in the top layer */
-.ui-bcr__menu {
-  position: fixed;
-  inset: auto;
-  z-index: 1000;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 1px;
-  box-sizing: border-box;
-  min-width: 180px;
-  max-width: min(320px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
-  margin: 0;
-  padding: 5px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-lg, 10px) + 4px);
-  background: var(--ui-bcr-surface);
-  box-shadow: var(--ui-bcr-shadow);
-  color: var(--ui-bcr-text);
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 20px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-font-smoothing: antialiased;
-  transform-origin: top left;
-  animation: ui-bcr-menu 220ms var(--ui-bcr-ease) both;
-}
-.ui-bcr__menu::backdrop { display: none; }
-.ui-bcr__menu[data-side="top"] { transform-origin: bottom left; animation-name: ui-bcr-menu-up; }
-.ui-bcr__menu-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 34px;
-  margin: 0;
-  padding: 0 10px 0 calc(10px + var(--depth, 0) * 12px);
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 4px);
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: start;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.ui-bcr__menu-item:hover:not([aria-disabled]), .ui-bcr__menu-item:focus { background: var(--ui-bcr-glow); color: var(--ui-bcr-ink); outline: none; }
-.ui-bcr__menu-item:focus-visible { outline: 2px solid var(--ui-bcr-focus); outline-offset: -2px; }
-.ui-bcr__menu-item[aria-disabled] { cursor: default; }
-.ui-bcr__menu-icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--ui-bcr-icon); }
-.ui-bcr__menu-icon > svg, .ui-bcr__menu-icon > img { display: block; width: 16px; height: 16px; }
-.ui-bcr__menu-icon > svg:dir(rtl) { transform: scaleX(-1); }
-.ui-bcr__menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-
-@keyframes ui-bcr-in { from { opacity: 0; transform: translateX(-4px); } }
-@keyframes ui-bcr-menu { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
-@keyframes ui-bcr-menu-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
-
-/* Touch screens: crumbs and rows a finger can hit, without moving the text */
-@media (pointer: coarse) {
-  .ui-bcr__link:not([data-static]) { position: relative; }
-  .ui-bcr__link:not([data-static])::after { content: ""; position: absolute; inset: -10px -4px; }
-  .ui-bcr__more::after { content: ""; position: absolute; inset: -8px -6px; }
-  .ui-bcr__menu-item { min-height: 42px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-bcr__current, .ui-bcr__menu { animation: none; }
-  .ui-bcr__link, .ui-bcr__more, .ui-bcr__menu-item { transition-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-bcr {
-  --ui-bcr-ink: var(--aui-ink, #ededed);
-  --ui-bcr-muted: var(--aui-muted, #8f8f8f);
-  --ui-bcr-faint: var(--aui-placeholder, #52525b);
-  --ui-bcr-wash: rgba(255, 255, 255, 0.06);
-  --ui-bcr-surface: var(--aui-overlay, var(--aui-surface, #19191b));
-  --ui-bcr-text: var(--aui-ink, #e4e4e7);
-  --ui-bcr-icon: var(--aui-muted, #8b8b92);
-  --ui-bcr-glow: #26262a;
-  --ui-bcr-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.6));
-  --ui-bcr-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  color-scheme: dark;
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -3696,7 +2529,7 @@ const css = /* css */ \`
   --ui-tlc-shine: #ffffff;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 

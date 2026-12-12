@@ -2,7 +2,13 @@ import { existsSync, readFileSync } from 'node:fs'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
-import { fileOf, search, sections, implementationPrompt } from './catalog.js'
+import {
+  fileOf,
+  search,
+  sections,
+  topics,
+  implementationPrompt,
+} from './catalog.js'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const items = JSON.parse(read('.cache/catalog.json'))
@@ -63,7 +69,9 @@ function metadata(item) {
   return {
     ...item,
     hasPreview: existsSync(reference(item)),
-    sources: item.tier === 'Free' ? ['mit'] : ['local-demo', 'pro'],
+    sources: { Free: ['mit'], Pro: ['local-demo', 'pro'], Original: ['mit'] }[
+      item.tier
+    ],
     styles: item.clean ? ['clean', 'classic'] : undefined,
   }
 }
@@ -82,11 +90,12 @@ function register(name, description, inputSchema, run) {
 
 register(
   'search_ui',
-  'Find UI patterns by English keywords, section or license. localOnly includes MIT items and original demos.',
+  'Find UI patterns by English keywords, section, topic or license. Topics: chat, hitl (approvals, questions, permissions), runs, multi, tools, context, cost, quality. localOnly includes MIT items and original demos.',
   {
     query: z.string().optional(),
     section: z.enum(sections).optional(),
-    tier: z.enum(['Free', 'Pro']).optional(),
+    topic: z.enum(Object.keys(topics)).optional(),
+    tier: z.enum(['Free', 'Pro', 'Original']).optional(),
     localOnly: z.boolean().optional(),
     offset: z.number().int().min(0).default(0),
     limit: z.number().int().min(1).max(50).default(10),
@@ -145,6 +154,13 @@ register(
           ' */\n' +
           read('vendor/affectui/' + fileOf(item, style)),
       )
+    if (item.tier === 'Original')
+      return source === 'local'
+        ? result(
+            '// Agent UI original, MIT. See imports for dependencies.\n' +
+              read('examples/' + item.id + '.jsx'),
+          )
+        : result('Originals have no upstream source. Use source=local.', true)
     if (source === 'local')
       return result(
         '// Independent example. See imports for dependencies.\n' +

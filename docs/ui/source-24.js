@@ -1,4 +1,770 @@
-System.register([],(function(e,t){"use strict";return{execute:(function(){e("s",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+System.register([],(function(e,t){"use strict";return{execute:(function(){e("r",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+
+const styles = \`.demo-running-now {
+  container-type: inline-size;
+  color-scheme: dark;
+  max-width: 510px;
+  width: 100%;
+  margin: auto;
+  color: #ededee;
+  font:
+    500 12px/1.45 "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  & * {
+    box-sizing: border-box;
+  }
+  & :is(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    border: 0;
+    background: transparent;
+    border-radius: 6px;
+    padding: 4px 7px;
+    min-width: 0;
+  }
+  & button {
+    text-align: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  & button:hover,
+  & button[aria-pressed="true"] {
+    background-color: #ffffff14;
+    color: white;
+  }
+  & button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  & small {
+    color: #a3a3aa;
+    font-size: 0.9em;
+  }
+  & b {
+    font-weight: 620;
+  }
+  & svg {
+    flex-shrink: 0;
+  }
+  & .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  & .end {
+    margin-left: auto;
+  }
+  & .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  & .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  & .panel {
+    border: 1px solid #2c2c30;
+    background: #1d1d1f;
+    border-radius: 13px;
+    padding: 14px;
+    box-shadow: 0 3px 8px #0001;
+  }
+  & .rule {
+    border-top: 1px solid #353539;
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+  & .ok {
+    color: #68d79b;
+  }
+  & .warn {
+    color: #ffb455;
+  }
+  & .strong {
+    background: #eee;
+    color: #17171a;
+    font-weight: 600;
+  }
+
+  @container (max-width:460px) {
+    & .panel {
+      padding: 10px;
+    }
+    & .row {
+      gap: 5px;
+    }
+    & .mobile-stack {
+      grid-template-columns: 1fr;
+      display: grid;
+    }
+    & .wide {
+      display: none;
+    }
+  }
+}
+\`
+
+export default function RunningNow() {
+  const [open, toggle] = useState(true),
+    [statuses, set] = useState([1, 2, 1, 0, 1]),
+    [review, show] = useState(false),
+    [expanded, expand] = useState(false)
+  return (
+    <div className="demo-running-now">
+      <style>{styles}</style>
+      <div className="stack">
+        <div className="panel row">
+          <b>◩　Acme / Agents</b>
+          <button
+            className="end"
+            aria-expanded={open}
+            onClick={() => toggle(!open)}
+          >
+            ◉ {statuses.filter((x) => x === 1).length} running　·　
+            {statuses.includes(2) ? '1 needs you' : 'All clear'}{' '}
+            {open ? '⌃' : '⌄'}
+          </button>
+        </div>
+        {open && (
+          <div
+            className="panel stack end"
+            style={{ width: expanded ? '100%' : 'min(100%,310px)' }}
+          >
+            <small>BACKGROUND TASKS　5</small>
+            {[
+              'Ingest pipeline',
+              'Refund review',
+              'Weekly report',
+              'Dependency upgrade',
+              'Lead enrichment',
+            ].map((x, i) => (
+              <div className="row" key={x}>
+                <span className={statuses[i] === 2 ? 'warn' : 'ok'}>◷</span>
+                <div className="grow">
+                  <b>{x}</b>
+                  <br />
+                  <small>
+                    {statuses[i] === 0 ? 'Paused · ' : ''}
+                    {
+                      [
+                        'Writing the index',
+                        'Approve a $240 refund',
+                        'Checking numbers',
+                        'Running 212 tests',
+                        'Finding titles',
+                      ][i]
+                    }
+                  </small>
+                </div>
+                <button
+                  disabled={statuses[i] === 3}
+                  onClick={() =>
+                    statuses[i] === 2
+                      ? show(!review)
+                      : set(statuses.map((v, k) => (k === i ? 1 - v : v)))
+                  }
+                >
+                  {['Resume', 'Pause', 'Open', 'Approved'][statuses[i]]}
+                </button>
+              </div>
+            ))}
+            {review && (
+              <button
+                className="strong"
+                onClick={() => {
+                  set(statuses.map((x) => (x === 2 ? 3 : x)))
+                  show(false)
+                }}
+              >
+                Approve $240 refund
+              </button>
+            )}
+            <button className="rule" onClick={() => expand(!expanded)}>
+              {expanded ? 'Collapse' : 'Open Tasks　›'}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("s",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+
+const styles = \`.demo-scheduled-runs {
+  container-type: inline-size;
+  color-scheme: dark;
+  max-width: 635px;
+  width: 100%;
+  margin: auto;
+  color: #ededee;
+  font:
+    500 10px/1.45 "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  & * {
+    box-sizing: border-box;
+  }
+  & :is(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    border: 0;
+    background: transparent;
+    border-radius: 6px;
+    padding: 4px 7px;
+    min-width: 0;
+  }
+  & button {
+    text-align: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  & button:hover,
+  & button[aria-pressed="true"] {
+    background-color: #ffffff14;
+    color: white;
+  }
+  & button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  & small {
+    color: #a3a3aa;
+    font-size: 0.9em;
+  }
+  & b {
+    font-weight: 620;
+  }
+  & svg {
+    flex-shrink: 0;
+  }
+  & .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  & .end {
+    margin-left: auto;
+  }
+  & .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  & .panel {
+    border: 1px solid #2c2c30;
+    background: #1d1d1f;
+    border-radius: 13px;
+    padding: 14px;
+    box-shadow: 0 3px 8px #0001;
+  }
+  & .tile {
+    border-radius: 8px;
+    background: #272729;
+    border: 1px solid #313134;
+    padding: 9px;
+  }
+  & .tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  & .grid {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & .scroll {
+    overflow: auto;
+    max-width: 100%;
+    scrollbar-width: thin;
+  }
+  & .center {
+    text-align: center;
+  }
+  & .node {
+    padding: 10px;
+    border: 1px solid #303034;
+    border-radius: 9px;
+    background: #1c1c1f;
+    box-shadow: 0 2px 3px #0002;
+  }
+
+  @container (max-width:460px) {
+    & .panel {
+      padding: 10px;
+    }
+    & .row {
+      gap: 5px;
+    }
+    & .mobile-stack {
+      grid-template-columns: 1fr;
+      display: grid;
+    }
+    & .wide {
+      display: none;
+    }
+  }
+}
+\`
+function Bar({ value, color = '#419dfa', height = 6 }) {
+  return (
+    <div
+      style={{
+        height,
+        background: '#ffffff11',
+        borderRadius: 4,
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          width: Math.min(100, value) + '%',
+          height: '100%',
+          background: color,
+          transition: 'width .4s',
+        }}
+      />
+    </div>
+  )
+}
+function Tabs({ labels, value, onChange }) {
+  return (
+    <div className="tabs">
+      {labels.map((label, i) => (
+        <button
+          key={label}
+          aria-pressed={i === value}
+          onClick={() => onChange(i)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+export default function ScheduledRuns() {
+  const tasks = [
+      'Public API docs',
+      'Fix the flaky checkout suite',
+      'Support themes for October',
+      'Split billing into a service',
+      'November changelog',
+      'Upgrade to React 19',
+      'Triage 120 open issues',
+      'Ship the v3.0 release',
+      'Q4 metrics report',
+      'Rebuild help center search',
+    ],
+    loads = [45, 35, 25, 90, 20, 30, 25, 60, 40, 20]
+  const [slots, save] = useState([-1, -1, -1, -1, -1, 0, 1, 2, 3, 7]),
+    [active, set] = useState(0),
+    [mode, toggle] = useState(0)
+  function used(slot, data) {
+    return data.reduce((n, v, i) => n + (v === slot ? loads[i] : 0), 0)
+  }
+  function assign(id) {
+    if (used(id, slots) + loads[active] <= 100)
+      save(slots.map((x, i) => (i === active ? id : x)))
+  }
+  function auto() {
+    const next = [...slots]
+    next.forEach((x, i) => {
+      if (x < 0)
+        next[i] =
+          Array.from({ length: 9 }, (_, j) => j).find(
+            (j) => used(j, next) + loads[i] <= 100,
+          ) ?? -1
+    })
+    save(next)
+  }
+  function cards(id) {
+    return tasks.map(
+      (x, i) =>
+        slots[i] === id && (
+          <button
+            className="node stack"
+            key={x}
+            aria-pressed={id === -1 && active === i}
+            onClick={(e) => {
+              e.stopPropagation()
+              set(i)
+              if (id !== -1) save(slots.map((v, k) => (k === i ? -1 : v)))
+            }}
+          >
+            <b>{x}</b>
+            <small>Codex · {loads[i]}%</small>
+          </button>
+        ),
+    )
+  }
+  return (
+    <div className="demo-scheduled-runs">
+      <style>{styles}</style>
+      <div className="stack">
+        <div className="row">
+          <b>This week</b>
+          <small>5-hour sessions</small>
+          <span className="end" />
+          <Tabs
+            labels={['✦ Auto', 'Manual']}
+            value={mode}
+            onChange={(i) => {
+              toggle(i)
+              if (!i) auto()
+            }}
+          />
+        </div>
+        <div className="scroll">
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4,1fr)',
+              gap: 5,
+              minWidth: 490,
+            }}
+          >
+            <div
+              className="stack panel"
+              style={{ gridRow: 'span 4', padding: 5 }}
+            >
+              To schedule　{slots.filter((x) => x < 0).length}
+              {cards(-1)}
+            </div>
+            {['TUE 27', 'WED 28', 'THU 29'].map((d) => (
+              <small key={d}>{d}</small>
+            ))}
+            {Array.from({ length: 9 }, (_, i) => (
+              <div
+                className="tile stack"
+                key={i}
+                onClick={() => assign(i)}
+                style={{ minHeight: 94, cursor: 'pointer', padding: 4 }}
+              >
+                {cards(i)}
+                <div style={{ marginTop: 'auto' }}>
+                  <Bar value={used(i, slots)} color="#777" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { Grid3X3, Circle } from 'lucide-react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+function Grid({ children, n = 2 }) {
+  return (
+    <div className="g" style={{ '--cols': n }}>
+      {children}
+    </div>
+  )
+}
+function Tag({ children, color = '#64baff' }) {
+  return (
+    <span
+      style={{
+        fontSize: '0.86em',
+        borderRadius: 5,
+        padding: '3px 6px',
+        background: color + '20',
+        color,
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+export default function SelfReviewLoop({ onAction }) {
+  const colors = [
+    '#519bff',
+    '#9765ef',
+    '#ed5095',
+    '#ed9b32',
+    '#18c6b0',
+    '#929195',
+  ]
+  const [at, A] = useState(-1)
+  const pick = (i) => {
+    A(i === at ? -1 : i)
+    onAction?.(i)
+  }
+  const round = at < 0 ? 2 : at,
+    scores = [58, 74, 91]
+  return (
+    <div
+      className="ex-self-review-loop"
+      style={{ width: '100%', maxWidth: 680 }}
+    >
+      <style>{\`.ex-self-review-loop{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-self-review-loop *{box-sizing:border-box;min-width:0}
+.ex-self-review-loop :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-self-review-loop :is(button,select,summary){cursor:pointer}
+.ex-self-review-loop button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-self-review-loop button:hover,.ex-self-review-loop button[aria-pressed=true]{background:#8883}
+.ex-self-review-loop button:disabled{opacity:.4;cursor:default}
+.ex-self-review-loop .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-self-review-loop .primary:hover{opacity:.84}
+.ex-self-review-loop .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-self-review-loop .r+.r{margin-top:9px}
+.ex-self-review-loop .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-self-review-loop .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-self-review-loop .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-self-review-loop .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-self-review-loop .tabs button[aria-pressed=true],.ex-self-review-loop .tabs button:hover{color:inherit;background:#8883}
+.ex-self-review-loop small,.ex-self-review-loop .quiet{color:var(--dim);font-weight:430}
+.ex-self-review-loop small{font-size:11.5px}
+.ex-self-review-loop .push{margin-left:auto}
+.ex-self-review-loop .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-self-review-loop hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-self-review-loop progress{accent-color:var(--blue)}
+.ex-self-review-loop :is(h2,h3,p){margin:0}
+.ex-self-review-loop button svg{flex:none}
+.ex-self-review-loop option{background:var(--plate)}
+@container(max-width:620px){.ex-self-review-loop .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-self-review-loop .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-self-review-loop *{animation:none!important;transition:none!important}}
+.ex-self-review-loop .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-self-review-loop .line+.line{border-top:1px solid var(--line)}.ex-self-review-loop button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-self-review-loop .strip{overflow:auto}.ex-self-review-loop .dot{width:7px;height:7px;border-radius:2px;flex:none}\`}</style>
+      <div className="box">
+        <Row>
+          <Grid3X3 size={14} color="#389bf8" />
+          <b>Self-review</b>
+          <small>Launch email for Pricing v2</small>
+          <span className="push" />
+          <Tag color="#2abd77">
+            {round === 2 ? 'Passed in 3 rounds' : 'Revision ' + (round + 1)}
+          </Tag>
+        </Row>
+        <hr />
+        <Grid>
+          <div
+            style={{
+              position: 'relative',
+              maxWidth: 240,
+              margin: 'auto',
+              width: '100%',
+            }}
+          >
+            <svg viewBox="0 0 200 200">
+              {scores.map((s, i) => (
+                <circle
+                  key={s}
+                  cx={100}
+                  cy={100}
+                  r={65 + i * 12}
+                  fill="none"
+                  stroke={i > round ? '#8883' : colors[i % 2]}
+                  strokeWidth="4"
+                  strokeDasharray={s + ' 100'}
+                  pathLength="100"
+                  transform="rotate(-90 100 100)"
+                />
+              ))}
+            </svg>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'grid',
+                placeContent: 'center',
+                textAlign: 'center',
+              }}
+            >
+              <b className="big">{scores[round]}</b>
+              {round === 2 ? 'Passed' : 'Review'}
+            </div>
+          </div>
+          <div>
+            <Row>
+              <Tag>Writer</Tag>
+              <Tag color={colors[1]}>Critic</Tag>
+            </Row>
+            {[
+              'Too long, no price in the subject',
+              'Tone too formal for our list',
+              'Clear, on brand, one call to action',
+            ].map((s, i) => (
+              <button
+                className="line"
+                aria-pressed={round === i}
+                key={s}
+                onClick={() => pick(i)}
+              >
+                <Circle size={13} color={i === 2 ? '#2abd77' : colors[1]} />
+                {s}
+                <b className="push">{scores[i]}</b>
+              </button>
+            ))}
+            <hr />
+            <small>
+              {
+                [
+                  'Our new pricing options are here',
+                  'Introducing the new $19 plan',
+                  'Meet Pro. More room for $19.',
+                ][round]
+              }
+            </small>
+          </div>
+        </Grid>
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+function Meter({ v, color = '#46aaff' }) {
+  return (
+    <div
+      style={{
+        height: 5,
+        borderRadius: 10,
+        background: '#8883',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          background: color,
+          width: v + '%',
+          height: '100%',
+          transition: 'width .3s',
+        }}
+      />
+    </div>
+  )
+}
+export default function SetupGuide({ onAction }) {
+  const [done, D] = useState(['Verify your email']),
+    [open, O] = useState(0)
+  const groups = [
+    [
+      'Set up your workspace',
+      'Choose a workspace name',
+      'Invite teammates',
+      'Connect your calendar',
+    ],
+    ['Set up billing', 'Select a plan', 'Add billing details'],
+    ['Verify your account', 'Verify your email'],
+  ]
+  return (
+    <div className="ex-setup-guide" style={{ width: '100%', maxWidth: 390 }}>
+      <style>{\`.ex-setup-guide{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-setup-guide *{box-sizing:border-box;min-width:0}
+.ex-setup-guide :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-setup-guide :is(button,select,summary){cursor:pointer}
+.ex-setup-guide button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-setup-guide button:hover,.ex-setup-guide button[aria-pressed=true]{background:#8883}
+.ex-setup-guide button:disabled{opacity:.4;cursor:default}
+.ex-setup-guide .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-setup-guide .primary:hover{opacity:.84}
+.ex-setup-guide .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-setup-guide .r+.r{margin-top:9px}
+.ex-setup-guide .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-setup-guide .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-setup-guide .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-setup-guide .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-setup-guide .tabs button[aria-pressed=true],.ex-setup-guide .tabs button:hover{color:inherit;background:#8883}
+.ex-setup-guide small,.ex-setup-guide .quiet{color:var(--dim);font-weight:430}
+.ex-setup-guide small{font-size:11.5px}
+.ex-setup-guide .push{margin-left:auto}
+.ex-setup-guide .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-setup-guide hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-setup-guide progress{accent-color:var(--blue)}
+.ex-setup-guide :is(h2,h3,p){margin:0}
+.ex-setup-guide button svg{flex:none}
+.ex-setup-guide option{background:var(--plate)}
+@container(max-width:620px){.ex-setup-guide .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-setup-guide .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-setup-guide *{animation:none!important;transition:none!important}}
+\`}</style>
+      <div className="box">
+        <Row>
+          <b>Setup guide</b>
+          <small className="push">{done.length}/6</small>
+        </Row>
+        <br />
+        <Meter v={(done.length * 100) / 6} />
+        <hr />
+        {groups.map(([title, ...rows], i) => (
+          <div className={open === i ? 'box' : ''} key={title}>
+            <button
+              aria-expanded={open === i}
+              onClick={() => O(open === i ? -1 : i)}
+              style={{
+                width: '100%',
+                justifyContent: 'space-between',
+                background: 'none',
+                border: 0,
+                textDecoration: rows.every((t) => done.includes(t))
+                  ? 'line-through'
+                  : '',
+              }}
+            >
+              {title} <ChevronDown size={14} />
+            </button>
+            {i === open &&
+              rows.map((t) => (
+                <label
+                  className="r"
+                  key={t}
+                  style={{
+                    textDecoration: done.includes(t) ? 'line-through' : 'none',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={done.includes(t)}
+                    onChange={() =>
+                      D(
+                        done.includes(t)
+                          ? done.filter((x) => x !== t)
+                          : [...done, t],
+                      )
+                    }
+                  />
+                  {t}
+                </label>
+              ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 
 const styles = \`.demo-source-map {
@@ -252,7 +1018,7 @@ export default function SourceMap() {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState, useId } from 'react'
 function Row({ children, ...p }) {
   return (
@@ -426,7 +1192,7 @@ export default function StatCard({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 function Row({ children, ...p }) {
   return (
@@ -738,651 +1504,6 @@ export default function ThreatModel({ onAction }) {
               edges.filter(related).length +
               ' connections'}
         </small>
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useEffect, useRef, useState } from 'react'
-import {
-  CircleCheck,
-  CloudUpload,
-  Loader,
-  RefreshCw,
-  Save,
-  Trash2,
-  TriangleAlert,
-  X,
-} from 'lucide-react'
-
-const kinds = {
-  save: [Save, '#58b8ff', 'Draft saved', 'Q3 Board Report · v4', null],
-  delete: [Trash2, '#ff7a85', 'File deleted', 'forecast-old.xlsx', 'Undo'],
-  upload: [CloudUpload, '#5ed39e', 'Report uploaded', 'Shared with Finance', 'View'],
-  sync: [RefreshCw, '#ffb454', 'Sync paused', 'Drive asked to re-connect', 'Retry'],
-}
-const life = 6000
-let next = 4
-
-export default function Toaster({ onAction }) {
-  const [toasts, setToasts] = useState([
-    // Seed toasts stay until dismissed so the stack is visible on first paint.
-    { id: 1, kind: 'sync', sticky: true },
-    { id: 2, kind: 'save', sticky: true },
-    { id: 3, kind: 'upload', sticky: true },
-  ])
-  const [open, setOpen] = useState(false)
-  const paused = useRef(false)
-  const close = (id) => setToasts((list) => list.filter((t) => t.id !== id))
-  const push = (kind) => {
-    setToasts((list) => [...list, { id: next++, kind, at: Date.now() }].slice(-4))
-    onAction?.(kind)
-  }
-  // Expire toasts while the stack is not hovered; restart their clocks after a hover.
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (paused.current) return
-      setToasts((list) => list.filter((t) => t.sticky || Date.now() - t.at < life))
-    }, 250)
-    return () => clearInterval(timer)
-  }, [])
-  const hover = (on) => {
-    paused.current = on
-    setOpen(on)
-    if (!on) setToasts((list) => list.map((t) => ({ ...t, at: Date.now() })))
-  }
-  const shown = toasts.slice().reverse()
-
-  return (
-    <div className="ex-toaster">
-      <style>{css}</style>
-      <div className="tt-doc">
-        <header>
-          <b>Q3 Board Report</b>
-          <small>Edited just now</small>
-        </header>
-        <div className="tt-actions">
-          <button type="button" onClick={() => push('save')}>
-            <Save size={15} /> Save
-          </button>
-          <button type="button" onClick={() => push('upload')}>
-            <CloudUpload size={15} /> Upload
-          </button>
-          <button type="button" onClick={() => push('sync')}>
-            <RefreshCw size={15} /> Sync
-          </button>
-          <button type="button" className="danger" onClick={() => push('delete')}>
-            <Trash2 size={15} /> Delete
-          </button>
-        </div>
-      </div>
-      <ol
-        className="tt-stack"
-        data-open={open || undefined}
-        style={{ '--count': shown.length }}
-        onMouseEnter={() => hover(true)}
-        onMouseLeave={() => hover(false)}
-        onFocus={() => hover(true)}
-        onBlur={() => hover(false)}
-        aria-live="polite"
-      >
-        {shown.map((toast, depth) => {
-          const [Icon, tint, title, text, action] = kinds[toast.kind]
-          const Lead = toast.kind === 'sync' ? TriangleAlert : toast.kind === 'upload' ? CircleCheck : Icon
-          return (
-            <li key={toast.id} style={{ '--i': depth, '--tint': tint }} aria-hidden={!open && depth > 0}>
-              <span className="tt-icon">
-                {toast.kind === 'save' ? <Loader size={16} className="spin" /> : <Lead size={16} />}
-              </span>
-              <span className="tt-copy">
-                <b>{title}</b>
-                <small>{text}</small>
-              </span>
-              {action && (
-                <button type="button" className="tt-act" onClick={() => close(toast.id)}>
-                  {action}
-                </button>
-              )}
-              <button type="button" className="tt-x" aria-label="Dismiss" onClick={() => close(toast.id)}>
-                <X size={13} />
-              </button>
-              {!toast.sticky && (
-                <i className="tt-time" style={{ animationPlayState: open ? 'paused' : 'running' }} key={toast.at} />
-              )}
-            </li>
-          )
-        })}
-      </ol>
-    </div>
-  )
-}
-
-const css = \`
-.ex-toaster{--plate:light-dark(#fff,#1c1d21);--ink:light-dark(#18181b,#f1f2f4);--dim:light-dark(#6b6b73,#a3a6ad);--line:light-dark(#e4e4e8,#2f3138);width:min(100%,420px);display:grid;gap:16px;font:500 13px/1.45 Inter,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink);text-align:left}
-.ex-toaster *{box-sizing:border-box;min-width:0}
-.ex-toaster button{font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px}
-.tt-doc{background:var(--plate);border:1px solid var(--line);border-radius:14px;padding:14px}
-.tt-doc header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
-.tt-doc small,.tt-copy small{color:var(--dim);font-size:12px;font-weight:450}
-.tt-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.tt-actions button{border:1px solid var(--line);background:light-dark(#f6f6f8,#24262b);padding:8px 6px;transition:background .2s}
-.tt-actions button:hover{background:light-dark(#ececf0,#2d3036)}
-.tt-actions .danger{color:#ff7a85}
-.tt-stack{list-style:none;margin:0;padding:24px 0 0;display:grid;align-content:end}
-.tt-stack li{grid-area:1/1;align-self:end;position:relative;display:flex;align-items:center;gap:11px;padding:12px 12px 14px;border-radius:13px;background:var(--plate);border:1px solid var(--line);box-shadow:0 10px 30px -12px #0008;overflow:hidden;
- transform:translateY(calc(var(--i) * -12px)) scale(calc(1 - var(--i) * .05));z-index:calc(10 - var(--i));transition:transform .4s cubic-bezier(.2,.9,.3,1),opacity .3s;animation:tt-in .45s cubic-bezier(.2,.9,.3,1)}
-.tt-stack[data-open] li{transform:translateY(calc(var(--i) * -100% - var(--i) * 8px))}
-.tt-stack li>*{transition:opacity .25s}
-.tt-stack:not([data-open]) li:not(:first-child)>*{opacity:0}
-.tt-stack:not([data-open]) li:nth-child(n+4){opacity:0}
-.tt-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;flex:none;color:var(--tint);background:color-mix(in srgb,var(--tint) 16%,transparent)}
-.tt-copy{display:grid;flex:1}
-.tt-act{border:1px solid var(--line);background:none;padding:5px 10px;font-size:12px}
-.tt-act:hover{background:light-dark(#f1f1f4,#2a2c31)}
-.tt-x{border:0;background:none;color:var(--dim);padding:4px}
-.tt-x:hover{color:var(--ink)}
-.tt-time{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--tint);transform-origin:left;animation:tt-life \${life}ms linear forwards;opacity:.7}
-.ex-toaster .spin{animation:tt-spin 1.4s linear 2;}
-@keyframes tt-in{from{transform:translateY(24px) scale(.96);opacity:0}}
-@keyframes tt-life{to{transform:scaleX(0)}}
-@keyframes tt-spin{to{transform:rotate(360deg)}}
-@container (max-width:380px){.tt-actions{grid-template-columns:repeat(2,1fr)}}
-@media(prefers-reduced-motion:reduce){.ex-toaster *{animation:none!important;transition:none!important}}
-\`
-`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-import { Grid3X3 } from 'lucide-react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
-function Tag({ children, color = '#64baff' }) {
-  return (
-    <span
-      style={{
-        fontSize: '0.86em',
-        borderRadius: 5,
-        padding: '3px 6px',
-        background: color + '20',
-        color,
-      }}
-    >
-      {children}
-    </span>
-  )
-}
-export default function TokenBudget({ onAction }) {
-  const colors = [
-    '#519bff',
-    '#9765ef',
-    '#ed5095',
-    '#ed9b32',
-    '#18c6b0',
-    '#929195',
-  ]
-  const [at, A] = useState(-1)
-  const pick = (i) => {
-    A(i === at ? -1 : i)
-    onAction?.(i)
-  }
-  const [open, O] = useState(false),
-    data = [
-      170, 151, 75, 128, 212, 203, 285, 168, 190, 124, 159, 131, 108, 149, 184,
-      165, 182, 104, 199, 156, 202, 166, 112, 152, 183, 169, 153, 123,
-    ]
-  return (
-    <div className="ex-token-budget" style={{ width: '100%', maxWidth: 490 }}>
-      <style>{\`.ex-token-budget{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-token-budget *{box-sizing:border-box;min-width:0}
-.ex-token-budget :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-token-budget :is(button,select,summary){cursor:pointer}
-.ex-token-budget button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-token-budget button:hover,.ex-token-budget button[aria-pressed=true]{background:#8883}
-.ex-token-budget button:disabled{opacity:.4;cursor:default}
-.ex-token-budget .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-token-budget .primary:hover{opacity:.84}
-.ex-token-budget .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-token-budget .r+.r{margin-top:9px}
-.ex-token-budget .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-token-budget .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-token-budget .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-token-budget .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-token-budget .tabs button[aria-pressed=true],.ex-token-budget .tabs button:hover{color:inherit;background:#8883}
-.ex-token-budget small,.ex-token-budget .quiet{color:var(--dim);font-weight:430}
-.ex-token-budget small{font-size:11.5px}
-.ex-token-budget .push{margin-left:auto}
-.ex-token-budget .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-token-budget hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-token-budget progress{accent-color:var(--blue)}
-.ex-token-budget :is(h2,h3,p){margin:0}
-.ex-token-budget button svg{flex:none}
-.ex-token-budget option{background:var(--plate)}
-@container(max-width:620px){.ex-token-budget .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-token-budget .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-token-budget *{animation:none!important;transition:none!important}}
-.ex-token-budget .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-token-budget .line+.line{border-top:1px solid var(--line)}.ex-token-budget button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-token-budget .strip{overflow:auto}.ex-token-budget .dot{width:7px;height:7px;border-radius:2px;flex:none}\`}</style>
-      <div className="box">
-        <Row>
-          <Grid3X3 size={14} color="#389bf8" />
-          <b>Research agent tokens</b>
-          <button className="push" onClick={() => O(!open)}>
-            {open ? 'Close' : 'Open →'}
-          </button>
-        </Row>
-        <hr />
-        <Row>
-          <b className="big">
-            {at < 0
-              ? Math.round(data.reduce((a, b) => a + b) / data.length)
-              : data[at]}
-            K
-          </b>
-          <small>{at < 0 ? 'avg / run' : 'run ' + (at + 1)}</small>
-          <small className="push">Limit · 250K</small>
-          <Tag color={colors[2]}>1 over budget</Tag>
-        </Row>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'end',
-            height: 120,
-            position: 'relative',
-          }}
-        >
-          <div
-            style={{
-              position: 'absolute',
-              top: 20,
-              width: '100%',
-              borderTop: '1px dashed #e34391',
-            }}
-          />
-          {data.map((v, i) => (
-            <button
-              key={i}
-              title={v + 'k'}
-              onClick={() => pick(i)}
-              style={{
-                padding: 0,
-                margin: '0 0.8%',
-                flex: 1,
-                height: v * 0.4,
-                background:
-                  v > 250
-                    ? colors[2]
-                    : [colors[4], colors[0], colors[1], colors[3]][i % 4],
-              }}
-            />
-          ))}
-        </div>
-        <hr />
-        <Row>
-          {['Opus 5.5', 'GPT-5', 'Gemini Pro', 'Haiku'].map((s, i) => (
-            <Tag
-              key={s}
-              color={[colors[4], colors[0], colors[1], colors[3]][i]}
-            >
-              {s}
-            </Tag>
-          ))}
-        </Row>
-        {open && <p>Peak · 285K tokens on run 7 · 35K above limit</p>}
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-import { Grid3X3 } from 'lucide-react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
-function Tabs({ names, value, set }) {
-  return (
-    <div className="tabs">
-      {names.split('|').map((s, i) => (
-        <button key={s} aria-pressed={i === value} onClick={() => set(i)}>
-          {s}
-        </button>
-      ))}
-    </div>
-  )
-}
-export default function TokenFlow({ onAction }) {
-  const colors = [
-    '#519bff',
-    '#9765ef',
-    '#ed5095',
-    '#ed9b32',
-    '#18c6b0',
-    '#929195',
-  ]
-  const [at, A] = useState(-1)
-  const pick = (i) => {
-    A(i === at ? -1 : i)
-    onAction?.(i)
-  }
-  const columns = [
-      [
-        'System prompt|14K|$0.07',
-        'You|8K|$0.03',
-        'Agent turns|12K|$0.05',
-        'Tool results|154K|$0.73',
-        'Files|91K|$0.38',
-        'Memory|22K|$0.12',
-      ],
-      ['Claude Sonnet|181K|$1.08', 'GPT-5|52K|$0.26', 'Gemini Flash|68K|$0.04'],
-      [
-        'Answer delivered|244K|$1.17',
-        'Retried|55K|$0.20',
-        'Cancelled|2K|$0.01',
-      ],
-    ],
-    edges = [
-      [0, 0, 1, 0, 1, 2],
-      [0, 0, 1, 1, 1, 0.56],
-      [0, 0, 1, 2, 1, 0.76],
-      [0, 1, 1, 0, 2, 2],
-      [0, 1, 1, 1, 2, 0.56],
-      [0, 1, 1, 2, 2, 0.76],
-      [0, 2, 1, 0, 0, 3],
-      [0, 2, 1, 1, 0, 0.8400000000000001],
-      [0, 2, 1, 2, 0, 1.1400000000000001],
-      [0, 3, 1, 0, 4, 26],
-      [0, 3, 1, 1, 4, 7.280000000000001],
-      [0, 3, 1, 2, 4, 9.88],
-      [0, 4, 1, 0, 3, 16],
-      [0, 4, 1, 1, 3, 4.48],
-      [0, 4, 1, 2, 3, 6.08],
-      [0, 5, 1, 0, 0, 4],
-      [0, 5, 1, 1, 0, 1.12],
-      [0, 5, 1, 2, 0, 1.52],
-      [1, 0, 2, 0, 4, 25],
-      [1, 0, 2, 1, 3, 7],
-      [1, 1, 2, 0, 4, 7],
-      [1, 1, 2, 1, 3, 3],
-      [1, 2, 2, 0, 4, 10],
-      [1, 2, 2, 2, 2, 1],
-    ],
-    names = ['Planner', 'Coder', 'Writer', 'Research', 'QA']
-  const [tab, T] = useState(0)
-  const pos = (col, row) => [
-    95 + (col * 570) / (columns.length - 1),
-    204 +
-      (row - (columns[col].length - 1) / 2) *
-        Math.min(76, 384 / columns[col].length),
-  ]
-  const active = (x, y) => x * 10 + y
-  const related = ([x, y, a, b, c]) =>
-    at < 0 || [active(x, y), active(a, b)].includes(at)
-
-  return (
-    <div className="ex-token-flow" style={{ width: '100%', maxWidth: 810 }}>
-      <style>{\`.ex-token-flow{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-token-flow *{box-sizing:border-box;min-width:0}
-.ex-token-flow :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-token-flow :is(button,select,summary){cursor:pointer}
-.ex-token-flow button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-token-flow button:hover,.ex-token-flow button[aria-pressed=true]{background:#8883}
-.ex-token-flow button:disabled{opacity:.4;cursor:default}
-.ex-token-flow .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-token-flow .primary:hover{opacity:.84}
-.ex-token-flow .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-token-flow .r+.r{margin-top:9px}
-.ex-token-flow .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-token-flow .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-token-flow .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-token-flow .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-token-flow .tabs button[aria-pressed=true],.ex-token-flow .tabs button:hover{color:inherit;background:#8883}
-.ex-token-flow small,.ex-token-flow .quiet{color:var(--dim);font-weight:430}
-.ex-token-flow small{font-size:11.5px}
-.ex-token-flow .push{margin-left:auto}
-.ex-token-flow .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-token-flow hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-token-flow progress{accent-color:var(--blue)}
-.ex-token-flow :is(h2,h3,p){margin:0}
-.ex-token-flow button svg{flex:none}
-.ex-token-flow option{background:var(--plate)}
-@container(max-width:620px){.ex-token-flow .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-token-flow .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-token-flow *{animation:none!important;transition:none!important}}
-.ex-token-flow .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-token-flow .line+.line{border-top:1px solid var(--line)}.ex-token-flow button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-token-flow .strip{overflow:auto}.ex-token-flow .dot{width:7px;height:7px;border-radius:2px;flex:none}\`}</style>
-      <div className="box">
-        <Row>
-          <Grid3X3 size={14} color="#389bf8" />
-          <b>Answer a refund question</b>
-          <span className="push" />
-          <Tabs names="Tokens|$" value={tab} set={T} />
-        </Row>
-        <hr />
-        <p>
-          <b className="big">{tab ? '$1.38' : '301K'}</b>{' '}
-          <small>{tab ? 'cost' : 'tokens'} · last run 301K</small>
-        </p>
-        <div className="strip">
-          <div
-            style={{
-              position: 'relative',
-              width: 760,
-              height: 405,
-              margin: 'auto',
-            }}
-          >
-            <svg width={760} height={405}>
-              {edges.map(([x, y, a, b, c, w], i) => {
-                const [l, t] = pos(x, y),
-                  [r, d] = pos(a, b)
-                return (
-                  <path
-                    key={i}
-                    fill="none"
-                    stroke={colors[c]}
-                    strokeWidth={w || 2}
-                    opacity={related(edges[i]) ? 0.45 : 0.09}
-                    d={
-                      'M' +
-                      l +
-                      ' ' +
-                      t +
-                      ' C' +
-                      (l + r) / 2 +
-                      ' ' +
-                      t +
-                      ' ' +
-                      (l + r) / 2 +
-                      ' ' +
-                      d +
-                      ' ' +
-                      r +
-                      ' ' +
-                      d
-                    }
-                  />
-                )
-              })}
-            </svg>
-            {columns.map((col, x) =>
-              col.map((s, y) => {
-                if (!s) return null
-                const [left, top] = pos(x, y)
-                const [name, qty, fee] = s.split('|')
-                return (
-                  <button
-                    key={active(x, y)}
-                    style={{
-                      position: 'absolute',
-                      left,
-                      top,
-                      transform: 'translate(-50%,-50%)',
-                      width: x === 1 && false ? 120 : 174,
-                      display: 'block',
-                      textAlign: 'left',
-                      padding: '8px 12px',
-                      color: false && x === 1 ? colors[(y % 3) + 2] : 'inherit',
-                      background: 'var(--plate)',
-                      outline:
-                        at === active(x, y) ? '2px solid var(--blue)' : '',
-                    }}
-                    onClick={() => pick(active(x, y))}
-                  >
-                    <b>{name}</b>
-                    {qty && (
-                      <div>
-                        <small>
-                          {tab ? fee : qty} {fee && !tab ? ' · ' + fee : ''}
-                        </small>
-                      </div>
-                    )}
-                  </button>
-                )
-              }),
-            )}
-          </div>
-        </div>
-        <small>
-          {at < 0
-            ? 'Select a node to inspect connections'
-            : columns[Math.floor(at / 10)][at % 10].split('|')[0] +
-              ' · ' +
-              edges.filter(related).length +
-              ' connections'}
-        </small>
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
-function Grid({ children, n = 2 }) {
-  return (
-    <div className="g" style={{ '--cols': n }}>
-      {children}
-    </div>
-  )
-}
-function Tabs({ names, value, set }) {
-  return (
-    <div className="tabs">
-      {names.split('|').map((s, i) => (
-        <button key={s} aria-pressed={i === value} onClick={() => set(i)}>
-          {s}
-        </button>
-      ))}
-    </div>
-  )
-}
-export default function TokenForecast({ onAction }) {
-  const [year, Y] = useState(0),
-    [at, A] = useState(16)
-  const data = [
-    1, 1, 1.2, 1.3, 1.5, 1.7, 2, 2.2, 2.5, 2.9, 3.2, 3.7, 4, 4.8, 5.7, 6.4, 7.4,
-    8, 8.4, 8.8, 9.1, 9.4, 9.7, 9.8,
-  ]
-  const path = (a, b) =>
-    data
-      .slice(a, b)
-      .map((v, i) => (i + a) * 20 + ',' + (190 - v * 15))
-      .join(' ')
-  return (
-    <div className="ex-token-forecast" style={{ width: '100%', maxWidth: 610 }}>
-      <style>{\`.ex-token-forecast{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-token-forecast *{box-sizing:border-box;min-width:0}
-.ex-token-forecast :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-token-forecast :is(button,select,summary){cursor:pointer}
-.ex-token-forecast button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-token-forecast button:hover,.ex-token-forecast button[aria-pressed=true]{background:#8883}
-.ex-token-forecast button:disabled{opacity:.4;cursor:default}
-.ex-token-forecast .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-token-forecast .primary:hover{opacity:.84}
-.ex-token-forecast .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-token-forecast .r+.r{margin-top:9px}
-.ex-token-forecast .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-token-forecast .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-token-forecast .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-token-forecast .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-token-forecast .tabs button[aria-pressed=true],.ex-token-forecast .tabs button:hover{color:inherit;background:#8883}
-.ex-token-forecast small,.ex-token-forecast .quiet{color:var(--dim);font-weight:430}
-.ex-token-forecast small{font-size:11.5px}
-.ex-token-forecast .push{margin-left:auto}
-.ex-token-forecast .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-token-forecast hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-token-forecast progress{accent-color:var(--blue)}
-.ex-token-forecast :is(h2,h3,p){margin:0}
-.ex-token-forecast button svg{flex:none}
-.ex-token-forecast option{background:var(--plate)}
-@container(max-width:620px){.ex-token-forecast .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-token-forecast .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-token-forecast *{animation:none!important;transition:none!important}}
-\`}</style>
-      <div className="box">
-        <Row>
-          <b>Agent Token Forecast 2026</b>
-          <div className="push">
-            <Tabs names="6 months|12 months" value={year} set={Y} />
-          </div>
-        </Row>
-        <svg
-          viewBox="0 0 460 210"
-          style={{ width: '100%' }}
-          onPointerMove={(e) => {
-            const r = e.currentTarget.getBoundingClientRect()
-            A(
-              Math.max(
-                0,
-                Math.min(23, Math.round(((e.clientX - r.left) / r.width) * 23)),
-              ),
-            )
-          }}
-        >
-          {[10, 55, 100, 145, 190].map((y) => (
-            <path key={y} d={'M0 ' + y + 'h460'} stroke="#8883" />
-          ))}
-          <polygon points="320,79 460,9 460,72" fill="#b189ff24" />
-          <polyline points={path(0, 13)} fill="none" stroke="#9794c8" />
-          <polyline
-            points={path(12, 17)}
-            fill="none"
-            stroke="#ff5599"
-            strokeWidth="2"
-          />
-          <polyline
-            points={path(16, 24)}
-            strokeDasharray="4 4"
-            fill="none"
-            stroke="#b589ff"
-          />
-          <path d={'M' + at * 20 + ' 5v185'} stroke="#8887" />
-          <circle cx={at * 20} cy={190 - data[at] * 15} r="4" fill="#ff739a" />
-        </svg>
-        <Row style={{ justifyContent: 'space-between' }}>
-          {(year ? 'Jan Mar May Jul Sep Nov' : 'Jul Aug Sep Oct Nov Dec')
-            .split(' ')
-            .map((t) => (
-              <small key={t}>{t}</small>
-            ))}
-        </Row>
-        <hr />
-        <Grid n={3}>
-          {['Selected period', 'Year-end forecast', 'Since rollout'].map(
-            (t, i) => (
-              <div className="box" key={t}>
-                <small>{t}</small>
-                <h2>{[data[at] + 'M', '9.8M', '+80%'][i]}</h2>
-              </div>
-            ),
-          )}
-        </Grid>
       </div>
     </div>
   )

@@ -20,7 +20,7 @@ class Handler(SimpleHTTPRequestHandler):
 def check_navigation(page, base):
     page.goto(base)
     page.locator('.library-link[href="#/ui"]').click()
-    expect(page.locator('.results')).to_have_text('300 mẫu')
+    expect(page.locator('.results')).to_have_text('304 mẫu')
     page.locator('#q').fill('chat composer')
     expect(page.locator('.caption div a').first).to_have_text('Chat Composer')
     page.locator('.tile .save').first.click()
@@ -51,8 +51,8 @@ def check_navigation(page, base):
     expect(page.locator('.sample textarea')).to_have_value('Draft / 01')
     page.locator('.crumb a').first.click()
     expect(page.locator('#q')).to_have_value('')
-    expect(page.locator('.results')).to_have_text('300 mẫu')
-    page.locator('.heading .control').click()
+    expect(page.locator('.results')).to_have_text('304 mẫu')
+    page.locator('.heading .control[href*="saved"]').click()
     expect(page.locator('.results')).to_have_text('1 mẫu')
     page.locator('#lang').click()
     expect(page.locator('.library h1')).to_have_text('UI library')
@@ -64,13 +64,13 @@ def check_navigation(page, base):
     page.locator('#sidenav a[href="#/catalog"]').click()
     expect(page.locator('#catalog')).to_be_visible()
     page.locator('#sidenav a[href="#/ui"]').click()
-    expect(page.locator('.results')).to_have_text('300 examples')
+    expect(page.locator('.results')).to_have_text('304 examples')
     page.locator('.choices a').nth(2).click()
     expect(page.locator('.results')).to_have_text('59 examples')
     page.locator('.choices a').first.click()
-    expect(page.locator('.results')).to_have_text('300 examples')
+    expect(page.locator('.results')).to_have_text('304 examples')
     expect(page.locator('.tile .badge, .filters select, .heading p')).to_have_count(0)
-    for cols in (3, 2):
+    for cols in (4, 3):
         page.get_by_role('button', name=f'{cols} columns').click()
         assert page.locator('.cards').evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")==cols
         page.wait_for_function("""() => {
@@ -95,7 +95,7 @@ def check_navigation(page, base):
     assert page.evaluate('navigator.clipboard.readText()').replace('\r', '').endswith(raw.read_text('utf8'))
     page.locator('.caption div a').last.click()
     page.locator('.crumb a').get_by_text('Blocks').click()
-    expect(page.locator('.results')).to_have_text('16 examples')
+    expect(page.locator('.results')).to_have_text('17 examples')
     page.evaluate("location.hash='/ui/thinking-state'")
     page.locator('.ts-more').click()
     expect(page.locator('.ts-chip[aria-pressed]')).to_have_count(7)
@@ -116,7 +116,7 @@ def check_examples(page):
     for item in items:
         slug = item['id']
         for style in (['clean', 'classic'] if item.get('clean') else ['classic']):
-            if item['tier'] == 'Pro':
+            if item['tier'] != 'Free':
                 file = ROOT / 'examples' / (slug + '.jsx')
             else:
                 name = slug + ('-clean' if style == 'clean' else '') + '.tsx'

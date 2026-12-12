@@ -1,4 +1,3180 @@
-System.register([],(function(n,e){"use strict";return{execute:(function(){n("b",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+System.register([],(function(n,e){"use strict";return{execute:(function(){n("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useEffect, useState } from 'react'
+import {
+  ArrowUp,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  Copy,
+  Eye,
+  FileCode2,
+} from 'lucide-react'
+
+// Each version is what the agent wrote after one request.
+const versions = [
+  {
+    ask: 'Make a pricing card for the Team plan',
+    reply: 'Here is a first version of the Team plan card.',
+    yearly: false,
+    accent: false,
+    code: [
+      '<PlanCard',
+      '  name="Team"',
+      '  price={24}',
+      '  features={features}',
+      '/>',
+    ],
+  },
+  {
+    ask: 'Add a monthly / yearly switch',
+    reply: 'Added a billing switch. Yearly shows the discounted price.',
+    yearly: true,
+    accent: false,
+    code: [
+      '<PlanCard',
+      '  name="Team"',
+      '  price={yearly ? 19 : 24}',
+      '  billing={<BillingSwitch />}',
+      '  features={features}',
+      '/>',
+    ],
+  },
+  {
+    ask: 'Highlight it as the recommended plan',
+    reply: 'Marked it as recommended with an accent border and badge.',
+    yearly: true,
+    accent: true,
+    code: [
+      '<PlanCard',
+      '  name="Team"',
+      '  badge="Recommended"',
+      '  tone="accent"',
+      '  price={yearly ? 19 : 24}',
+      '  billing={<BillingSwitch />}',
+      '/>',
+    ],
+  },
+]
+
+export default function ArtifactPanel() {
+  const [made, setMade] = useState(1)
+  const [shown, setShown] = useState(0)
+  const [tab, setTab] = useState('preview')
+  const [writing, setWriting] = useState(false)
+  const [yearly, setYearly] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const v = versions[shown]
+
+  useEffect(() => {
+    if (!writing) return
+    const timer = setTimeout(() => {
+      setWriting(false)
+      setMade(made + 1)
+      setShown(made)
+    }, 1100)
+    return () => clearTimeout(timer)
+  }, [writing, made])
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  const next = versions[made]
+  return (
+    <div className="local-artifact-panel">
+      <style>{styles}</style>
+      <div className="surface">
+        <section className="chat" aria-label="Conversation">
+          <div className="log">
+            {versions.slice(0, made).map((m, i) => (
+              <div key={i} className="turn enter">
+                <p className="you">{m.ask}</p>
+                <p className="agent">{m.reply}</p>
+                <button
+                  type="button"
+                  className="chip"
+                  aria-pressed={shown === i}
+                  onClick={() => setShown(i)}
+                >
+                  <FileCode2 size="1em" /> Team plan card{' '}
+                  <small>v{i + 1}</small>
+                </button>
+              </div>
+            ))}
+            {writing && (
+              <div className="turn enter">
+                <p className="you">{next.ask}</p>
+                <p className="agent shimmer">Writing v{made + 1}…</p>
+              </div>
+            )}
+          </div>
+          <div className="composer line">
+            <span className="fill">
+              {next ? (
+                <button
+                  type="button"
+                  className="suggest"
+                  disabled={writing}
+                  onClick={() => setWriting(true)}
+                >
+                  {next.ask}
+                </button>
+              ) : (
+                <small>
+                  All versions written. Switch between them on the right.
+                </small>
+              )}
+            </span>
+            <button
+              type="button"
+              className="send"
+              aria-label="Send"
+              disabled={!next || writing}
+              onClick={() => setWriting(true)}
+            >
+              <ArrowUp size="1em" />
+            </button>
+          </div>
+        </section>
+
+        <section className="artifact" aria-label="Artifact">
+          <header className="line head">
+            <b className="fill">Team plan card</b>
+            <div className="seg" role="group" aria-label="View">
+              <button
+                type="button"
+                aria-pressed={tab === 'preview'}
+                onClick={() => setTab('preview')}
+              >
+                <Eye size="1em" /> Preview
+              </button>
+              <button
+                type="button"
+                aria-pressed={tab === 'code'}
+                onClick={() => setTab('code')}
+              >
+                <Code2 size="1em" /> Code
+              </button>
+            </div>
+          </header>
+          <div className="stage" key={shown + tab}>
+            {tab === 'code' ? (
+              <pre className="code enter">{v.code.join('\\n')}</pre>
+            ) : (
+              <div className={'plan enter' + (v.accent ? ' accent' : '')}>
+                <div className="line">
+                  <b className="fill">Team</b>
+                  {v.accent && <span className="badge">Recommended</span>}
+                </div>
+                {v.yearly && (
+                  <div className="switch" role="group" aria-label="Billing">
+                    <button
+                      type="button"
+                      aria-pressed={!yearly}
+                      onClick={() => setYearly(false)}
+                    >
+                      Monthly
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={yearly}
+                      onClick={() => setYearly(true)}
+                    >
+                      Yearly
+                    </button>
+                  </div>
+                )}
+                <p className="price">
+                  \${v.yearly && yearly ? 19 : 24}
+                  <small> / seat / month</small>
+                </p>
+                <ul>
+                  <li>
+                    <Check size="1em" /> Shared agents and runs
+                  </li>
+                  <li>
+                    <Check size="1em" /> Approvals and audit log
+                  </li>
+                  <li>
+                    <Check size="1em" /> 50k tool calls a month
+                  </li>
+                </ul>
+                <span className="buy">Start trial</span>
+              </div>
+            )}
+          </div>
+          <footer className="line foot">
+            <button
+              type="button"
+              className="ghost"
+              aria-label="Previous version"
+              disabled={shown === 0}
+              onClick={() => setShown(shown - 1)}
+            >
+              <ChevronLeft size="1em" />
+            </button>
+            <small aria-live="polite">
+              Version {shown + 1} of {made}
+            </small>
+            <button
+              type="button"
+              className="ghost"
+              aria-label="Next version"
+              disabled={shown === made - 1}
+              onClick={() => setShown(shown + 1)}
+            >
+              <ChevronRight size="1em" />
+            </button>
+            <span className="fill" />
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setCopied(true)}
+            >
+              {copied ? <Check size="1em" /> : <Copy size="1em" />}
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </footer>
+        </section>
+      </div>
+    </div>
+  )
+}
+
+const styles = /* css */ \`.local-artifact-panel {
+  width: 100%;
+  max-width: 860px;
+  margin: auto;
+  container-type: inline-size;
+  font:
+    500 14px/1.45 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.015em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #333338;
+  --shade: #2a2a2e;
+  --gray: #a0a0a6;
+  --blue: #57b3ff;
+  --violet: #b282ff;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    background: #19191b;
+    border: 1px solid #29292d;
+    border-radius: 1em;
+    overflow: hidden;
+  }
+  p,
+  ul {
+    margin: 0;
+  }
+  button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 0.5em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease,
+      transform 0.12s var(--out);
+  }
+  button:active:enabled {
+    transform: scale(0.97);
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  b {
+    font-weight: 620;
+  }
+  small {
+    color: var(--gray);
+    font-size: 0.86em;
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+  .fill {
+    flex: 1;
+  }
+  .chat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8em;
+    padding: 1em;
+    border-right: 1px solid var(--line);
+  }
+  .log {
+    flex: 1;
+    display: grid;
+    align-content: start;
+    gap: 0.9em;
+  }
+  .turn {
+    display: grid;
+    gap: 0.45em;
+  }
+  .you {
+    justify-self: end;
+    max-width: 85%;
+    padding: 0.45em 0.75em;
+    border-radius: 0.8em 0.8em 0.2em 0.8em;
+    background: var(--shade);
+  }
+  .agent {
+    color: #d6d6da;
+  }
+  .shimmer {
+    color: var(--gray);
+    animation: artifact-panel-pulse 1.2s ease-in-out infinite;
+  }
+  .chip {
+    justify-self: start;
+    padding: 0.4em 0.65em;
+    border: 1px solid var(--line);
+    background: #1f1f22;
+  }
+  .chip[aria-pressed="true"] {
+    border-color: var(--violet);
+    background: #b282ff14;
+  }
+  .composer {
+    padding: 0.4em 0.4em 0.4em 0.6em;
+    border-radius: 0.8em;
+    background: #1f1f22;
+    border: 1px solid var(--line);
+  }
+  .suggest {
+    color: var(--gray);
+    padding: 0.2em 0;
+    text-align: left;
+  }
+  .send {
+    display: grid;
+    place-items: center;
+    width: 2em;
+    height: 2em;
+    background: #f2f2f3;
+    color: #151518;
+  }
+  .artifact {
+    display: flex;
+    flex-direction: column;
+    background: #151517;
+  }
+  .head,
+  .foot {
+    padding: 0.7em 0.9em;
+  }
+  .head {
+    border-bottom: 1px solid var(--line);
+  }
+  .foot {
+    border-top: 1px solid var(--line);
+  }
+  .seg {
+    display: inline-flex;
+    padding: 0.2em;
+    border-radius: 0.6em;
+    background: var(--shade);
+  }
+  .seg button {
+    padding: 0.3em 0.6em;
+    color: var(--gray);
+    font-size: 0.9em;
+  }
+  .seg [aria-pressed="true"] {
+    background: #3a3a40;
+    color: white;
+  }
+  .ghost {
+    padding: 0.4em 0.55em;
+    color: #c9c9ce;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ghost:hover:enabled,
+    .chip:hover,
+    .suggest:hover:enabled {
+      background-color: #ffffff0f;
+      color: white;
+    }
+  }
+  .stage {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: 1.4em;
+    min-height: 19em;
+    background:
+      radial-gradient(#ffffff0d 1px, transparent 1.2px) 0 0 / 14px 14px,
+      #151517;
+  }
+  .code {
+    justify-self: stretch;
+    margin: 0;
+    padding: 1em;
+    border-radius: 0.7em;
+    background: #0f0f11;
+    border: 1px solid var(--line);
+    color: #c7d2fe;
+    font: 0.86em/1.7 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+  }
+  .plan {
+    width: min(100%, 17em);
+    display: grid;
+    gap: 0.7em;
+    padding: 1.1em;
+    border-radius: 0.9em;
+    background: #f7f7f9;
+    color: #1b1b1f;
+    border: 2px solid transparent;
+  }
+  .plan.accent {
+    border-color: var(--violet);
+    box-shadow: 0 10px 30px -12px #b282ff88;
+  }
+  .badge {
+    padding: 0.15em 0.55em;
+    border-radius: 99px;
+    background: #ede4ff;
+    color: #6b3fd1;
+    font-size: 0.8em;
+    font-weight: 600;
+  }
+  .switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 0.2em;
+    border-radius: 0.55em;
+    background: #e8e8ec;
+  }
+  .switch button {
+    justify-content: center;
+    padding: 0.3em;
+    color: #55555d;
+    font-size: 0.9em;
+  }
+  .switch [aria-pressed="true"] {
+    background: white;
+    color: #1b1b1f;
+    box-shadow: 0 1px 2px #0002;
+  }
+  .price {
+    font-size: 1.9em;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .price small {
+    font-size: 0.42em;
+    font-weight: 500;
+    color: #6b6b73;
+    letter-spacing: 0;
+  }
+  .plan ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.35em;
+    font-size: 0.92em;
+  }
+  .plan li {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+  }
+  .plan li svg {
+    color: #2f9e62;
+  }
+  .buy {
+    padding: 0.55em;
+    border-radius: 0.55em;
+    text-align: center;
+    background: #1b1b1f;
+    color: white;
+    font-weight: 600;
+  }
+  .accent .buy {
+    background: #6b3fd1;
+  }
+  .enter {
+    animation: artifact-panel-in 0.26s var(--out) both;
+  }
+  @keyframes artifact-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+      filter: blur(2px);
+    }
+  }
+  @keyframes artifact-panel-pulse {
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @container (max-width: 600px) {
+    .surface {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .chat {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .enter {
+      animation-name: artifact-panel-fade;
+    }
+    .shimmer {
+      animation: none;
+    }
+    button:active:enabled {
+      transform: none;
+    }
+    @keyframes artifact-panel-fade {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),n("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useEffect, useState } from 'react'
+import {
+  Check,
+  CreditCard,
+  Globe,
+  Hand,
+  Lock,
+  MousePointer2,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react'
+
+// Each step points the agent's cursor at one target on the mock page (in %).
+const steps = [
+  { label: 'Open the cart', target: 'cart', x: 82, y: 14 },
+  { label: 'Fill in the shipping address', target: 'address', x: 30, y: 42 },
+  { label: 'Choose standard delivery', target: 'delivery', x: 30, y: 66 },
+  {
+    label: 'Pay $48.20 with Visa •• 4242',
+    target: 'pay',
+    x: 77,
+    y: 84,
+    ask: true,
+  },
+]
+
+export default function BrowserSession() {
+  const [step, setStep] = useState(0)
+  const [mode, setMode] = useState('agent') // agent | paused | you | done | stopped
+  const current = steps[Math.min(step, steps.length - 1)]
+  const waiting = mode === 'agent' && current.ask
+
+  useEffect(() => {
+    if (mode !== 'agent' || current.ask) return
+    const timer = setTimeout(() => setStep((s) => s + 1), 1700)
+    return () => clearTimeout(timer)
+  }, [mode, step, current.ask])
+
+  function restart() {
+    setStep(0)
+    setMode('agent')
+  }
+  const status = {
+    agent: waiting ? 'Waiting for you' : 'Agent is browsing',
+    paused: 'Paused',
+    you: 'You are in control',
+    done: 'Order placed',
+    stopped: 'Stopped before paying',
+  }[mode]
+
+  return (
+    <div className="local-browser-session">
+      <style>{styles}</style>
+      <div className="surface">
+        <header className="line bar">
+          <span className={'pill ' + (waiting ? 'ask' : mode)}>
+            <i />
+            {status}
+          </span>
+          <span className="url line fill">
+            <Lock size="0.9em" />
+            shop.example.com/checkout
+          </span>
+          {mode === 'agent' || mode === 'paused' ? (
+            <>
+              <button
+                type="button"
+                className="ghost"
+                aria-label={mode === 'paused' ? 'Resume agent' : 'Pause agent'}
+                title={mode === 'paused' ? 'Resume' : 'Pause'}
+                onClick={() => setMode(mode === 'paused' ? 'agent' : 'paused')}
+              >
+                {mode === 'paused' ? <Play size="1em" /> : <Pause size="1em" />}
+              </button>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => setMode('you')}
+              >
+                <Hand size="1em" /> Take over
+              </button>
+            </>
+          ) : mode === 'you' ? (
+            <button
+              type="button"
+              className="cta"
+              onClick={() => setMode('agent')}
+            >
+              Hand back
+            </button>
+          ) : (
+            <button type="button" className="ghost" onClick={restart}>
+              <RotateCcw size="1em" /> Replay
+            </button>
+          )}
+        </header>
+
+        <div className="body">
+          <div
+            className={'page' + (mode === 'you' ? ' yours' : '')}
+            aria-hidden="true"
+          >
+            <div className="row head">
+              <b>Northwind Supply</b>
+              <span className={'box' + hot('cart')}>Cart · 3</span>
+            </div>
+            <div className={'box field' + hot('address')}>
+              <small>Ship to</small>
+              {step >= 1 ? 'Mira Park, 14 Rua Augusta, Lisbon' : ''}
+              {step === 1 && mode === 'agent' && <span className="caret" />}
+            </div>
+            <div className={'box field' + hot('delivery')}>
+              <small>Delivery</small>
+              {step >= 2 ? 'Standard · Thu 14 Jan' : ''}
+            </div>
+            <div className="row foot">
+              <span>Total $48.20</span>
+              <span className={'box buy' + hot('pay')}>Pay now</span>
+            </div>
+            {mode !== 'you' && mode !== 'done' && mode !== 'stopped' && (
+              <span
+                className="cursor"
+                style={{ left: current.x + '%', top: current.y + '%' }}
+              >
+                <MousePointer2 size="1.2em" fill="currentColor" />
+                <span>Agent</span>
+              </span>
+            )}
+          </div>
+
+          <ol className="steps">
+            {steps.map((s, i) => {
+              const done = i < step || mode === 'done'
+              const active = i === step && !done
+              return (
+                <li
+                  key={s.label}
+                  className={done ? 'done' : active ? 'active' : ''}
+                  aria-current={active ? 'step' : undefined}
+                >
+                  <span className="dot">
+                    {done ? <Check size="0.8em" /> : i + 1}
+                  </span>
+                  {s.label}
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+
+        {waiting && (
+          <div
+            className="ask-box line enter"
+            role="alertdialog"
+            aria-label="Approve payment"
+          >
+            <CreditCard size="1.3em" />
+            <div className="fill">
+              <b>Pay $48.20 to Northwind Supply?</b>
+              <small>
+                Visa •• 4242 · the agent stops here until you answer
+              </small>
+            </div>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setMode('stopped')}
+            >
+              Stop
+            </button>
+            <button
+              type="button"
+              className="cta"
+              onClick={() => {
+                setStep(steps.length)
+                setMode('done')
+              }}
+            >
+              Approve
+            </button>
+          </div>
+        )}
+        {mode === 'you' && (
+          <p className="note line enter">
+            <Globe size="1em" /> The agent is watching, not acting. Hand back
+            when you are done.
+          </p>
+        )}
+      </div>
+    </div>
+  )
+
+  function hot(target) {
+    return mode !== 'you' && mode !== 'done' && current.target === target
+      ? ' hot'
+      : ''
+  }
+}
+
+const styles = /* css */ \`.local-browser-session {
+  width: 100%;
+  max-width: 640px;
+  margin: auto;
+  container-type: inline-size;
+  font:
+    500 14px/1.45 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.015em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #333338;
+  --shade: #2a2a2e;
+  --gray: #a0a0a6;
+  --blue: #57b3ff;
+  --green: #64d991;
+  --orange: #ffb347;
+  --pink: #f472b6;
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --move: cubic-bezier(0.77, 0, 0.175, 1);
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    background: #19191b;
+    border: 1px solid #29292d;
+    border-radius: 1em;
+    padding: 0.9em;
+    display: grid;
+    gap: 0.8em;
+  }
+  p {
+    margin: 0;
+  }
+  button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 0.5em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.12s var(--out);
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  b {
+    font-weight: 620;
+  }
+  small {
+    color: var(--gray);
+    font-size: 0.86em;
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .fill {
+    flex: 1;
+  }
+  .ghost {
+    padding: 0.45em 0.65em;
+    color: #c9c9ce;
+  }
+  .cta {
+    padding: 0.45em 0.85em;
+    background: #f2f2f3;
+    color: #151518;
+    font-weight: 600;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ghost:hover {
+      background: #ffffff0f;
+      color: white;
+    }
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.25em 0.65em;
+    border-radius: 99px;
+    font-size: 0.86em;
+    white-space: nowrap;
+    background: #57b3ff1a;
+    color: var(--blue);
+  }
+  .pill i {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .pill.agent i {
+    animation: browser-session-pulse 1.6s ease-in-out infinite;
+  }
+  .pill.ask {
+    background: #f472b61f;
+    color: var(--pink);
+  }
+  .pill.you {
+    background: #ffb3471f;
+    color: var(--orange);
+  }
+  .pill.done {
+    background: #64d9911f;
+    color: var(--green);
+  }
+  .pill.paused,
+  .pill.stopped {
+    background: var(--shade);
+    color: var(--gray);
+  }
+  .url {
+    padding: 0.35em 0.7em;
+    border-radius: 0.5em;
+    background: #111113;
+    color: var(--gray);
+    font-size: 0.88em;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 0.8em;
+  }
+  .page {
+    position: relative;
+    display: grid;
+    gap: 0.6em;
+    padding: 0.9em;
+    border-radius: 0.7em;
+    background: #f4f4f6;
+    color: #1b1b1f;
+    border: 2px solid transparent;
+    transition: border-color 0.2s ease;
+  }
+  .page.yours {
+    border-color: var(--orange);
+  }
+  .page .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6em;
+  }
+  .page small {
+    display: block;
+    color: #6b6b73;
+  }
+  .page .box {
+    border: 1px solid #d9d9de;
+    background: white;
+    border-radius: 0.45em;
+    padding: 0.35em 0.6em;
+    transition:
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+  }
+  .page .field {
+    min-height: 3.1em;
+  }
+  .page .buy {
+    background: #1b1b1f;
+    color: white;
+    border-color: #1b1b1f;
+  }
+  .page .hot {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px #57b3ff55;
+  }
+  .caret {
+    display: inline-block;
+    width: 1px;
+    height: 1em;
+    margin-left: 1px;
+    vertical-align: -0.15em;
+    background: #1b1b1f;
+    animation: browser-session-blink 1s steps(2) infinite;
+  }
+  .cursor {
+    position: absolute;
+    display: flex;
+    align-items: flex-start;
+    color: var(--blue);
+    pointer-events: none;
+    transition:
+      left 0.7s var(--move),
+      top 0.7s var(--move);
+  }
+  .cursor span {
+    margin: 1.1em 0 0 -0.2em;
+    padding: 0.1em 0.45em;
+    border-radius: 0.35em;
+    background: var(--blue);
+    color: #08131f;
+    font-size: 0.75em;
+    font-weight: 600;
+  }
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    align-content: start;
+    gap: 0.35em;
+  }
+  .steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    padding: 0.4em 0.5em;
+    border-radius: 0.5em;
+    color: var(--gray);
+    font-size: 0.92em;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+  .steps .active {
+    background: #ffffff0d;
+    color: white;
+  }
+  .steps .done {
+    color: #c9c9ce;
+  }
+  .dot {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 50%;
+    background: var(--shade);
+    font-size: 0.8em;
+  }
+  .done .dot {
+    background: var(--green);
+    color: #0f2a1a;
+  }
+  .active .dot {
+    background: var(--blue);
+    color: #08131f;
+  }
+  .ask-box {
+    padding: 0.75em 0.85em;
+    border-radius: 0.75em;
+    border: 1px solid #f472b666;
+    background: #f472b60d;
+    color: var(--pink);
+  }
+  .ask-box b {
+    display: block;
+    color: #ececef;
+  }
+  .note {
+    color: var(--orange);
+    font-size: 0.9em;
+  }
+  .enter {
+    animation: browser-session-in 0.24s var(--out) both;
+  }
+  @keyframes browser-session-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+      filter: blur(2px);
+    }
+  }
+  @keyframes browser-session-pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes browser-session-blink {
+    to {
+      opacity: 0;
+    }
+  }
+  @container (max-width: 520px) {
+    .body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .url {
+      display: none;
+    }
+    .ask-box {
+      flex-wrap: wrap;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      transition: none;
+    }
+    .pill.agent i,
+    .caret {
+      animation: none;
+    }
+    .enter {
+      animation-name: browser-session-fade;
+    }
+    button:active {
+      transform: none;
+    }
+    @keyframes browser-session-fade {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),n("c",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useState,
+  type ComponentPropsWithRef,
+  type CSSProperties,
+  type ReactElement,
+} from "react";
+
+/*
+ * Avatar – a single self-contained file, clean style.
+ * A person's picture, falling back to their initials on a soft color of their own; workspaces as rounded squares; an
+ * agent as its own pixel mark that twinkles while it works; a status dot; and AvatarGroup, which overlaps them and
+ * ends in +N.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type AvatarSize = 20 | 24 | 32 | 40;
+
+export type AvatarProps = Omit<ComponentPropsWithRef<"span">, "children"> & {
+  /** Who it is – the initials, the accessible name and the color come from it */
+  name?: string;
+  /** The picture; while it loads, and when it fails, the initials show instead */
+  src?: string;
+  /** 20, 24, 32 or 40 pixels */
+  size?: AvatarSize;
+  /** circle: people · square: a rounded square for workspaces, teams and agents */
+  shape?: "circle" | "square";
+  /** A dot on the corner: online green, away amber, busy red – also read out after the name */
+  status?: "online" | "away" | "busy";
+  /** person: picture or initials · agent: the agent's pixel mark, never initials */
+  kind?: "person" | "agent";
+  /** What the color and an agent's pattern are made from, e.g. a user or agent id – the name when left out */
+  seed?: string;
+  /** agent: the mark's color – blue when left out */
+  color?: string;
+  /** agent: the mark twinkles in a wave while the agent works */
+  working?: boolean;
+};
+
+export function Avatar({
+  name,
+  src,
+  size = 32,
+  shape,
+  status,
+  kind = "person",
+  seed,
+  color,
+  working,
+  className,
+  style,
+  ...rest
+}: AvatarProps) {
+  // The picture that failed or finished loading – kept per src, so a new src tries again
+  const [failed, setFailed] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
+
+  const agent = kind === "agent";
+  const scale = SIZES.includes(size) ? size : 32;
+  const form = shape === "circle" || shape === "square" ? shape : agent ? "square" : "circle";
+  const key = (seed ?? name ?? "").trim();
+  const showImage = !!src && failed !== src;
+  const ready = showImage && loaded === src;
+  const who = name?.trim();
+  // "Mara Lindqvist, online" – an aria-label of your own wins; with no name at all it is left to the text beside it
+  const label = rest["aria-label"] ?? (who ? (status && STATUS_LABEL[status] ? \`\${who}, \${STATUS_LABEL[status]}\` : who) : undefined);
+
+  return (
+    <>
+      {/* React 19 hoists this into <head> once, no matter how many avatars render */}
+      <style href="ui-avatar-clean" precedence="default">
+        {css}
+      </style>
+      <span
+        className={["ui-avtc", className].filter(Boolean).join(" ")}
+        data-size={scale}
+        data-shape={form}
+        data-kind={agent ? "agent" : "person"}
+        data-hue={agent || !key ? undefined : hueOf(key)}
+        data-ready={ready ? "" : undefined}
+        data-working={agent && working ? "" : undefined}
+        role={label ? "img" : undefined}
+        aria-label={label}
+        aria-hidden={label ? undefined : true}
+        style={agent && color ? ({ "--ui-avtc-mark": color, ...style } as CSSProperties) : style}
+        {...rest}
+      >
+        <span className="ui-avtc__face">
+          {agent ? <Mark cells={pattern(key || "agent")} /> : <Initials name={name ?? ""} />}
+          {showImage && (
+            <img
+              className="ui-avtc__img"
+              src={src}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              onLoad={() => setLoaded(src)}
+              onError={() => setFailed(src)}
+              // A cached picture can finish before React listens – take it as loaded right away
+              ref={(el) => {
+                if (el?.complete && el.naturalWidth > 0) setLoaded(src);
+              }}
+            />
+          )}
+        </span>
+        {status && STATUS_LABEL[status] && <span className="ui-avtc__status" data-status={status} aria-hidden="true" />}
+      </span>
+    </>
+  );
+}
+
+export type AvatarGroupProps = ComponentPropsWithRef<"div"> & {
+  /** How many avatars show before the rest becomes +N */
+  max?: number;
+  /** The size of every avatar in the group and of the +N */
+  size?: AvatarSize;
+  /** How many there are in all, when you pass only the first few – +N counts from it */
+  total?: number;
+};
+
+/** Avatars that overlap, each cut out of the one before by a ring in the background color, ending in +N */
+export function AvatarGroup({ max = 4, size = 32, total, className, children, ...rest }: AvatarGroupProps) {
+  const items = Children.toArray(children).filter(isValidElement) as ReactElement<AvatarProps>[];
+  const scale = SIZES.includes(size) ? size : 32;
+  const limit = Math.max(1, Math.floor(Number.isFinite(max) ? max : 4));
+  const all = Math.max(items.length, Math.floor(Number.isFinite(total) ? (total as number) : 0));
+  const shown = items.slice(0, limit);
+  const more = all - shown.length;
+  const last = shown[shown.length - 1]?.props.shape ?? (shown[shown.length - 1]?.props.kind === "agent" ? "square" : "circle");
+
+  return (
+    <>
+      <style href="ui-avatar-clean" precedence="default">
+        {css}
+      </style>
+      <div role="group" className={["ui-avtc__group", className].filter(Boolean).join(" ")} data-size={scale} {...rest}>
+        {shown.map((item) => (item.type === Avatar ? cloneElement(item, { size: scale }) : item))}
+        {more > 0 && (
+          <span className="ui-avtc__more" data-shape={last} role="img" aria-label={\`\${new Intl.NumberFormat().format(more)} more\`}>
+            {more > 99 ? "99+" : \`+\${more}\`}
+          </span>
+        )}
+      </div>
+    </>
+  );
+}
+
+const SIZES: number[] = [20, 24, 32, 40];
+const STATUS_LABEL: Record<string, string> = { online: "online", away: "away", busy: "busy" };
+
+/** One of eight soft colors, always the same for the same name or id */
+const hueOf = (key: string) => {
+  let h = 7;
+  for (const c of key) h = (h * 31 + c.codePointAt(0)!) >>> 0;
+  return String(h % 8);
+};
+
+/* ---------- Initials ---------- */
+
+type Segmenter = { segment: (text: string) => Iterable<{ segment: string }> };
+let segmenter: Segmenter | null | undefined;
+/** Whole characters – "é", "👩🏽‍💻" and flags stay one – with Intl.Segmenter where it exists */
+const graphemes = (text: string): string[] => {
+  if (segmenter === undefined) {
+    const S = (Intl as unknown as { Segmenter?: new (locale?: string, options?: { granularity: string }) => Segmenter }).Segmenter;
+    segmenter = S ? new S(undefined, { granularity: "grapheme" }) : null;
+  }
+  return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : Array.from(text);
+};
+const LETTER = /[\\p{L}\\p{N}]/u;
+const EMOJI = /\\p{Extended_Pictographic}|\\p{Regional_Indicator}/u;
+/** "III", "Jr." and the like close a name but don't make an initial – "Christopher Montgomery III" is CM */
+const SUFFIX = /^(jr|sr|ii|iii|iv|vi|phd|md|esq)\\.?$/i;
+
+/** Initials from the first and last word: "Mara Lindqvist" → ML, "Cher" → C, "🦊 Fox Team" → 🦊, "(Ana) Ruiz" → AR */
+function initialsOf(name: string) {
+  const words = name.trim().split(/\\s+/).filter(Boolean);
+  if (!words.length) return "";
+  const lead = graphemes(words[0])[0];
+  if (lead && EMOJI.test(lead) && !LETTER.test(lead)) return lead;
+  // Each word's first letter or digit, skipping quotes, brackets and other marks in front of it
+  const firsts = words
+    .filter((w, i, all) => !(i > 0 && i === all.length - 1 && SUFFIX.test(w)))
+    .map((w) => graphemes(w).find((g) => LETTER.test(g)))
+    .filter((g): g is string => !!g);
+  if (!firsts.length) return lead ?? "";
+  const pair = firsts.length > 1 ? firsts[0] + firsts[firsts.length - 1] : firsts[0];
+  return pair.toLocaleUpperCase();
+}
+
+function Initials({ name }: { name: string }) {
+  const text = initialsOf(name);
+  return (
+    <span className="ui-avtc__initials" dir="auto" aria-hidden="true">
+      {text || (
+        // No name: a person outline – Hugeicons Free (MIT, © Hugeicons, hugeicons.com)
+        <svg className="ui-avtc__anon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 21C19.713 17.269 16.729 14.315 12.995 14.066L12 14C11.645 14.01 11.313 14.023 11.001 14.038C7.3 14.219 4.284 17.306 4 21" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/* ---------- The agent's pixel mark ---------- */
+
+/** Twinkle order of the mark – a diagonal wave from the top left */
+const WAVE = [0, 120, 240, 120, 240, 360, 240, 360, 480];
+
+/** An agent's own 3×3 pattern, mirrored left to right, from its id – never fewer than five squares */
+const pattern = (id: string) => {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  for (let k = 0; k < 64; k++) {
+    const bits = (h >> (k % 26)) & 63;
+    const cells = [0, 1, 2].flatMap((r) => {
+      const a = (bits >> (r * 2)) & 1;
+      const b = (bits >> (r * 2 + 1)) & 1;
+      return [a, b, a];
+    });
+    if (cells.filter(Boolean).length >= 5) return cells;
+    h = (h * 1103515245 + 12345) >>> 0;
+  }
+  return [1, 0, 1, 0, 1, 0, 1, 0, 1];
+};
+
+function Mark({ cells }: { cells: number[] }) {
+  return (
+    <span className="ui-avtc__mark" aria-hidden="true">
+      {cells.map((on, i) => (
+        <i key={i} data-on={on ? "" : undefined} style={{ animationDelay: \`\${WAVE[i]}ms\` }} />
+      ))}
+    </span>
+  );
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors as variables – override them on .ui-avtc or .ui-avtc__group (see Theming in the docs) */
+.ui-avtc,
+.ui-avtc__group {
+  --ui-avtc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-avtc-text: rgba(0, 0, 0, 0.61);
+  --ui-avtc-fill: var(--aui-subtle, rgba(0, 0, 0, 0.06));
+  --ui-avtc-tile: var(--aui-surface, #ffffff);
+  --ui-avtc-edge: rgba(0, 0, 0, 0.08);
+  /* The ring that cuts each avatar out of the one before – set it to the background the group sits on */
+  --ui-avtc-ring: var(--aui-surface, #ffffff);
+  --ui-avtc-mark: rgba(0, 96, 226, 0.78);
+  --ui-avtc-online: var(--aui-green, #5fc88a);
+  --ui-avtc-away: var(--aui-amber, #e8b000);
+  --ui-avtc-busy: var(--aui-red, #f04438);
+  /* The soft colors behind initials: lightness and saturation of the tint and of the letters */
+  --ui-avtc-bg-l: 93%;
+  --ui-avtc-bg-s: 70%;
+  --ui-avtc-fg-l: 36%;
+  --ui-avtc-fg-s: 48%;
+
+  --s: 32px;
+  --fs: 12px;
+  --dot: 9px;
+  --sq: 4px;
+  --gap: 2px;
+}
+.ui-avtc[data-size="20"], .ui-avtc__group[data-size="20"] { --s: 20px; --fs: 8.5px; --dot: 6px; --sq: 3px; --gap: 1px; }
+.ui-avtc[data-size="24"], .ui-avtc__group[data-size="24"] { --s: 24px; --fs: 10px; --dot: 7px; --sq: 3px; --gap: 1.5px; }
+.ui-avtc[data-size="40"], .ui-avtc__group[data-size="40"] { --s: 40px; --fs: 14px; --dot: 10px; --sq: 5px; --gap: 2.5px; }
+
+.ui-avtc {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--s);
+  height: var(--s);
+  vertical-align: middle;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+.ui-avtc__face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--ui-avtc-fill);
+  color: var(--ui-avtc-text);
+}
+/* Rounded squares keep the same curve at every size: a quarter of the side */
+.ui-avtc[data-shape="square"] .ui-avtc__face { border-radius: calc(var(--s) / 4); }
+
+/* Initials sit on a soft color of their own, picked from the name */
+.ui-avtc[data-hue] .ui-avtc__face {
+  background: hsl(var(--h) var(--ui-avtc-bg-s) var(--ui-avtc-bg-l));
+  color: hsl(var(--h) var(--ui-avtc-fg-s) var(--ui-avtc-fg-l));
+}
+.ui-avtc[data-hue="0"] { --h: 214; }
+.ui-avtc[data-hue="1"] { --h: 152; }
+.ui-avtc[data-hue="2"] { --h: 40; }
+.ui-avtc[data-hue="3"] { --h: 22; }
+.ui-avtc[data-hue="4"] { --h: 330; }
+.ui-avtc[data-hue="5"] { --h: 268; }
+.ui-avtc[data-hue="6"] { --h: 174; }
+.ui-avtc[data-hue="7"] { --h: 196; }
+
+.ui-avtc__initials {
+  grid-area: 1 / 1;
+  font-size: var(--fs);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.ui-avtc__anon {
+  display: block;
+  width: calc(var(--s) * 0.55);
+  height: calc(var(--s) * 0.55);
+}
+
+/* The picture covers the initials once it has loaded – they show while it loads and when it fails */
+.ui-avtc__img {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.ui-avtc[data-ready] .ui-avtc__img { opacity: 1; }
+.ui-avtc[data-ready] .ui-avtc__initials { visibility: hidden; }
+
+/* A hairline on top of pictures and agent tiles, so white edges don't melt into a white page */
+.ui-avtc[data-ready] .ui-avtc__face::after,
+.ui-avtc[data-kind="agent"] .ui-avtc__face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px var(--ui-avtc-edge);
+  pointer-events: none;
+}
+
+/* Agent: its own pixel mark on a white tile */
+.ui-avtc[data-kind="agent"] .ui-avtc__face { background: var(--ui-avtc-tile); }
+.ui-avtc__mark {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(3, var(--sq));
+  grid-auto-rows: var(--sq);
+  gap: var(--gap);
+}
+.ui-avtc__mark i {
+  border-radius: calc(var(--sq) / 4);
+  background: var(--ui-avtc-mark);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.ui-avtc__mark i[data-on] { opacity: 1; }
+/* Working: every square twinkles, in a diagonal wave */
+.ui-avtc[data-working] .ui-avtc__mark i { animation: ui-avtc-pixel 1.2s ease-in-out infinite both; }
+.ui-avtc[data-working] .ui-avtc__mark i:not([data-on]) { opacity: 0.16; }
+@keyframes ui-avtc-pixel {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+/* Status: a dot on the corner, cut out of the avatar by a ring in the background color */
+.ui-avtc__status {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--ui-avtc-online);
+  box-shadow: 0 0 0 1.5px var(--ui-avtc-ring);
+}
+.ui-avtc[data-shape="square"] .ui-avtc__status { inset-inline-end: -2px; bottom: -2px; }
+.ui-avtc__status[data-status="away"] { background: var(--ui-avtc-away); }
+.ui-avtc__status[data-status="busy"] { background: var(--ui-avtc-busy); }
+
+/* Group: each one overlaps the one before by a quarter, a ring in the background color between them */
+.ui-avtc__group {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  isolation: isolate;
+}
+.ui-avtc__group > .ui-avtc .ui-avtc__face { box-shadow: 0 0 0 2px var(--ui-avtc-ring); }
+.ui-avtc__group > :is(.ui-avtc, .ui-avtc__more) + :is(.ui-avtc, .ui-avtc__more) { margin-inline-start: calc(var(--s) / -4); }
+.ui-avtc__more {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: var(--s);
+  height: var(--s);
+  padding: 0 4px;
+  border-radius: 999px;
+  /* The gray tint laid over the ring color, so the face behind it doesn't show through */
+  background: linear-gradient(var(--ui-avtc-fill), var(--ui-avtc-fill)), var(--ui-avtc-ring);
+  box-shadow: 0 0 0 2px var(--ui-avtc-ring);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: var(--fs);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ui-avtc-text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.ui-avtc__more[data-shape="square"] { border-radius: calc(var(--s) / 4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-avtc__img { transition: none; }
+  .ui-avtc__mark i { transition: none; }
+  .ui-avtc[data-working] .ui-avtc__mark i { animation: none; }
+  .ui-avtc[data-working] .ui-avtc__mark i:not([data-on]) { opacity: 0; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) :is(.ui-avtc, .ui-avtc__group) {
+  --ui-avtc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-avtc-text: rgba(255, 255, 255, 0.62);
+  --ui-avtc-fill: var(--aui-subtle, rgba(255, 255, 255, 0.08));
+  --ui-avtc-tile: var(--aui-surface, #1c1c1e);
+  --ui-avtc-edge: rgba(255, 255, 255, 0.1);
+  --ui-avtc-ring: var(--aui-surface, #1c1c1e);
+  --ui-avtc-mark: rgba(77, 141, 255, 0.85);
+  --ui-avtc-online: var(--aui-green, #7dcf9f);
+  --ui-avtc-away: var(--aui-amber, #e6c24d);
+  --ui-avtc-busy: var(--aui-red, #ff6b5f);
+  --ui-avtc-bg-l: 24%;
+  --ui-avtc-bg-s: 28%;
+  --ui-avtc-fg-l: 80%;
+  --ui-avtc-fg-s: 60%;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useState,
+  type ComponentPropsWithRef,
+  type CSSProperties,
+  type ReactElement,
+} from "react";
+
+/*
+ * Avatar – a single self-contained file.
+ * A person's picture, falling back to their initials on a soft color of their own; workspaces as rounded squares; an
+ * agent as its own pixel mark that twinkles while it works; a status dot; and AvatarGroup, which overlaps them and
+ * ends in +N.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type AvatarSize = 20 | 24 | 32 | 40;
+
+export type AvatarProps = Omit<ComponentPropsWithRef<"span">, "children"> & {
+  /** Who it is – the initials, the accessible name and the color come from it */
+  name?: string;
+  /** The picture; while it loads, and when it fails, the initials show instead */
+  src?: string;
+  /** 20, 24, 32 or 40 pixels */
+  size?: AvatarSize;
+  /** circle: people · square: a rounded square for workspaces, teams and agents */
+  shape?: "circle" | "square";
+  /** A dot on the corner: online green, away amber, busy red – also read out after the name */
+  status?: "online" | "away" | "busy";
+  /** person: picture or initials · agent: the agent's pixel mark, never initials */
+  kind?: "person" | "agent";
+  /** What the color and an agent's pattern are made from, e.g. a user or agent id – the name when left out */
+  seed?: string;
+  /** agent: the mark's color – blue when left out */
+  color?: string;
+  /** agent: the mark twinkles in a wave while the agent works */
+  working?: boolean;
+};
+
+export function Avatar({
+  name,
+  src,
+  size = 32,
+  shape,
+  status,
+  kind = "person",
+  seed,
+  color,
+  working,
+  className,
+  style,
+  ...rest
+}: AvatarProps) {
+  // The picture that failed or finished loading – kept per src, so a new src tries again
+  const [failed, setFailed] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
+
+  const agent = kind === "agent";
+  const scale = SIZES.includes(size) ? size : 32;
+  const form = shape === "circle" || shape === "square" ? shape : agent ? "square" : "circle";
+  const key = (seed ?? name ?? "").trim();
+  const showImage = !!src && failed !== src;
+  const ready = showImage && loaded === src;
+  const who = name?.trim();
+  // "Mara Lindqvist, online" – an aria-label of your own wins; with no name at all it is left to the text beside it
+  const label = rest["aria-label"] ?? (who ? (status && STATUS_LABEL[status] ? \`\${who}, \${STATUS_LABEL[status]}\` : who) : undefined);
+
+  return (
+    <>
+      {/* React 19 hoists this into <head> once, no matter how many avatars render */}
+      <style href="ui-avatar" precedence="default">
+        {css}
+      </style>
+      <span
+        className={["ui-avt", className].filter(Boolean).join(" ")}
+        data-size={scale}
+        data-shape={form}
+        data-kind={agent ? "agent" : "person"}
+        data-hue={agent || !key ? undefined : hueOf(key)}
+        data-ready={ready ? "" : undefined}
+        data-working={agent && working ? "" : undefined}
+        role={label ? "img" : undefined}
+        aria-label={label}
+        aria-hidden={label ? undefined : true}
+        style={agent && color ? ({ "--ui-avt-mark": color, ...style } as CSSProperties) : style}
+        {...rest}
+      >
+        <span className="ui-avt__face">
+          {agent ? <Mark cells={pattern(key || "agent")} /> : <Initials name={name ?? ""} />}
+          {showImage && (
+            <img
+              className="ui-avt__img"
+              src={src}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              onLoad={() => setLoaded(src)}
+              onError={() => setFailed(src)}
+              // A cached picture can finish before React listens – take it as loaded right away
+              ref={(el) => {
+                if (el?.complete && el.naturalWidth > 0) setLoaded(src);
+              }}
+            />
+          )}
+        </span>
+        {status && STATUS_LABEL[status] && <span className="ui-avt__status" data-status={status} aria-hidden="true" />}
+      </span>
+    </>
+  );
+}
+
+export type AvatarGroupProps = ComponentPropsWithRef<"div"> & {
+  /** How many avatars show before the rest becomes +N */
+  max?: number;
+  /** The size of every avatar in the group and of the +N */
+  size?: AvatarSize;
+  /** How many there are in all, when you pass only the first few – +N counts from it */
+  total?: number;
+};
+
+/** Avatars that overlap, each cut out of the one before by a ring in the background color, ending in +N */
+export function AvatarGroup({ max = 4, size = 32, total, className, children, ...rest }: AvatarGroupProps) {
+  const items = Children.toArray(children).filter(isValidElement) as ReactElement<AvatarProps>[];
+  const scale = SIZES.includes(size) ? size : 32;
+  const limit = Math.max(1, Math.floor(Number.isFinite(max) ? max : 4));
+  const all = Math.max(items.length, Math.floor(Number.isFinite(total) ? (total as number) : 0));
+  const shown = items.slice(0, limit);
+  const more = all - shown.length;
+  const last = shown[shown.length - 1]?.props.shape ?? (shown[shown.length - 1]?.props.kind === "agent" ? "square" : "circle");
+
+  return (
+    <>
+      <style href="ui-avatar" precedence="default">
+        {css}
+      </style>
+      <div role="group" className={["ui-avt__group", className].filter(Boolean).join(" ")} data-size={scale} {...rest}>
+        {shown.map((item) => (item.type === Avatar ? cloneElement(item, { size: scale }) : item))}
+        {more > 0 && (
+          <span className="ui-avt__more" data-shape={last} role="img" aria-label={\`\${new Intl.NumberFormat().format(more)} more\`}>
+            {more > 99 ? "99+" : \`+\${more}\`}
+          </span>
+        )}
+      </div>
+    </>
+  );
+}
+
+const SIZES: number[] = [20, 24, 32, 40];
+const STATUS_LABEL: Record<string, string> = { online: "online", away: "away", busy: "busy" };
+
+/** One of eight soft colors, always the same for the same name or id */
+const hueOf = (key: string) => {
+  let h = 7;
+  for (const c of key) h = (h * 31 + c.codePointAt(0)!) >>> 0;
+  return String(h % 8);
+};
+
+/* ---------- Initials ---------- */
+
+type Segmenter = { segment: (text: string) => Iterable<{ segment: string }> };
+let segmenter: Segmenter | null | undefined;
+/** Whole characters – "é", "👩🏽‍💻" and flags stay one – with Intl.Segmenter where it exists */
+const graphemes = (text: string): string[] => {
+  if (segmenter === undefined) {
+    const S = (Intl as unknown as { Segmenter?: new (locale?: string, options?: { granularity: string }) => Segmenter }).Segmenter;
+    segmenter = S ? new S(undefined, { granularity: "grapheme" }) : null;
+  }
+  return segmenter ? Array.from(segmenter.segment(text), (s) => s.segment) : Array.from(text);
+};
+const LETTER = /[\\p{L}\\p{N}]/u;
+const EMOJI = /\\p{Extended_Pictographic}|\\p{Regional_Indicator}/u;
+/** "III", "Jr." and the like close a name but don't make an initial – "Christopher Montgomery III" is CM */
+const SUFFIX = /^(jr|sr|ii|iii|iv|vi|phd|md|esq)\\.?$/i;
+
+/** Initials from the first and last word: "Mara Lindqvist" → ML, "Cher" → C, "🦊 Fox Team" → 🦊, "(Ana) Ruiz" → AR */
+function initialsOf(name: string) {
+  const words = name.trim().split(/\\s+/).filter(Boolean);
+  if (!words.length) return "";
+  const lead = graphemes(words[0])[0];
+  if (lead && EMOJI.test(lead) && !LETTER.test(lead)) return lead;
+  // Each word's first letter or digit, skipping quotes, brackets and other marks in front of it
+  const firsts = words
+    .filter((w, i, all) => !(i > 0 && i === all.length - 1 && SUFFIX.test(w)))
+    .map((w) => graphemes(w).find((g) => LETTER.test(g)))
+    .filter((g): g is string => !!g);
+  if (!firsts.length) return lead ?? "";
+  const pair = firsts.length > 1 ? firsts[0] + firsts[firsts.length - 1] : firsts[0];
+  return pair.toLocaleUpperCase();
+}
+
+function Initials({ name }: { name: string }) {
+  const text = initialsOf(name);
+  return (
+    <span className="ui-avt__initials" dir="auto" aria-hidden="true">
+      {text || (
+        // No name: a person outline – Hugeicons Free (MIT, © Hugeicons, hugeicons.com)
+        <svg className="ui-avt__anon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 21C19.713 17.269 16.729 14.315 12.995 14.066L12 14C11.645 14.01 11.313 14.023 11.001 14.038C7.3 14.219 4.284 17.306 4 21" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/* ---------- The agent's pixel mark ---------- */
+
+/** Twinkle order of the mark – a diagonal wave from the top left */
+const WAVE = [0, 120, 240, 120, 240, 360, 240, 360, 480];
+
+/** An agent's own 3×3 pattern, mirrored left to right, from its id – never fewer than five squares */
+const pattern = (id: string) => {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  for (let k = 0; k < 64; k++) {
+    const bits = (h >> (k % 26)) & 63;
+    const cells = [0, 1, 2].flatMap((r) => {
+      const a = (bits >> (r * 2)) & 1;
+      const b = (bits >> (r * 2 + 1)) & 1;
+      return [a, b, a];
+    });
+    if (cells.filter(Boolean).length >= 5) return cells;
+    h = (h * 1103515245 + 12345) >>> 0;
+  }
+  return [1, 0, 1, 0, 1, 0, 1, 0, 1];
+};
+
+function Mark({ cells }: { cells: number[] }) {
+  return (
+    <span className="ui-avt__mark" aria-hidden="true">
+      {cells.map((on, i) => (
+        <i key={i} data-on={on ? "" : undefined} style={{ animationDelay: \`\${WAVE[i]}ms\` }} />
+      ))}
+    </span>
+  );
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors as variables – override them on .ui-avt or .ui-avt__group (see Theming in the docs) */
+.ui-avt,
+.ui-avt__group {
+  --ui-avt-ink: var(--aui-ink, #171717);
+  --ui-avt-text: #616161;
+  --ui-avt-fill: var(--aui-subtle, #f0f0f0);
+  --ui-avt-tile: var(--aui-surface, #ffffff);
+  --ui-avt-edge: rgba(0, 0, 0, 0.1);
+  --ui-avt-tile-low: #f7f7f8;
+  /* The ring that cuts each avatar out of the one before – set it to the background the group sits on */
+  --ui-avt-ring: var(--aui-surface, #ffffff);
+  --ui-avt-mark: rgba(0, 96, 226, 0.78);
+  --ui-avt-online: var(--aui-green, #5fc88a);
+  --ui-avt-away: var(--aui-amber, #e8b000);
+  --ui-avt-busy: var(--aui-red, #f04438);
+  /* The soft colors behind initials: lightness and saturation of the tint and of the letters */
+  --ui-avt-bg-l: 92%;
+  --ui-avt-bg-s: 70%;
+  --ui-avt-fg-l: 36%;
+  --ui-avt-fg-s: 48%;
+
+  --s: 32px;
+  --fs: 12px;
+  --dot: 9px;
+  --sq: 4px;
+  --gap: 2px;
+}
+.ui-avt[data-size="20"], .ui-avt__group[data-size="20"] { --s: 20px; --fs: 8.5px; --dot: 6px; --sq: 3px; --gap: 1px; }
+.ui-avt[data-size="24"], .ui-avt__group[data-size="24"] { --s: 24px; --fs: 10px; --dot: 7px; --sq: 3px; --gap: 1.5px; }
+.ui-avt[data-size="40"], .ui-avt__group[data-size="40"] { --s: 40px; --fs: 14px; --dot: 10px; --sq: 5px; --gap: 2.5px; }
+
+.ui-avt {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--s);
+  height: var(--s);
+  vertical-align: middle;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+.ui-avt__face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--ui-avt-fill);
+  color: var(--ui-avt-text);
+}
+/* Rounded squares keep the same curve at every size: 30% of the side */
+.ui-avt[data-shape="square"] .ui-avt__face { border-radius: calc(var(--s) * 0.3); }
+
+/* Initials sit on a soft color of their own, picked from the name */
+.ui-avt[data-hue] .ui-avt__face {
+  background: hsl(var(--h) var(--ui-avt-bg-s) var(--ui-avt-bg-l));
+  color: hsl(var(--h) var(--ui-avt-fg-s) var(--ui-avt-fg-l));
+}
+.ui-avt[data-hue="0"] { --h: 214; }
+.ui-avt[data-hue="1"] { --h: 152; }
+.ui-avt[data-hue="2"] { --h: 40; }
+.ui-avt[data-hue="3"] { --h: 22; }
+.ui-avt[data-hue="4"] { --h: 330; }
+.ui-avt[data-hue="5"] { --h: 268; }
+.ui-avt[data-hue="6"] { --h: 174; }
+.ui-avt[data-hue="7"] { --h: 196; }
+
+.ui-avt__initials {
+  grid-area: 1 / 1;
+  font-size: var(--fs);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.ui-avt__anon {
+  display: block;
+  width: calc(var(--s) * 0.55);
+  height: calc(var(--s) * 0.55);
+}
+
+/* The picture covers the initials once it has loaded – they show while it loads and when it fails */
+.ui-avt__img {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.ui-avt[data-ready] .ui-avt__img { opacity: 1; }
+.ui-avt[data-ready] .ui-avt__initials { visibility: hidden; }
+
+/* A hairline on top of pictures and agent tiles, so white edges don't melt into a white page */
+.ui-avt[data-ready] .ui-avt__face::after,
+.ui-avt[data-kind="agent"] .ui-avt__face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--ui-avt-edge);
+  pointer-events: none;
+}
+
+/* Agent: its own pixel mark on a white tile with a soft lift */
+.ui-avt[data-kind="agent"] .ui-avt__face { background: linear-gradient(var(--ui-avt-tile), var(--ui-avt-tile-low)); }
+.ui-avt__mark {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(3, var(--sq));
+  grid-auto-rows: var(--sq);
+  gap: var(--gap);
+}
+.ui-avt__mark i {
+  border-radius: calc(var(--sq) / 4);
+  background: var(--ui-avt-mark);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.ui-avt__mark i[data-on] { opacity: 1; }
+/* Working: every square twinkles, in a diagonal wave */
+.ui-avt[data-working] .ui-avt__mark i { animation: ui-avt-pixel 1.2s ease-in-out infinite both; }
+.ui-avt[data-working] .ui-avt__mark i:not([data-on]) { opacity: 0.16; }
+@keyframes ui-avt-pixel {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+/* Status: a dot on the corner, cut out of the avatar by a ring in the background color */
+.ui-avt__status {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--ui-avt-online);
+  box-shadow: 0 0 0 1.5px var(--ui-avt-ring);
+}
+.ui-avt[data-shape="square"] .ui-avt__status { inset-inline-end: -2px; bottom: -2px; }
+.ui-avt__status[data-status="away"] { background: var(--ui-avt-away); }
+.ui-avt__status[data-status="busy"] { background: var(--ui-avt-busy); }
+
+/* Group: each one overlaps the one before by a quarter, a ring in the background color between them */
+.ui-avt__group {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  isolation: isolate;
+}
+.ui-avt__group > .ui-avt .ui-avt__face { box-shadow: 0 0 0 2px var(--ui-avt-ring); }
+.ui-avt__group > :is(.ui-avt, .ui-avt__more) + :is(.ui-avt, .ui-avt__more) { margin-inline-start: calc(var(--s) / -4); }
+.ui-avt__more {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: var(--s);
+  height: var(--s);
+  padding: 0 4px;
+  border-radius: 999px;
+  /* The gray tint laid over the ring color, so the face behind it doesn't show through */
+  background: linear-gradient(var(--ui-avt-fill), var(--ui-avt-fill)), var(--ui-avt-ring);
+  box-shadow: 0 0 0 2px var(--ui-avt-ring);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: var(--fs);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ui-avt-text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.ui-avt__more[data-shape="square"] { border-radius: calc(var(--s) * 0.3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-avt__img { transition: none; }
+  .ui-avt__mark i { transition: none; }
+  .ui-avt[data-working] .ui-avt__mark i { animation: none; }
+  .ui-avt[data-working] .ui-avt__mark i:not([data-on]) { opacity: 0; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) :is(.ui-avt, .ui-avt__group) {
+  --ui-avt-ink: var(--aui-ink, #ededed);
+  --ui-avt-text: #a1a1a6;
+  --ui-avt-fill: var(--aui-subtle, #26262a);
+  --ui-avt-tile: var(--aui-surface, #222226);
+  --ui-avt-tile-low: #1b1b1e;
+  --ui-avt-edge: rgba(255, 255, 255, 0.1);
+  --ui-avt-ring: var(--aui-surface, #19191b);
+  --ui-avt-mark: rgba(77, 141, 255, 0.85);
+  --ui-avt-online: var(--aui-green, #7dcf9f);
+  --ui-avt-away: var(--aui-amber, #e6c24d);
+  --ui-avt-busy: var(--aui-red, #ff6b5f);
+  --ui-avt-bg-l: 24%;
+  --ui-avt-bg-s: 28%;
+  --ui-avt-fg-l: 80%;
+  --ui-avt-fg-s: 60%;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  createElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+
+/*
+ * Breadcrumb – a single self-contained file, clean style.
+ * The trail from the top of a hierarchy to the page you are on: links with a quiet slash or chevron between them and
+ * the current page last, in ink. A long trail folds its middle into a … button that opens the hidden crumbs as a
+ * menu – past maxItems, and on its own when the row gets too narrow for them. Long names shorten with … and show in
+ * full on hover. The styles are injected below, so no extra files are needed.
+ */
+
+/** An icon from Hugeicons (e.g. \`import { Folder01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
+export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
+
+export type BreadcrumbItem = {
+  label: string;
+  /** Makes the crumb a link */
+  href?: string;
+  /** Makes the crumb a button when there is no href – or runs before a link navigates (e.g. a router's navigate) */
+  onClick?: (event: MouseEvent<HTMLElement>) => void;
+  /** A 14px glyph before the label: an inline SVG or a Hugeicons icon object */
+  icon?: ReactNode | HugeIcon;
+};
+
+export type BreadcrumbProps = Omit<ComponentPropsWithRef<"nav">, "children"> & {
+  /** From the top down; the last one is the page you are on */
+  items: BreadcrumbItem[];
+  /** What sits between the crumbs */
+  separator?: "slash" | "chevron" | ReactNode;
+  /** The most crumbs shown before the middle folds into … (the first and the last ones stay) */
+  maxItems?: number;
+};
+
+export function Breadcrumb({
+  items,
+  separator = "slash",
+  maxItems = 4,
+  className,
+  "aria-label": ariaLabel = "Breadcrumb",
+  ref,
+  ...rest
+}: BreadcrumbProps) {
+  const list = useRef<HTMLOListElement>(null);
+  const n = items.length;
+  // Folded by count: everything past maxItems, taken from just after the first crumb
+  const byCount = n > Math.max(2, maxItems) ? n - Math.max(2, maxItems) : 0;
+  // Folded by width: one more each time the row doesn't fit, until only the first and the current are left
+  const [extra, setExtra] = useState(0);
+  const [, setWidth] = useState(0);
+  const sig = items.map((i) => i.label).join("\\u0000") + \`|\${maxItems}\`;
+  const [seen, setSeen] = useState(sig);
+  if (seen !== sig) {
+    setSeen(sig);
+    setExtra(0);
+  }
+  const hidden = Math.min(Math.max(0, n - 2), byCount + extra);
+  const folded = items.slice(1, 1 + hidden);
+
+  // Before paint: still too tight for every crumb at a readable width – fold one more
+  useLayoutEffect(() => {
+    const ol = list.current;
+    if (!ol || hidden >= n - 2) return;
+    if (need(ol) > ol.clientWidth + 1) setExtra((e) => e + 1);
+  });
+
+  // A narrower or wider row starts over from the folding by count
+  useEffect(() => {
+    const ol = list.current;
+    if (!ol || typeof ResizeObserver === "undefined") return;
+    let width = ol.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (Math.abs(ol.clientWidth - width) < 1) return;
+      width = ol.clientWidth;
+      setExtra(0);
+      setWidth(width);
+    });
+    ro.observe(ol);
+    return () => ro.disconnect();
+  }, [n === 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (n === 0) return null;
+
+  const sep = (key: string) => (
+    <li key={key} className="ui-bcrc__sep" role="presentation" aria-hidden="true">
+      {separator === "slash" ? "/" : separator === "chevron" ? <ChevronIcon /> : separator}
+    </li>
+  );
+
+  const nodes: ReactNode[] = [];
+  items.forEach((item, i) => {
+    if (i > 0 && i <= hidden) {
+      if (i === 1) {
+        nodes.push(sep("s-more"));
+        nodes.push(
+          <li key="more" className="ui-bcrc__item">
+            <More items={folded} />
+          </li>,
+        );
+      }
+      return;
+    }
+    if (i > 0) nodes.push(sep(\`s-\${i}\`));
+    const last = i === n - 1;
+    nodes.push(
+      <li key={\`\${i}-\${item.label}\`} className="ui-bcrc__item" data-current={last || undefined}>
+        <Crumb item={item} current={last} />
+      </li>,
+    );
+  });
+
+  return (
+    <nav
+      {...rest}
+      ref={ref}
+      aria-label={ariaLabel}
+      className={["ui-bcrc", className].filter(Boolean).join(" ")}
+      data-tight={hidden >= n - 2 && n > 2 ? "" : undefined}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many breadcrumbs render */}
+      <style href="ui-breadcrumb-clean" precedence="default">
+        {css}
+      </style>
+      <ol ref={list} className="ui-bcrc__list">
+        {nodes}
+      </ol>
+    </nav>
+  );
+}
+
+/* ---------- One crumb ---------- */
+
+function Crumb({ item, current }: { item: BreadcrumbItem; current: boolean }) {
+  const inner = (
+    <>
+      {item.icon != null && (
+        <span className="ui-bcrc__icon" aria-hidden="true">
+          <Glyph icon={item.icon} />
+        </span>
+      )}
+      <span className="ui-bcrc__label" data-label="" dir="auto">
+        {item.label}
+      </span>
+    </>
+  );
+  if (current)
+    return (
+      <span className="ui-bcrc__current" aria-current="page" onPointerEnter={fullTitle(item.label)}>
+        {inner}
+      </span>
+    );
+  if (item.href)
+    return (
+      <a className="ui-bcrc__link" href={item.href} onClick={item.onClick} onPointerEnter={fullTitle(item.label)}>
+        {inner}
+      </a>
+    );
+  if (item.onClick)
+    return (
+      <button type="button" className="ui-bcrc__link" onClick={item.onClick} onPointerEnter={fullTitle(item.label)}>
+        {inner}
+      </button>
+    );
+  return (
+    <span className="ui-bcrc__link" data-static="" onPointerEnter={fullTitle(item.label)}>
+      {inner}
+    </span>
+  );
+}
+
+/** The full name as a tooltip – only while it is cut short */
+const fullTitle = (label: string) => (e: MouseEvent<HTMLElement>) => {
+  const text = e.currentTarget.querySelector<HTMLElement>("[data-label]");
+  if (!text) return;
+  if (text.scrollWidth > text.clientWidth + 1) e.currentTarget.title = label;
+  else e.currentTarget.removeAttribute("title");
+};
+
+/** The width the crumbs want: each at its full name, but no more than the 200px a label may take */
+function need(ol: HTMLElement) {
+  let sum = 0;
+  for (const li of Array.from(ol.children) as HTMLElement[]) {
+    const label = li.querySelector<HTMLElement>("[data-label]");
+    const box = li.getBoundingClientRect().width;
+    sum += label ? box - label.getBoundingClientRect().width + Math.min(label.scrollWidth, CAP) : box;
+  }
+  return sum;
+}
+const CAP = 200;
+
+/* ---------- The folded crumbs: … and its menu ---------- */
+
+function More({ items }: { items: BreadcrumbItem[] }) {
+  const uid = useId();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  const rows = () => Array.from(panel.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? []);
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) button.current?.focus({ preventScroll: true });
+  };
+
+  // Into the top layer under the button, before paint; the first row takes the focus
+  useLayoutEffect(() => {
+    const el = panel.current;
+    const b = button.current;
+    if (!open || !el || !b) return;
+    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
+    const update = () => place(el, b.getBoundingClientRect());
+    update();
+    rows()[0]?.focus({ preventScroll: true });
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A press outside closes it
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!panel.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", down, true);
+    return () => document.removeEventListener("pointerdown", down, true);
+  }, [open]);
+
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const all = rows();
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    const go = (i: number) => all[(i + all.length) % all.length]?.focus();
+    if (e.key === "ArrowDown") go(at + 1);
+    else if (e.key === "ArrowUp") go(at - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(all.length - 1);
+    else if (e.key === "Escape") close(true);
+    else if (e.key === "Tab") return setOpen(false);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const pick = (item: BreadcrumbItem) => (e: MouseEvent<HTMLElement>) => {
+    item.onClick?.(e);
+    close(!item.href);
+  };
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="ui-bcrc__more"
+        aria-label={items.length === 1 ? "Show 1 more crumb" : \`Show \${items.length} more crumbs\`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? \`\${uid}-menu\` : undefined}
+        title={items.map((i) => i.label).join(" / ")}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !open) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+      >
+        <MoreIcon />
+      </button>
+      {open && (
+        <div ref={panel} id={\`\${uid}-menu\`} className="ui-bcrc__menu" role="menu" aria-label="More crumbs" popover="manual" onKeyDown={onKey}>
+          {items.map((item, i) => {
+            const body = (
+              <>
+                <span className="ui-bcrc__menu-icon" aria-hidden="true">
+                  {item.icon != null ? <Glyph icon={item.icon} /> : <NestIcon />}
+                </span>
+                <span className="ui-bcrc__menu-label" dir="auto">
+                  {item.label}
+                </span>
+              </>
+            );
+            const style = { "--depth": Math.min(i, 3) } as CSSProperties;
+            return item.href ? (
+              <a key={i} role="menuitem" tabIndex={-1} className="ui-bcrc__menu-item" style={style} href={item.href} title={item.label} onClick={pick(item)}>
+                {body}
+              </a>
+            ) : (
+              <button
+                key={i}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                className="ui-bcrc__menu-item"
+                style={style}
+                title={item.label}
+                aria-disabled={item.onClick ? undefined : true}
+                onClick={item.onClick ? pick(item) : undefined}
+              >
+                {body}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Under the button, or above it when there is no room; pushed inside the window */
+function place(el: HTMLElement, r: DOMRect) {
+  const pad = 8;
+  const gap = 6;
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  el.style.maxHeight = "";
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const below = vh - r.bottom - gap - pad;
+  const above = r.top - gap - pad;
+  const down = below >= h || below >= above;
+  const fit = Math.max(120, Math.min(h, down ? below : above));
+  const rtl = getComputedStyle(el).direction === "rtl";
+  let left = rtl ? r.right - w : r.left - 4;
+  left = Math.min(Math.max(pad, left), vw - pad - w);
+  el.style.top = \`\${Math.round(down ? r.bottom + gap : r.top - gap - fit)}px\`;
+  el.style.left = \`\${Math.round(left)}px\`;
+  if (h > fit) el.style.maxHeight = \`\${fit}px\`;
+  el.dataset.side = down ? "bottom" : "top";
+}
+
+/* ---------- Icons ---------- */
+
+const isHugeIcon = (icon: unknown): icon is HugeIcon =>
+  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
+
+/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
+function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
+  if (!isHugeIcon(icon)) return <>{icon}</>;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+      {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { ...attrs, key: String(key ?? i) }))}
+    </svg>
+  );
+}
+
+/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+      <path d="M9 6s6 4.42 6 6-6 6-6 6" />
+    </svg>
+  );
+}
+function MoreIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
+      <path d="M6 12.5V12m12 .5V12m-6 .5V12m-5 .5a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm12 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm-6 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Z" />
+    </svg>
+  );
+}
+function NestIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+      <path d="M19 15h-7c-3.77 0-5.66 0-6.83-1.17C4 12.66 4 10.77 4 7V4" />
+      <path d="M15 20s5-3.68 5-5-5-5-5-5" />
+    </svg>
+  );
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors as variables – override them on .ui-bcrc (see Theming in the docs) */
+.ui-bcrc {
+  --ui-bcrc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-bcrc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-bcrc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
+  --ui-bcrc-wash: rgba(0, 0, 0, 0.04);
+  --ui-bcrc-surface: var(--aui-overlay, var(--aui-surface, #ffffff));
+  --ui-bcrc-text: rgba(0, 0, 0, 0.61);
+  --ui-bcrc-glow: rgba(0, 0, 0, 0.035);
+  --ui-bcrc-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.1)), 0 12px 32px -8px rgba(0, 0, 0, 0.16));
+  --ui-bcrc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-bcrc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-bcrc-radius: calc(var(--aui-radius-sm, 5px) - 1px);
+
+  display: block;
+  min-width: 0;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ui-bcrc-muted);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-bcrc *, .ui-bcrc *::before, .ui-bcrc *::after { box-sizing: border-box; }
+
+/* One line; the crumbs shorten before anything wraps */
+.ui-bcrc__list {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+/* The other crumbs keep their names (each capped at 200px, and folded into … when the row is short); only the
+   current page shortens to fit */
+.ui-bcrc__item { display: flex; flex: none; align-items: center; min-width: 0; }
+.ui-bcrc__item[data-current] { flex: 0 1 auto; }
+
+.ui-bcrc__sep {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 20px;
+  padding: 0 2px;
+  color: var(--ui-bcrc-faint);
+  user-select: none;
+}
+.ui-bcrc__sep > svg { display: block; width: 12px; height: 12px; }
+.ui-bcrc__sep > svg:dir(rtl) { transform: scaleX(-1); }
+
+/* The links: quiet text that turns to ink on hover */
+.ui-bcrc__link,
+.ui-bcrc__current {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-bcrc-radius);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-bcrc__link { cursor: pointer; transition: color 120ms ease; }
+.ui-bcrc__link[data-static] { cursor: default; }
+.ui-bcrc__link:not([data-static]):hover { color: var(--ui-bcrc-ink); }
+.ui-bcrc__link:focus-visible,
+.ui-bcrc__more:focus-visible { outline: 2px solid var(--ui-bcrc-focus); outline-offset: 2px; }
+.ui-bcrc__current { font-weight: 500; color: var(--ui-bcrc-ink); cursor: default; animation: ui-bcrc-in 260ms var(--ui-bcrc-ease) both; }
+
+/* Long names shorten with … – the full one on hover */
+.ui-bcrc__label { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-bcrc__current .ui-bcrc__label { max-width: none; }
+.ui-bcrc__icon { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
+.ui-bcrc__icon > svg, .ui-bcrc__icon > img { display: block; width: 14px; height: 14px; }
+
+/* The … for the folded crumbs */
+.ui-bcrc__more {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-bcrc-radius);
+  background: none;
+  color: var(--ui-bcrc-muted);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.ui-bcrc__more:hover, .ui-bcrc__more[aria-expanded="true"] { background: var(--ui-bcrc-wash); color: var(--ui-bcrc-ink); }
+.ui-bcrc__more > svg { display: block; width: 16px; height: 16px; }
+
+/* The menu with the folded crumbs: the Dropdown Menu's card in the top layer */
+.ui-bcrc__menu {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1px;
+  box-sizing: border-box;
+  min-width: 168px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-lg, 10px) + 2px);
+  background: var(--ui-bcrc-surface);
+  box-shadow: var(--ui-bcrc-shadow);
+  color: var(--ui-bcrc-text);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-font-smoothing: antialiased;
+  transform-origin: top left;
+  animation: ui-bcrc-menu 220ms var(--ui-bcrc-ease) both;
+}
+.ui-bcrc__menu::backdrop { display: none; }
+.ui-bcrc__menu[data-side="top"] { transform-origin: bottom left; animation-name: ui-bcrc-menu-up; }
+.ui-bcrc__menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 10px 0 calc(10px + var(--depth, 0) * 12px);
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 3px);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.ui-bcrc__menu-item:hover:not([aria-disabled]), .ui-bcrc__menu-item:focus { background: var(--ui-bcrc-glow); color: var(--ui-bcrc-ink); outline: none; }
+.ui-bcrc__menu-item:focus-visible { outline: 2px solid var(--ui-bcrc-focus); outline-offset: -2px; }
+.ui-bcrc__menu-item[aria-disabled] { cursor: default; }
+.ui-bcrc__menu-icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--ui-bcrc-muted); }
+.ui-bcrc__menu-icon > svg, .ui-bcrc__menu-icon > img { display: block; width: 15px; height: 15px; }
+.ui-bcrc__menu-icon > svg:dir(rtl) { transform: scaleX(-1); }
+.ui-bcrc__menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+@keyframes ui-bcrc-in { from { opacity: 0; transform: translateX(-4px); } }
+@keyframes ui-bcrc-menu { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes ui-bcrc-menu-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+
+/* Touch screens: crumbs and rows a finger can hit, without moving the text */
+@media (pointer: coarse) {
+  .ui-bcrc__link:not([data-static]) { position: relative; }
+  .ui-bcrc__link:not([data-static])::after { content: ""; position: absolute; inset: -10px -4px; }
+  .ui-bcrc__more::after { content: ""; position: absolute; inset: -8px -6px; }
+  .ui-bcrc__menu-item { min-height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-bcrc__current, .ui-bcrc__menu { animation: none; }
+  .ui-bcrc__link, .ui-bcrc__more, .ui-bcrc__menu-item { transition-duration: 1ms; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-bcrc {
+  --ui-bcrc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-bcrc-muted: var(--aui-muted, rgba(255, 255, 255, 0.45));
+  --ui-bcrc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.28));
+  --ui-bcrc-wash: rgba(255, 255, 255, 0.06);
+  --ui-bcrc-surface: var(--aui-overlay, var(--aui-surface, #1b1b1e));
+  --ui-bcrc-text: rgba(255, 255, 255, 0.62);
+  --ui-bcrc-glow: rgba(255, 255, 255, 0.06);
+  --ui-bcrc-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.14)), 0 12px 32px -8px rgba(0, 0, 0, 0.6));
+  --ui-bcrc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  createElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+
+/*
+ * Breadcrumb – a single self-contained file.
+ * The trail from the top of a hierarchy to the page you are on: links with a quiet chevron or slash between them and
+ * the current page last, in ink. A long trail folds its middle into a … button that opens the hidden crumbs as a
+ * menu – past maxItems, and on its own when the row gets too narrow for them. Long names shorten with … and show in
+ * full on hover. The styles are injected below, so no extra files are needed.
+ */
+
+/** An icon from Hugeicons (e.g. \`import { Folder01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
+export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
+
+export type BreadcrumbItem = {
+  label: string;
+  /** Makes the crumb a link */
+  href?: string;
+  /** Makes the crumb a button when there is no href – or runs before a link navigates (e.g. a router's navigate) */
+  onClick?: (event: MouseEvent<HTMLElement>) => void;
+  /** A 14px glyph before the label: an inline SVG or a Hugeicons icon object */
+  icon?: ReactNode | HugeIcon;
+};
+
+export type BreadcrumbProps = Omit<ComponentPropsWithRef<"nav">, "children"> & {
+  /** From the top down; the last one is the page you are on */
+  items: BreadcrumbItem[];
+  /** What sits between the crumbs */
+  separator?: "slash" | "chevron" | ReactNode;
+  /** The most crumbs shown before the middle folds into … (the first and the last ones stay) */
+  maxItems?: number;
+};
+
+export function Breadcrumb({
+  items,
+  separator = "chevron",
+  maxItems = 4,
+  className,
+  "aria-label": ariaLabel = "Breadcrumb",
+  ref,
+  ...rest
+}: BreadcrumbProps) {
+  const list = useRef<HTMLOListElement>(null);
+  const n = items.length;
+  // Folded by count: everything past maxItems, taken from just after the first crumb
+  const byCount = n > Math.max(2, maxItems) ? n - Math.max(2, maxItems) : 0;
+  // Folded by width: one more each time the row doesn't fit, until only the first and the current are left
+  const [extra, setExtra] = useState(0);
+  const [, setWidth] = useState(0);
+  const sig = items.map((i) => i.label).join("\\u0000") + \`|\${maxItems}\`;
+  const [seen, setSeen] = useState(sig);
+  if (seen !== sig) {
+    setSeen(sig);
+    setExtra(0);
+  }
+  const hidden = Math.min(Math.max(0, n - 2), byCount + extra);
+  const folded = items.slice(1, 1 + hidden);
+
+  // Before paint: still too tight for every crumb at a readable width – fold one more
+  useLayoutEffect(() => {
+    const ol = list.current;
+    if (!ol || hidden >= n - 2) return;
+    if (need(ol) > ol.clientWidth + 1) setExtra((e) => e + 1);
+  });
+
+  // A narrower or wider row starts over from the folding by count
+  useEffect(() => {
+    const ol = list.current;
+    if (!ol || typeof ResizeObserver === "undefined") return;
+    let width = ol.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (Math.abs(ol.clientWidth - width) < 1) return;
+      width = ol.clientWidth;
+      setExtra(0);
+      setWidth(width);
+    });
+    ro.observe(ol);
+    return () => ro.disconnect();
+  }, [n === 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (n === 0) return null;
+
+  const sep = (key: string) => (
+    <li key={key} className="ui-bcr__sep" role="presentation" aria-hidden="true">
+      {separator === "slash" ? "/" : separator === "chevron" ? <ChevronIcon /> : separator}
+    </li>
+  );
+
+  const nodes: ReactNode[] = [];
+  items.forEach((item, i) => {
+    if (i > 0 && i <= hidden) {
+      if (i === 1) {
+        nodes.push(sep("s-more"));
+        nodes.push(
+          <li key="more" className="ui-bcr__item">
+            <More items={folded} />
+          </li>,
+        );
+      }
+      return;
+    }
+    if (i > 0) nodes.push(sep(\`s-\${i}\`));
+    const last = i === n - 1;
+    nodes.push(
+      <li key={\`\${i}-\${item.label}\`} className="ui-bcr__item" data-current={last || undefined}>
+        <Crumb item={item} current={last} />
+      </li>,
+    );
+  });
+
+  return (
+    <nav
+      {...rest}
+      ref={ref}
+      aria-label={ariaLabel}
+      className={["ui-bcr", className].filter(Boolean).join(" ")}
+      data-tight={hidden >= n - 2 && n > 2 ? "" : undefined}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many breadcrumbs render */}
+      <style href="ui-breadcrumb" precedence="default">
+        {css}
+      </style>
+      <ol ref={list} className="ui-bcr__list">
+        {nodes}
+      </ol>
+    </nav>
+  );
+}
+
+/* ---------- One crumb ---------- */
+
+function Crumb({ item, current }: { item: BreadcrumbItem; current: boolean }) {
+  const inner = (
+    <>
+      {item.icon != null && (
+        <span className="ui-bcr__icon" aria-hidden="true">
+          <Glyph icon={item.icon} />
+        </span>
+      )}
+      <span className="ui-bcr__label" data-label="" dir="auto">
+        {item.label}
+      </span>
+    </>
+  );
+  if (current)
+    return (
+      <span className="ui-bcr__current" aria-current="page" onPointerEnter={fullTitle(item.label)}>
+        {inner}
+      </span>
+    );
+  if (item.href)
+    return (
+      <a className="ui-bcr__link" href={item.href} onClick={item.onClick} onPointerEnter={fullTitle(item.label)}>
+        {inner}
+      </a>
+    );
+  if (item.onClick)
+    return (
+      <button type="button" className="ui-bcr__link" onClick={item.onClick} onPointerEnter={fullTitle(item.label)}>
+        {inner}
+      </button>
+    );
+  return (
+    <span className="ui-bcr__link" data-static="" onPointerEnter={fullTitle(item.label)}>
+      {inner}
+    </span>
+  );
+}
+
+/** The full name as a tooltip – only while it is cut short */
+const fullTitle = (label: string) => (e: MouseEvent<HTMLElement>) => {
+  const text = e.currentTarget.querySelector<HTMLElement>("[data-label]");
+  if (!text) return;
+  if (text.scrollWidth > text.clientWidth + 1) e.currentTarget.title = label;
+  else e.currentTarget.removeAttribute("title");
+};
+
+/** The width the crumbs want: each at its full name, but no more than the 200px a label may take */
+function need(ol: HTMLElement) {
+  let sum = 0;
+  for (const li of Array.from(ol.children) as HTMLElement[]) {
+    const label = li.querySelector<HTMLElement>("[data-label]");
+    const box = li.getBoundingClientRect().width;
+    sum += label ? box - label.getBoundingClientRect().width + Math.min(label.scrollWidth, CAP) : box;
+  }
+  return sum;
+}
+const CAP = 200;
+
+/* ---------- The folded crumbs: … and its menu ---------- */
+
+function More({ items }: { items: BreadcrumbItem[] }) {
+  const uid = useId();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  const rows = () => Array.from(panel.current?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? []);
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) button.current?.focus({ preventScroll: true });
+  };
+
+  // Into the top layer under the button, before paint; the first row takes the focus
+  useLayoutEffect(() => {
+    const el = panel.current;
+    const b = button.current;
+    if (!open || !el || !b) return;
+    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
+    const update = () => place(el, b.getBoundingClientRect());
+    update();
+    rows()[0]?.focus({ preventScroll: true });
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A press outside closes it
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!panel.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", down, true);
+    return () => document.removeEventListener("pointerdown", down, true);
+  }, [open]);
+
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const all = rows();
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    const go = (i: number) => all[(i + all.length) % all.length]?.focus();
+    if (e.key === "ArrowDown") go(at + 1);
+    else if (e.key === "ArrowUp") go(at - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(all.length - 1);
+    else if (e.key === "Escape") close(true);
+    else if (e.key === "Tab") return setOpen(false);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const pick = (item: BreadcrumbItem) => (e: MouseEvent<HTMLElement>) => {
+    item.onClick?.(e);
+    close(!item.href);
+  };
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="ui-bcr__more"
+        aria-label={items.length === 1 ? "Show 1 more crumb" : \`Show \${items.length} more crumbs\`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? \`\${uid}-menu\` : undefined}
+        title={items.map((i) => i.label).join(" / ")}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !open) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+      >
+        <MoreIcon />
+      </button>
+      {open && (
+        <div ref={panel} id={\`\${uid}-menu\`} className="ui-bcr__menu" role="menu" aria-label="More crumbs" popover="manual" onKeyDown={onKey}>
+          {items.map((item, i) => {
+            const body = (
+              <>
+                <span className="ui-bcr__menu-icon" aria-hidden="true">
+                  {item.icon != null ? <Glyph icon={item.icon} /> : <NestIcon />}
+                </span>
+                <span className="ui-bcr__menu-label" dir="auto">
+                  {item.label}
+                </span>
+              </>
+            );
+            const style = { "--depth": Math.min(i, 3) } as CSSProperties;
+            return item.href ? (
+              <a key={i} role="menuitem" tabIndex={-1} className="ui-bcr__menu-item" style={style} href={item.href} title={item.label} onClick={pick(item)}>
+                {body}
+              </a>
+            ) : (
+              <button
+                key={i}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                className="ui-bcr__menu-item"
+                style={style}
+                title={item.label}
+                aria-disabled={item.onClick ? undefined : true}
+                onClick={item.onClick ? pick(item) : undefined}
+              >
+                {body}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Under the button, or above it when there is no room; pushed inside the window */
+function place(el: HTMLElement, r: DOMRect) {
+  const pad = 8;
+  const gap = 6;
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  el.style.maxHeight = "";
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const below = vh - r.bottom - gap - pad;
+  const above = r.top - gap - pad;
+  const down = below >= h || below >= above;
+  const fit = Math.max(120, Math.min(h, down ? below : above));
+  const rtl = getComputedStyle(el).direction === "rtl";
+  let left = rtl ? r.right - w : r.left - 4;
+  left = Math.min(Math.max(pad, left), vw - pad - w);
+  el.style.top = \`\${Math.round(down ? r.bottom + gap : r.top - gap - fit)}px\`;
+  el.style.left = \`\${Math.round(left)}px\`;
+  if (h > fit) el.style.maxHeight = \`\${fit}px\`;
+  el.dataset.side = down ? "bottom" : "top";
+}
+
+/* ---------- Icons ---------- */
+
+const isHugeIcon = (icon: unknown): icon is HugeIcon =>
+  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
+
+/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
+function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
+  if (!isHugeIcon(icon)) return <>{icon}</>;
+  return (
+    <svg viewBox="0 0 24 24" fill="none" focusable="false">
+      {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { ...attrs, key: String(key ?? i) }))}
+    </svg>
+  );
+}
+
+/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
+function ChevronIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+      <path d="M9 6s6 4.42 6 6-6 6-6 6" />
+    </svg>
+  );
+}
+function MoreIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false" aria-hidden="true">
+      <path d="M6 12.5V12m12 .5V12m-6 .5V12m-5 .5a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm12 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Zm-6 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0Z" />
+    </svg>
+  );
+}
+function NestIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+      <path d="M19 15h-7c-3.77 0-5.66 0-6.83-1.17C4 12.66 4 10.77 4 7V4" />
+      <path d="M15 20s5-3.68 5-5-5-5-5-5" />
+    </svg>
+  );
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors as variables – override them on .ui-bcr (see Theming in the docs) */
+.ui-bcr {
+  --ui-bcr-ink: var(--aui-ink, #171717);
+  --ui-bcr-muted: var(--aui-muted, #737373);
+  --ui-bcr-faint: var(--aui-placeholder, #c4c4c4);
+  --ui-bcr-wash: #f0f0f0;
+  --ui-bcr-surface: var(--aui-overlay, var(--aui-surface, #ffffff));
+  --ui-bcr-text: var(--aui-ink, #262626);
+  --ui-bcr-icon: var(--aui-muted, #8f8f8f);
+  --ui-bcr-glow: #f4f4f5;
+  --ui-bcr-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(0, 0, 0, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.06));
+  --ui-bcr-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-bcr-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-bcr-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+
+  display: block;
+  min-width: 0;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--ui-bcr-muted);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-bcr *, .ui-bcr *::before, .ui-bcr *::after { box-sizing: border-box; }
+
+/* One line; the crumbs shorten before anything wraps */
+.ui-bcr__list {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+/* The other crumbs keep their names (each capped at 200px, and folded into … when the row is short); only the
+   current page shortens to fit */
+.ui-bcr__item { display: flex; flex: none; align-items: center; min-width: 0; }
+.ui-bcr__item[data-current] { flex: 0 1 auto; }
+
+.ui-bcr__sep {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 20px;
+  padding: 0 2px;
+  color: var(--ui-bcr-faint);
+  user-select: none;
+}
+.ui-bcr__sep > svg { display: block; width: 14px; height: 14px; }
+.ui-bcr__sep > svg:dir(rtl) { transform: scaleX(-1); }
+
+/* The links: quiet text that turns to ink on hover */
+.ui-bcr__link,
+.ui-bcr__current {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-bcr-radius);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-bcr__link { cursor: pointer; transition: color 120ms ease; }
+.ui-bcr__link[data-static] { cursor: default; }
+.ui-bcr__link:not([data-static]):hover { color: var(--ui-bcr-ink); }
+.ui-bcr__link:focus-visible,
+.ui-bcr__more:focus-visible { outline: 2px solid var(--ui-bcr-focus); outline-offset: 2px; }
+.ui-bcr__current { font-weight: 500; color: var(--ui-bcr-ink); cursor: default; animation: ui-bcr-in 260ms var(--ui-bcr-ease) both; }
+
+/* Long names shorten with … – the full one on hover */
+.ui-bcr__label { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-bcr__current .ui-bcr__label { max-width: none; }
+.ui-bcr__icon { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
+.ui-bcr__icon > svg, .ui-bcr__icon > img { display: block; width: 14px; height: 14px; }
+
+/* The … for the folded crumbs */
+.ui-bcr__more {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-bcr-radius);
+  background: none;
+  color: var(--ui-bcr-muted);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.ui-bcr__more:hover, .ui-bcr__more[aria-expanded="true"] { background: var(--ui-bcr-wash); color: var(--ui-bcr-ink); }
+.ui-bcr__more > svg { display: block; width: 16px; height: 16px; }
+
+/* The menu with the folded crumbs: the Dropdown Menu's card in the top layer */
+.ui-bcr__menu {
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1px;
+  box-sizing: border-box;
+  min-width: 180px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 5px;
+  border: 0;
+  border-radius: calc(var(--aui-radius-lg, 10px) + 4px);
+  background: var(--ui-bcr-surface);
+  box-shadow: var(--ui-bcr-shadow);
+  color: var(--ui-bcr-text);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13.5px;
+  line-height: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-font-smoothing: antialiased;
+  transform-origin: top left;
+  animation: ui-bcr-menu 220ms var(--ui-bcr-ease) both;
+}
+.ui-bcr__menu::backdrop { display: none; }
+.ui-bcr__menu[data-side="top"] { transform-origin: bottom left; animation-name: ui-bcr-menu-up; }
+.ui-bcr__menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 10px 0 calc(10px + var(--depth, 0) * 12px);
+  border: 0;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 4px);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.ui-bcr__menu-item:hover:not([aria-disabled]), .ui-bcr__menu-item:focus { background: var(--ui-bcr-glow); color: var(--ui-bcr-ink); outline: none; }
+.ui-bcr__menu-item:focus-visible { outline: 2px solid var(--ui-bcr-focus); outline-offset: -2px; }
+.ui-bcr__menu-item[aria-disabled] { cursor: default; }
+.ui-bcr__menu-icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--ui-bcr-icon); }
+.ui-bcr__menu-icon > svg, .ui-bcr__menu-icon > img { display: block; width: 16px; height: 16px; }
+.ui-bcr__menu-icon > svg:dir(rtl) { transform: scaleX(-1); }
+.ui-bcr__menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+@keyframes ui-bcr-in { from { opacity: 0; transform: translateX(-4px); } }
+@keyframes ui-bcr-menu { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@keyframes ui-bcr-menu-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
+
+/* Touch screens: crumbs and rows a finger can hit, without moving the text */
+@media (pointer: coarse) {
+  .ui-bcr__link:not([data-static]) { position: relative; }
+  .ui-bcr__link:not([data-static])::after { content: ""; position: absolute; inset: -10px -4px; }
+  .ui-bcr__more::after { content: ""; position: absolute; inset: -8px -6px; }
+  .ui-bcr__menu-item { min-height: 42px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-bcr__current, .ui-bcr__menu { animation: none; }
+  .ui-bcr__link, .ui-bcr__more, .ui-bcr__menu-item { transition-duration: 1ms; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-bcr {
+  --ui-bcr-ink: var(--aui-ink, #ededed);
+  --ui-bcr-muted: var(--aui-muted, #8f8f8f);
+  --ui-bcr-faint: var(--aui-placeholder, #52525b);
+  --ui-bcr-wash: rgba(255, 255, 255, 0.06);
+  --ui-bcr-surface: var(--aui-overlay, var(--aui-surface, #19191b));
+  --ui-bcr-text: var(--aui-ink, #e4e4e7);
+  --ui-bcr-icon: var(--aui-muted, #8b8b92);
+  --ui-bcr-glow: #26262a;
+  --ui-bcr-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.6));
+  --ui-bcr-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  color-scheme: dark;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   isValidElement,
@@ -484,7 +3660,7 @@ const css = /* css */ \`
   }
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("a",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   isValidElement,
@@ -957,7 +4133,7 @@ const css = /* css */ \`
   --ui-btn-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("c",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import type { ComponentPropsWithRef, ElementType, ReactNode } from "react";
 
@@ -1164,7 +4340,7 @@ const css = /* css */ \`
   --ui-crdc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { Children, isValidElement, type ComponentPropsWithRef, type ElementType, type ReactNode } from "react";
 
@@ -1409,7 +4585,7 @@ const css = /* css */ \`
   --ui-crd-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("k",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import type { ReactNode } from "react";
 
@@ -1657,7 +4833,7 @@ const css = /* css */ \`
   --ui-csc-shadow: var(--aui-shadow-card, 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("l",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import type { ReactNode } from "react";
 
@@ -1890,7 +5066,7 @@ const css = /* css */ \`
 :where(.dark, [data-theme="dark"]) .ui-cs__trend[data-tone="bad"] { background: color-mix(in srgb, var(--aui-red, #ff6b5f) 16%, transparent); color: var(--aui-red, #ff6b5f); }
 :where(.dark, [data-theme="dark"]) .ui-cs__trend[data-tone="neutral"] { background: var(--aui-subtle, #2a2a2d); color: var(--aui-muted, #8f8f8f); }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("m",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useEffect, useId, useRef, type ComponentPropsWithRef, type ReactNode } from "react";
 
@@ -2108,7 +5284,7 @@ const css = /* css */ \`
   --ui-chkc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("n",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useEffect, useId, useRef, type ComponentPropsWithRef, type ReactNode } from "react";
 
@@ -2324,5713 +5500,6 @@ const css = /* css */ \`
   --ui-chk-card-wash: #1f1f22;
   --ui-chk-danger: var(--aui-danger, #ff8a7a);
   --ui-chk-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-
-/*
- * Code Block (Clean) – a single self-contained file.
- * Code on a faint panel with a hairline: a header with the file name (or the language) and a copy button that turns
- * into a check for a moment. Optional line numbers that stay put while long lines scroll sideways, highlighted lines,
- * wrapping instead of scrolling, and a max height after which the code scrolls inside.
- * A tiny built-in colorizer for TypeScript / JavaScript, JSON, Bash and Python – no highlighter to install;
- * every other language is shown as plain text.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type CodeBlockProps = {
-  /** The code – copied exactly as given */
-  code: string;
-  /** ts, tsx, js, jsx, json, bash, sh, python … – colors the code when known, otherwise plain text */
-  language?: string;
-  /** Shown in the header, e.g. "agent.config.ts" – without it the header names the language */
-  filename?: string;
-  /** Numbers in front of every line, they stay in place while the code scrolls sideways */
-  showLineNumbers?: boolean;
-  /** Lines to mark, counted from 1 – e.g. [3, 4, 5] */
-  highlightLines?: number[];
-  /** Long lines wrap instead of scrolling sideways */
-  wrap?: boolean;
-  /** After this height the code scrolls inside, e.g. 320 or "40vh" */
-  maxHeight?: number | string;
-  /** The copy button in the header */
-  copyable?: boolean;
-  /** Called after the code was copied – e.g. for a toast */
-  onCopy?: (code: string) => void;
-  className?: string;
-  style?: CSSProperties;
-};
-
-type Kind = "com" | "str" | "kw" | "num" | "lit" | "fn" | "key" | "var";
-type Token = [Kind | null, string];
-
-export function CodeBlock({
-  code,
-  language,
-  filename,
-  showLineNumbers = false,
-  highlightLines,
-  wrap = false,
-  maxHeight,
-  copyable = true,
-  onCopy,
-  className,
-  style,
-}: CodeBlockProps) {
-  // One trailing newline is how files end – it shouldn't show as an empty last line
-  const source = typeof code === "string" ? code : code == null ? "" : String(code);
-  const shown = source.replace(/\\r\\n?/g, "\\n").replace(/\\n$/, "");
-  const lang = resolve(language);
-  const lines = useMemo(() => toLines(tokenize(shown, lang)), [shown, lang]);
-  const marked = useMemo(() => new Set(Array.isArray(highlightLines) ? highlightLines : []), [highlightLines]);
-  const label = filename || languageName(language);
-
-  const scroller = useRef<HTMLDivElement>(null);
-  const [scrolls, setScrolls] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  // A scrolling block is reachable by Tab, so keyboard users can scroll it with the arrow keys
-  useLayoutEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    if (el.firstElementChild) ro.observe(el.firstElementChild);
-    return () => ro.disconnect();
-  }, [shown, wrap, maxHeight, showLineNumbers]);
-
-  useEffect(() => {
-    if (!copied) return;
-    const t = window.setTimeout(() => setCopied(false), 1400);
-    return () => window.clearTimeout(t);
-  }, [copied]);
-
-  const copy = () =>
-    copyText(source).then((ok) => {
-      if (!ok) return;
-      setCopied(true);
-      onCopy?.(source);
-    });
-
-  const header = !!label || copyable;
-  const digits = String(lines.length).length;
-
-  return (
-    <figure
-      className={["ui-codec", className].filter(Boolean).join(" ")}
-      data-wrap={wrap || undefined}
-      data-numbers={showLineNumbers || undefined}
-      style={{ ...style, ["--ui-codec-digits" as string]: digits }}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many blocks render */}
-      <style href="ui-code-block-clean" precedence="default">
-        {css}
-      </style>
-      {header && (
-        <figcaption className="ui-codec__head">
-          <span className="ui-codec__label" dir="auto" title={label || undefined}>
-            {label}
-          </span>
-          {copyable && (
-            <button
-              type="button"
-              className="ui-codec__copy"
-              data-copied={copied || undefined}
-              aria-label={copied ? "Copied" : "Copy code"}
-              title={copied ? "Copied" : "Copy code"}
-              onClick={copy}
-            >
-              <svg className="ui-codec__copy-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="2" />
-                <path d="M10.5 3.75v-.25A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h.25" />
-              </svg>
-              <svg className="ui-codec__copy-done" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3.5 8.4 6.6 11.3 12.5 4.9" />
-              </svg>
-            </button>
-          )}
-        </figcaption>
-      )}
-      {/* Screen readers hear the copy – the button's new name alone isn't announced */}
-      {copyable && (
-        <span className="ui-codec__sr" role="status">
-          {copied ? "Copied" : ""}
-        </span>
-      )}
-      <div
-        ref={scroller}
-        className="ui-codec__scroll"
-        style={maxHeight != null ? { maxHeight } : undefined}
-        tabIndex={scrolls ? 0 : undefined}
-        role={scrolls ? "region" : undefined}
-        aria-label={scrolls ? \`\${label || "Code"}, code\` : undefined}
-      >
-        <pre className="ui-codec__pre" dir="ltr">
-          <code className="ui-codec__code">
-            {lines.map((line, i) => (
-              <span key={i} className="ui-codec__line" data-marked={marked.has(i + 1) || undefined}>
-                {showLineNumbers && (
-                  <span className="ui-codec__ln" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                )}
-                <span className="ui-codec__text">
-                  {line.map(([kind, text], j) =>
-                    kind ? (
-                      <span key={j} className={\`ui-codec__t-\${kind}\`}>
-                        {text}
-                      </span>
-                    ) : (
-                      text
-                    ),
-                  )}
-                </span>
-              </span>
-            ))}
-          </code>
-        </pre>
-      </div>
-    </figure>
-  );
-}
-
-/* ---------- The colorizer ---------- */
-
-type Lang = "js" | "json" | "bash" | "python";
-
-const ALIASES: Record<string, Lang> = {
-  ts: "js", tsx: "js", typescript: "js", js: "js", jsx: "js", javascript: "js", mjs: "js", cjs: "js",
-  json: "json", jsonc: "json",
-  bash: "bash", sh: "bash", shell: "bash", zsh: "bash", console: "bash",
-  python: "python", py: "python",
-};
-
-const NAMES: Record<string, string> = {
-  ts: "TypeScript", typescript: "TypeScript", tsx: "TSX", js: "JavaScript", javascript: "JavaScript", jsx: "JSX",
-  mjs: "JavaScript", cjs: "JavaScript", json: "JSON", jsonc: "JSON", bash: "Bash", sh: "Shell", shell: "Shell",
-  zsh: "Zsh", console: "Terminal", python: "Python", py: "Python",
-};
-
-const resolve = (language?: string): Lang | null => (language ? ALIASES[language.toLowerCase()] ?? null : null);
-const languageName = (language?: string) => (language ? NAMES[language.toLowerCase()] ?? language : "");
-
-const END = "(?![\\\\s\\\\S])";
-const BLOCK_COMMENT = \`\\\\/\\\\*[\\\\s\\\\S]*?(?:\\\\*\\\\/|\${END})\`;
-
-/** Each language: [kind, pattern] in order – at one spot the first that matches wins */
-const RULES: Record<Lang, [Kind, string][]> = {
-  js: [
-    ["com", \`\\\\/\\\\/[^\\\\n]*|\${BLOCK_COMMENT}\`],
-    ["str", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?|'(?:[^'\\\\\\\\\\\\n]|\\\\\\\\.)*'?|\\\`(?:[^\\\`\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*\\\`?\`],
-    ["num", \`\\\\b0[xXbBoO][\\\\da-fA-F_]+n?\\\\b|\\\\b\\\\d[\\\\d_]*(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?n?\\\\b\`],
-    ["lit", \`\\\\b(?:true|false|null|undefined|NaN|Infinity)\\\\b\`],
-    [
-      "kw",
-      \`\\\\b(?:abstract|as|async|await|break|case|catch|class|const|continue|debugger|declare|default|delete|do|else|enum|export|extends|finally|for|from|function|if|implements|import|in|instanceof|interface|keyof|let|new|of|private|protected|public|readonly|return|satisfies|static|super|switch|this|throw|try|type|typeof|var|void|while|with|yield)\\\\b\`,
-    ],
-    ["fn", \`(?<![\\\\w$])[A-Za-z_$][\\\\w$]*(?=\\\\s*\\\\()\`],
-  ],
-  json: [
-    ["com", \`\\\\/\\\\/[^\\\\n]*|\${BLOCK_COMMENT}\`],
-    ["key", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"(?=\\\\s*:)\`],
-    ["str", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?\`],
-    ["num", \`-?\\\\b\\\\d+(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?\\\\b\`],
-    ["lit", \`\\\\b(?:true|false|null)\\\\b\`],
-  ],
-  bash: [
-    ["com", \`(?<![^\\\\s;|&(])#[^\\\\n]*\`],
-    ["str", \`"(?:[^"\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*"?|'[^']*'?\`],
-    ["var", \`\\\\$\\\\{[^}\\\\n]*\\\\}?|\\\\$[A-Za-z_]\\\\w*|\\\\$[0-9@#?*$!-]\`],
-    ["kw", \`\\\\b(?:if|then|else|elif|fi|for|in|do|done|while|until|case|esac|function|return|export|local|readonly|unset|exit)\\\\b\`],
-    // The command: the first word of a line or after a pipe, ;, && or $( – but not NAME=value
-    ["fn", \`(?<=^[ \\\\t]*|[|;&(][ \\\\t]*)[A-Za-z_.\\\\/~][\\\\w.\\\\/~+-]*(?![\\\\w=])\`],
-  ],
-  python: [
-    ["com", \`#[^\\\\n]*\`],
-    [
-      "str",
-      \`(?:\\\\b[rRbBuUfF]{1,2})?(?:"""[\\\\s\\\\S]*?(?:"""|\${END})|'''[\\\\s\\\\S]*?(?:'''|\${END})|"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?|'(?:[^'\\\\\\\\\\\\n]|\\\\\\\\.)*'?)\`,
-    ],
-    ["fn", \`@[A-Za-z_][\\\\w.]*\`],
-    ["num", \`\\\\b0[xXoObB][\\\\da-fA-F_]+\\\\b|\\\\b\\\\d[\\\\d_]*(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?j?\\\\b\`],
-    ["lit", \`\\\\b(?:True|False|None|self|cls)\\\\b\`],
-    [
-      "kw",
-      \`\\\\b(?:and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|while|with|yield)\\\\b\`,
-    ],
-    ["fn", \`\\\\b[A-Za-z_]\\\\w*(?=\\\\s*\\\\()\`],
-  ],
-};
-
-const compiled = new Map<Lang, { re: RegExp; kinds: Kind[] }>();
-function grammar(lang: Lang) {
-  let g = compiled.get(lang);
-  if (!g) {
-    const rules = RULES[lang];
-    g = { re: new RegExp(rules.map(([, p]) => \`(\${p})\`).join("|"), "gm"), kinds: rules.map(([k]) => k) };
-    compiled.set(lang, g);
-  }
-  return g;
-}
-
-function tokenize(text: string, lang: Lang | null): Token[] {
-  if (!lang || !text) return [[null, text]];
-  const { re, kinds } = grammar(lang);
-  re.lastIndex = 0;
-  const out: Token[] = [];
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    if (!m[0]) {
-      re.lastIndex++;
-      continue;
-    }
-    if (m.index > last) out.push([null, text.slice(last, m.index)]);
-    const group = m.findIndex((g, i) => i > 0 && g !== undefined);
-    out.push([kinds[group - 1] ?? null, m[0]]);
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) out.push([null, text.slice(last)]);
-  return out;
-}
-
-/** Splits the tokens into lines – a comment or string that runs over several lines keeps its color on each */
-function toLines(tokens: Token[]): Token[][] {
-  const lines: Token[][] = [[]];
-  for (const [kind, text] of tokens) {
-    text.split("\\n").forEach((part, i) => {
-      if (i) lines.push([]);
-      if (part) lines[lines.length - 1].push([kind, part]);
-    });
-  }
-  return lines;
-}
-
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // Older browsers and non-secure contexts
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    area.style.cssText = "position:fixed;opacity:0;pointer-events:none";
-    document.body.appendChild(area);
-    area.select();
-    let ok = false;
-    try {
-      ok = document.execCommand("copy");
-    } catch {
-      ok = false;
-    }
-    area.remove();
-    return ok;
-  }
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-codec (see Theming in the docs) */
-.ui-codec {
-  --ui-codec-bg: #fafafa;
-  --ui-codec-line: var(--aui-border, rgba(0, 0, 0, 0.06));
-  --ui-codec-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-codec-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-codec-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
-  --ui-codec-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
-  --ui-codec-wash: rgba(0, 0, 0, 0.04);
-  --ui-codec-mark: rgba(0, 96, 226, 0.06);
-  --ui-codec-mark-edge: rgba(0, 96, 226, 0.5);
-  --ui-codec-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-codec-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  --ui-codec-mono: var(--aui-font-mono, ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace);
-  /* Tokens */
-  --ui-codec-com: rgba(0, 0, 0, 0.42);
-  --ui-codec-str: #0b8576;
-  --ui-codec-kw: #8a35d6;
-  --ui-codec-num: #b25e00;
-  --ui-codec-lit: #b25e00;
-  --ui-codec-fn: #1f63c9;
-  --ui-codec-key: rgba(0, 0, 0, 0.88);
-  --ui-codec-var: #1f63c9;
-
-  box-sizing: border-box;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  border-radius: var(--aui-radius-lg, 10px);
-  background: var(--ui-codec-bg);
-  box-shadow: 0 0 0 0.5px var(--ui-codec-line);
-  color: var(--ui-codec-ink);
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  -webkit-font-smoothing: antialiased;
-}
-.ui-codec *, .ui-codec *::before, .ui-codec *::after { box-sizing: border-box; }
-
-/* Header: the name on the left, copy on the right – 36px, the button as far from the right edge as from the top */
-.ui-codec__head {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 6px 0 14px;
-  box-shadow: inset 0 -0.5px 0 var(--ui-codec-line);
-}
-.ui-codec__label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  color: var(--ui-codec-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ui-codec__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-/* Copy: a quiet ghost button; the copy glyph blurs into a check */
-.ui-codec__copy {
-  all: unset;
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  color: var(--ui-codec-icon);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-.ui-codec__copy svg {
-  position: absolute;
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: opacity 200ms ease, transform 320ms var(--ui-codec-ease), filter 200ms ease;
-}
-.ui-codec__copy-icon rect { fill: currentColor; stroke: none; }
-.ui-codec__copy .ui-codec__copy-done { opacity: 0; transform: scale(0.6); filter: blur(2px); stroke-width: 1.7; }
-.ui-codec__copy[data-copied] { color: var(--ui-codec-ink); }
-.ui-codec__copy[data-copied] .ui-codec__copy-icon { opacity: 0; transform: scale(0.6); filter: blur(2px); }
-.ui-codec__copy[data-copied] .ui-codec__copy-done { opacity: 1; transform: none; filter: none; }
-.ui-codec__copy:focus-visible { outline: 2px solid var(--ui-codec-focus); outline-offset: 2px; }
-@media (hover: hover) {
-  .ui-codec__copy:hover { background: var(--ui-codec-wash); color: var(--ui-codec-ink); }
-}
-
-/* The code: scrolls sideways (or wraps) and, past maxHeight, down – never wider than its container */
-.ui-codec__scroll {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
-}
-.ui-codec__scroll:focus-visible { outline: 2px solid var(--ui-codec-focus); outline-offset: -2px; }
-.ui-codec__pre {
-  margin: 0;
-  padding: 10px 0;
-  font-family: var(--ui-codec-mono);
-  font-size: 12px;
-  line-height: 20px;
-  color: var(--ui-codec-ink);
-  tab-size: 2;
-  text-align: left;
-}
-.ui-codec__code { display: block; width: max-content; min-width: 100%; font: inherit; }
-.ui-codec[data-wrap] .ui-codec__code { width: auto; }
-
-.ui-codec__line { display: flex; min-height: 20px; padding: 0 14px; }
-.ui-codec__text { flex: 1 0 auto; white-space: pre; }
-.ui-codec[data-wrap] .ui-codec__text { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ui-codec__line[data-marked] { background: var(--ui-codec-mark); box-shadow: inset 2px 0 0 var(--ui-codec-mark-edge); }
-
-/* Line numbers stay in place while long lines scroll sideways */
-.ui-codec[data-numbers] .ui-codec__line { padding-left: 0; }
-.ui-codec__ln {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  flex: none;
-  min-width: calc(var(--ui-codec-digits, 2) * 1ch + 30px);
-  padding: 0 14px 0 16px;
-  background: var(--ui-codec-bg);
-  color: var(--ui-codec-faint);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.ui-codec__line[data-marked] .ui-codec__ln {
-  background: linear-gradient(var(--ui-codec-mark), var(--ui-codec-mark)), var(--ui-codec-bg);
-  box-shadow: inset 2px 0 0 var(--ui-codec-mark-edge);
-  color: var(--ui-codec-muted);
-}
-
-.ui-codec__t-com { color: var(--ui-codec-com); }
-.ui-codec__t-str { color: var(--ui-codec-str); }
-.ui-codec__t-kw { color: var(--ui-codec-kw); }
-.ui-codec__t-num { color: var(--ui-codec-num); }
-.ui-codec__t-lit { color: var(--ui-codec-lit); }
-.ui-codec__t-fn { color: var(--ui-codec-fn); }
-.ui-codec__t-key { color: var(--ui-codec-key); }
-.ui-codec__t-var { color: var(--ui-codec-var); }
-
-/* Touch screens: a bigger hit area around the copy button, the look stays */
-@media (pointer: coarse) {
-  .ui-codec__copy::after { content: ""; position: absolute; inset: -6px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-codec__copy, .ui-codec__copy svg { transition: none; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-codec {
-  --ui-codec-bg: #1c1c1e;
-  --ui-codec-line: var(--aui-border, rgba(255, 255, 255, 0.08));
-  --ui-codec-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-codec-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-codec-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.28));
-  --ui-codec-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
-  --ui-codec-wash: rgba(255, 255, 255, 0.06);
-  --ui-codec-mark: rgba(77, 141, 255, 0.1);
-  --ui-codec-mark-edge: rgba(77, 141, 255, 0.6);
-  --ui-codec-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  --ui-codec-com: rgba(255, 255, 255, 0.38);
-  --ui-codec-str: #4fc3b4;
-  --ui-codec-kw: #cfaef5;
-  --ui-codec-num: #f2a15c;
-  --ui-codec-lit: #f2a15c;
-  --ui-codec-fn: #7cb4ff;
-  --ui-codec-key: rgba(255, 255, 255, 0.9);
-  --ui-codec-var: #7cb4ff;
-}
-:where(.dark, [data-theme="dark"]) .ui-codec__scroll { scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-
-/*
- * Code Block – a single self-contained file.
- * Code on a white card inside a light-gray tray: the tray carries the file name (or the language) and a copy button
- * that turns into a check for a moment. Optional line numbers that stay put while long lines scroll sideways, highlighted lines,
- * wrapping instead of scrolling, and a max height after which the code scrolls inside.
- * A tiny built-in colorizer for TypeScript / JavaScript, JSON, Bash and Python – no highlighter to install;
- * every other language is shown as plain text.
- * The styles are injected below, so no extra files are needed.
- */
-
-export type CodeBlockProps = {
-  /** The code – copied exactly as given */
-  code: string;
-  /** ts, tsx, js, jsx, json, bash, sh, python … – colors the code when known, otherwise plain text */
-  language?: string;
-  /** Shown in the header, e.g. "agent.config.ts" – without it the header names the language */
-  filename?: string;
-  /** Numbers in front of every line, they stay in place while the code scrolls sideways */
-  showLineNumbers?: boolean;
-  /** Lines to mark, counted from 1 – e.g. [3, 4, 5] */
-  highlightLines?: number[];
-  /** Long lines wrap instead of scrolling sideways */
-  wrap?: boolean;
-  /** After this height the code scrolls inside, e.g. 320 or "40vh" */
-  maxHeight?: number | string;
-  /** The copy button in the header */
-  copyable?: boolean;
-  /** Called after the code was copied – e.g. for a toast */
-  onCopy?: (code: string) => void;
-  className?: string;
-  style?: CSSProperties;
-};
-
-type Kind = "com" | "str" | "kw" | "num" | "lit" | "fn" | "key" | "var";
-type Token = [Kind | null, string];
-
-export function CodeBlock({
-  code,
-  language,
-  filename,
-  showLineNumbers = false,
-  highlightLines,
-  wrap = false,
-  maxHeight,
-  copyable = true,
-  onCopy,
-  className,
-  style,
-}: CodeBlockProps) {
-  // One trailing newline is how files end – it shouldn't show as an empty last line
-  const source = typeof code === "string" ? code : code == null ? "" : String(code);
-  const shown = source.replace(/\\r\\n?/g, "\\n").replace(/\\n$/, "");
-  const lang = resolve(language);
-  const lines = useMemo(() => toLines(tokenize(shown, lang)), [shown, lang]);
-  const marked = useMemo(() => new Set(Array.isArray(highlightLines) ? highlightLines : []), [highlightLines]);
-  const label = filename || languageName(language);
-
-  const scroller = useRef<HTMLDivElement>(null);
-  const [scrolls, setScrolls] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  // A scrolling block is reachable by Tab, so keyboard users can scroll it with the arrow keys
-  useLayoutEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    if (el.firstElementChild) ro.observe(el.firstElementChild);
-    return () => ro.disconnect();
-  }, [shown, wrap, maxHeight, showLineNumbers]);
-
-  useEffect(() => {
-    if (!copied) return;
-    const t = window.setTimeout(() => setCopied(false), 1400);
-    return () => window.clearTimeout(t);
-  }, [copied]);
-
-  const copy = () =>
-    copyText(source).then((ok) => {
-      if (!ok) return;
-      setCopied(true);
-      onCopy?.(source);
-    });
-
-  const header = !!label || copyable;
-  const digits = String(lines.length).length;
-
-  return (
-    <figure
-      className={["ui-code", className].filter(Boolean).join(" ")}
-      data-wrap={wrap || undefined}
-      data-numbers={showLineNumbers || undefined}
-      style={{ ...style, ["--ui-code-digits" as string]: digits }}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many blocks render */}
-      <style href="ui-code-block" precedence="default">
-        {css}
-      </style>
-      {header && (
-        <figcaption className="ui-code__head">
-          <span className="ui-code__label" dir="auto" title={label || undefined}>
-            {label}
-          </span>
-          {copyable && (
-            <button
-              type="button"
-              className="ui-code__copy"
-              data-copied={copied || undefined}
-              aria-label={copied ? "Copied" : "Copy code"}
-              title={copied ? "Copied" : "Copy code"}
-              onClick={copy}
-            >
-              <svg className="ui-code__copy-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="2" />
-                <path d="M10.5 3.75v-.25A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h.25" />
-              </svg>
-              <svg className="ui-code__copy-done" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3.5 8.4 6.6 11.3 12.5 4.9" />
-              </svg>
-            </button>
-          )}
-        </figcaption>
-      )}
-      {/* Screen readers hear the copy – the button's new name alone isn't announced */}
-      {copyable && (
-        <span className="ui-code__sr" role="status">
-          {copied ? "Copied" : ""}
-        </span>
-      )}
-      <div
-        ref={scroller}
-        className="ui-code__scroll"
-        style={maxHeight != null ? { maxHeight } : undefined}
-        tabIndex={scrolls ? 0 : undefined}
-        role={scrolls ? "region" : undefined}
-        aria-label={scrolls ? \`\${label || "Code"}, code\` : undefined}
-      >
-        <pre className="ui-code__pre" dir="ltr">
-          <code className="ui-code__code">
-            {lines.map((line, i) => (
-              <span key={i} className="ui-code__line" data-marked={marked.has(i + 1) || undefined}>
-                {showLineNumbers && (
-                  <span className="ui-code__ln" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                )}
-                <span className="ui-code__text">
-                  {line.map(([kind, text], j) =>
-                    kind ? (
-                      <span key={j} className={\`ui-code__t-\${kind}\`}>
-                        {text}
-                      </span>
-                    ) : (
-                      text
-                    ),
-                  )}
-                </span>
-              </span>
-            ))}
-          </code>
-        </pre>
-      </div>
-    </figure>
-  );
-}
-
-/* ---------- The colorizer ---------- */
-
-type Lang = "js" | "json" | "bash" | "python";
-
-const ALIASES: Record<string, Lang> = {
-  ts: "js", tsx: "js", typescript: "js", js: "js", jsx: "js", javascript: "js", mjs: "js", cjs: "js",
-  json: "json", jsonc: "json",
-  bash: "bash", sh: "bash", shell: "bash", zsh: "bash", console: "bash",
-  python: "python", py: "python",
-};
-
-const NAMES: Record<string, string> = {
-  ts: "TypeScript", typescript: "TypeScript", tsx: "TSX", js: "JavaScript", javascript: "JavaScript", jsx: "JSX",
-  mjs: "JavaScript", cjs: "JavaScript", json: "JSON", jsonc: "JSON", bash: "Bash", sh: "Shell", shell: "Shell",
-  zsh: "Zsh", console: "Terminal", python: "Python", py: "Python",
-};
-
-const resolve = (language?: string): Lang | null => (language ? ALIASES[language.toLowerCase()] ?? null : null);
-const languageName = (language?: string) => (language ? NAMES[language.toLowerCase()] ?? language : "");
-
-const END = "(?![\\\\s\\\\S])";
-const BLOCK_COMMENT = \`\\\\/\\\\*[\\\\s\\\\S]*?(?:\\\\*\\\\/|\${END})\`;
-
-/** Each language: [kind, pattern] in order – at one spot the first that matches wins */
-const RULES: Record<Lang, [Kind, string][]> = {
-  js: [
-    ["com", \`\\\\/\\\\/[^\\\\n]*|\${BLOCK_COMMENT}\`],
-    ["str", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?|'(?:[^'\\\\\\\\\\\\n]|\\\\\\\\.)*'?|\\\`(?:[^\\\`\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*\\\`?\`],
-    ["num", \`\\\\b0[xXbBoO][\\\\da-fA-F_]+n?\\\\b|\\\\b\\\\d[\\\\d_]*(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?n?\\\\b\`],
-    ["lit", \`\\\\b(?:true|false|null|undefined|NaN|Infinity)\\\\b\`],
-    [
-      "kw",
-      \`\\\\b(?:abstract|as|async|await|break|case|catch|class|const|continue|debugger|declare|default|delete|do|else|enum|export|extends|finally|for|from|function|if|implements|import|in|instanceof|interface|keyof|let|new|of|private|protected|public|readonly|return|satisfies|static|super|switch|this|throw|try|type|typeof|var|void|while|with|yield)\\\\b\`,
-    ],
-    ["fn", \`(?<![\\\\w$])[A-Za-z_$][\\\\w$]*(?=\\\\s*\\\\()\`],
-  ],
-  json: [
-    ["com", \`\\\\/\\\\/[^\\\\n]*|\${BLOCK_COMMENT}\`],
-    ["key", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"(?=\\\\s*:)\`],
-    ["str", \`"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?\`],
-    ["num", \`-?\\\\b\\\\d+(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?\\\\b\`],
-    ["lit", \`\\\\b(?:true|false|null)\\\\b\`],
-  ],
-  bash: [
-    ["com", \`(?<![^\\\\s;|&(])#[^\\\\n]*\`],
-    ["str", \`"(?:[^"\\\\\\\\]|\\\\\\\\[\\\\s\\\\S])*"?|'[^']*'?\`],
-    ["var", \`\\\\$\\\\{[^}\\\\n]*\\\\}?|\\\\$[A-Za-z_]\\\\w*|\\\\$[0-9@#?*$!-]\`],
-    ["kw", \`\\\\b(?:if|then|else|elif|fi|for|in|do|done|while|until|case|esac|function|return|export|local|readonly|unset|exit)\\\\b\`],
-    // The command: the first word of a line or after a pipe, ;, && or $( – but not NAME=value
-    ["fn", \`(?<=^[ \\\\t]*|[|;&(][ \\\\t]*)[A-Za-z_.\\\\/~][\\\\w.\\\\/~+-]*(?![\\\\w=])\`],
-  ],
-  python: [
-    ["com", \`#[^\\\\n]*\`],
-    [
-      "str",
-      \`(?:\\\\b[rRbBuUfF]{1,2})?(?:"""[\\\\s\\\\S]*?(?:"""|\${END})|'''[\\\\s\\\\S]*?(?:'''|\${END})|"(?:[^"\\\\\\\\\\\\n]|\\\\\\\\.)*"?|'(?:[^'\\\\\\\\\\\\n]|\\\\\\\\.)*'?)\`,
-    ],
-    ["fn", \`@[A-Za-z_][\\\\w.]*\`],
-    ["num", \`\\\\b0[xXoObB][\\\\da-fA-F_]+\\\\b|\\\\b\\\\d[\\\\d_]*(?:\\\\.\\\\d+)?(?:[eE][+-]?\\\\d+)?j?\\\\b\`],
-    ["lit", \`\\\\b(?:True|False|None|self|cls)\\\\b\`],
-    [
-      "kw",
-      \`\\\\b(?:and|as|assert|async|await|break|case|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|match|nonlocal|not|or|pass|raise|return|try|while|with|yield)\\\\b\`,
-    ],
-    ["fn", \`\\\\b[A-Za-z_]\\\\w*(?=\\\\s*\\\\()\`],
-  ],
-};
-
-const compiled = new Map<Lang, { re: RegExp; kinds: Kind[] }>();
-function grammar(lang: Lang) {
-  let g = compiled.get(lang);
-  if (!g) {
-    const rules = RULES[lang];
-    g = { re: new RegExp(rules.map(([, p]) => \`(\${p})\`).join("|"), "gm"), kinds: rules.map(([k]) => k) };
-    compiled.set(lang, g);
-  }
-  return g;
-}
-
-function tokenize(text: string, lang: Lang | null): Token[] {
-  if (!lang || !text) return [[null, text]];
-  const { re, kinds } = grammar(lang);
-  re.lastIndex = 0;
-  const out: Token[] = [];
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    if (!m[0]) {
-      re.lastIndex++;
-      continue;
-    }
-    if (m.index > last) out.push([null, text.slice(last, m.index)]);
-    const group = m.findIndex((g, i) => i > 0 && g !== undefined);
-    out.push([kinds[group - 1] ?? null, m[0]]);
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) out.push([null, text.slice(last)]);
-  return out;
-}
-
-/** Splits the tokens into lines – a comment or string that runs over several lines keeps its color on each */
-function toLines(tokens: Token[]): Token[][] {
-  const lines: Token[][] = [[]];
-  for (const [kind, text] of tokens) {
-    text.split("\\n").forEach((part, i) => {
-      if (i) lines.push([]);
-      if (part) lines[lines.length - 1].push([kind, part]);
-    });
-  }
-  return lines;
-}
-
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // Older browsers and non-secure contexts
-    const area = document.createElement("textarea");
-    area.value = text;
-    area.setAttribute("readonly", "");
-    area.style.cssText = "position:fixed;opacity:0;pointer-events:none";
-    document.body.appendChild(area);
-    area.select();
-    let ok = false;
-    try {
-      ok = document.execCommand("copy");
-    } catch {
-      ok = false;
-    }
-    area.remove();
-    return ok;
-  }
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors as variables – override them on .ui-code (see Theming in the docs) */
-.ui-code {
-  --ui-code-tray: var(--aui-subtle, #f4f4f4);
-  --ui-code-bg: var(--aui-surface, #ffffff);
-  --ui-code-line: var(--aui-border, #e7e7e7);
-  --ui-code-ink: var(--aui-ink, #171717);
-  --ui-code-muted: var(--aui-muted, #737373);
-  --ui-code-faint: #b4b4b4;
-  --ui-code-icon: var(--aui-muted, #8a8a8a);
-  --ui-code-wash: rgba(0, 0, 0, 0.05);
-  --ui-code-mark: rgba(0, 96, 226, 0.06);
-  --ui-code-mark-edge: rgba(0, 96, 226, 0.5);
-  --ui-code-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-code-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  --ui-code-mono: var(--aui-font-mono, ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace);
-  --ui-code-r: calc(var(--aui-radius, 10px) + 2px);
-  --ui-code-pad: 3px;
-  /* Tokens */
-  --ui-code-com: #9a9a9a;
-  --ui-code-str: #0b8576;
-  --ui-code-kw: #8a35d6;
-  --ui-code-num: #b25e00;
-  --ui-code-lit: #b25e00;
-  --ui-code-fn: #1f63c9;
-  --ui-code-key: #171717;
-  --ui-code-var: #1f63c9;
-
-  box-sizing: border-box;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  margin: 0;
-  padding: var(--ui-code-pad);
-  border-radius: var(--ui-code-r);
-  background: var(--ui-code-tray);
-  color: var(--ui-code-ink);
-  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 20px;
-  -webkit-font-smoothing: antialiased;
-}
-.ui-code *, .ui-code *::before, .ui-code *::after { box-sizing: border-box; }
-
-/* Header on the tray: the name on the left, copy on the right – the button as far from the right edge as from the top */
-.ui-code__head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 3px 0 13px;
-}
-.ui-code__label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 12.5px;
-  line-height: 16px;
-  font-weight: 500;
-  color: var(--ui-code-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.ui-code__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-/* Copy: a ghost button on the tray; the copy glyph blurs into a check */
-.ui-code__copy {
-  all: unset;
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: calc(var(--ui-code-r) - 5px);
-  color: var(--ui-code-icon);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.ui-code__copy svg {
-  position: absolute;
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: opacity 200ms ease, transform 320ms var(--ui-code-ease), filter 200ms ease;
-}
-.ui-code__copy-icon rect { fill: none; stroke: currentColor; }
-.ui-code__copy .ui-code__copy-done { opacity: 0; transform: scale(0.6); filter: blur(2px); stroke-width: 1.7; }
-.ui-code__copy[data-copied] { color: var(--ui-code-ink); }
-.ui-code__copy[data-copied] .ui-code__copy-icon { opacity: 0; transform: scale(0.6); filter: blur(2px); }
-.ui-code__copy[data-copied] .ui-code__copy-done { opacity: 1; transform: none; filter: none; }
-.ui-code__copy:focus-visible { outline: 2px solid var(--ui-code-focus); outline-offset: 2px; }
-@media (hover: hover) {
-  .ui-code__copy:hover { background: var(--ui-code-wash); color: var(--ui-code-ink); }
-}
-
-/* The white card with the code: scrolls sideways (or wraps) and, past maxHeight, down – never wider than its container */
-.ui-code__scroll {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior-x: contain;
-  border-radius: calc(var(--ui-code-r) - var(--ui-code-pad));
-  background: var(--ui-code-bg);
-  box-shadow: 0 0 0 1px var(--ui-code-line), 0 1px 2px rgba(0, 0, 0, 0.04);
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
-}
-.ui-code__scroll:focus-visible { outline: 2px solid var(--ui-code-focus); outline-offset: -2px; }
-.ui-code__pre {
-  margin: 0;
-  padding: 12px 0;
-  font-family: var(--ui-code-mono);
-  font-size: 12.5px;
-  line-height: 20px;
-  color: var(--ui-code-ink);
-  tab-size: 2;
-  text-align: left;
-}
-.ui-code__code { display: block; width: max-content; min-width: 100%; font: inherit; }
-.ui-code[data-wrap] .ui-code__code { width: auto; }
-
-.ui-code__line { display: flex; min-height: 20px; padding: 0 16px; }
-.ui-code__text { flex: 1 0 auto; white-space: pre; }
-.ui-code[data-wrap] .ui-code__text { flex: 1 1 auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.ui-code__line[data-marked] { background: var(--ui-code-mark); box-shadow: inset 2px 0 0 var(--ui-code-mark-edge); }
-
-/* Line numbers stay in place while long lines scroll sideways */
-.ui-code[data-numbers] .ui-code__line { padding-left: 0; }
-.ui-code__ln {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  flex: none;
-  min-width: calc(var(--ui-code-digits, 2) * 1ch + 32px);
-  padding: 0 14px 0 18px;
-  background: var(--ui-code-bg);
-  color: var(--ui-code-faint);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.ui-code__line[data-marked] .ui-code__ln {
-  background: linear-gradient(var(--ui-code-mark), var(--ui-code-mark)), var(--ui-code-bg);
-  box-shadow: inset 2px 0 0 var(--ui-code-mark-edge);
-  color: var(--ui-code-muted);
-}
-
-.ui-code__t-com { color: var(--ui-code-com); }
-.ui-code__t-str { color: var(--ui-code-str); }
-.ui-code__t-kw { color: var(--ui-code-kw); }
-.ui-code__t-num { color: var(--ui-code-num); }
-.ui-code__t-lit { color: var(--ui-code-lit); }
-.ui-code__t-fn { color: var(--ui-code-fn); }
-.ui-code__t-key { color: var(--ui-code-key); }
-.ui-code__t-var { color: var(--ui-code-var); }
-
-/* Touch screens: a bigger hit area around the copy button, the look stays */
-@media (pointer: coarse) {
-  .ui-code__copy::after { content: ""; position: absolute; inset: -5px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-code__copy, .ui-code__copy svg { transition: none; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-code {
-  --ui-code-tray: var(--aui-subtle, #1d1d20);
-  --ui-code-bg: var(--aui-surface, #161618);
-  --ui-code-line: var(--aui-border, rgba(255, 255, 255, 0.1));
-  --ui-code-ink: var(--aui-ink, #ededed);
-  --ui-code-muted: var(--aui-muted, #8b8b92);
-  --ui-code-faint: #55555b;
-  --ui-code-icon: var(--aui-muted, #8b8b92);
-  --ui-code-wash: rgba(255, 255, 255, 0.07);
-  --ui-code-mark: rgba(77, 141, 255, 0.1);
-  --ui-code-mark-edge: rgba(77, 141, 255, 0.6);
-  --ui-code-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  --ui-code-com: #6e6e75;
-  --ui-code-str: var(--aui-teal, #4fc3b4);
-  --ui-code-kw: #cfaef5;
-  --ui-code-num: var(--aui-orange, #f2a15c);
-  --ui-code-lit: var(--aui-orange, #f2a15c);
-  --ui-code-fn: #7cb4ff;
-  --ui-code-key: #ededed;
-  --ui-code-var: #7cb4ff;
-}
-:where(.dark, [data-theme="dark"]) .ui-code__scroll { box-shadow: 0 0 0 1px var(--ui-code-line); scrollbar-color: rgba(255, 255, 255, 0.2) transparent; }
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("k",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentPropsWithRef,
-  type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
-
-/*
- * Color Picker – a single self-contained file, clean style.
- * A swatch button that opens a small card: a saturation / brightness area, a hue slider, an optional opacity slider,
- * a hex field (it understands #rgb, #rrggbb, #rrggbbaa and rgb()) and preset swatches. Every area and slider works
- * by pointer (dragged with capture, so it keeps following outside the card) and by keyboard (arrows, Shift for
- * bigger steps). The value is a hex string – "#0190fe", or "#0190fecc" with opacity below 100%.
- * ColorPickerPanel is the same card without the button, for a form or a settings page.
- * The styles are injected below, so no extra files are needed.
- */
-
-/** A preset: a color, or a color with a name ("Blue") that is read out and shown as its tooltip */
-export type ColorPreset = string | { value: string; label: string };
-
-type ValueProps = {
-  /** The color as hex – "#0190fe", or "#0190fecc" with opacity. Also takes #rgb and rgb() from outside */
-  value?: string;
-  /** The starting color when value isn't controlled */
-  defaultValue?: string;
-  /** Called on every change – while dragging too – with a lowercase hex string */
-  onValueChange?: (value: string) => void;
-  /** Shows the opacity slider; below 100% the value gets two more digits (#rrggbbaa) */
-  alpha?: boolean;
-  /** Swatches under the sliders – one press picks one */
-  presets?: ColorPreset[];
-};
-
-export type ColorPickerPanelProps = Omit<ComponentPropsWithRef<"div">, "defaultValue" | "onChange" | "children"> & ValueProps;
-
-export type ColorPickerProps = Omit<ComponentPropsWithRef<"button">, "value" | "defaultValue" | "onChange" | "children" | "name"> &
-  ValueProps & {
-    /** Whether the card is open – leave it out to let the picker handle it */
-    open?: boolean;
-    /** Open from the start, without taking the focus */
-    defaultOpen?: boolean;
-    onOpenChange?: (open: boolean) => void;
-    /** What the color is for – names the button and the card for screen readers */
-    label?: string;
-    /** Shows the hex next to the swatch; off: only the swatch */
-    showValue?: boolean;
-    /** sm 24 · md 28 high */
-    size?: "sm" | "md";
-    /** Where the card opens; it flips when there is no room */
-    side?: "bottom" | "top";
-    /** Which edges line up with the button */
-    align?: "start" | "end";
-    /** Sends the hex with a form */
-    name?: string;
-  };
-
-const FALLBACK = "#0190fe";
-
-/* ---------- The button and its card ---------- */
-
-export function ColorPicker({
-  value: valueProp,
-  defaultValue,
-  onValueChange,
-  alpha,
-  presets,
-  open: openProp,
-  defaultOpen = false,
-  onOpenChange,
-  label = "Color",
-  showValue = true,
-  size = "md",
-  side = "bottom",
-  align = "start",
-  name,
-  className,
-  disabled,
-  ref,
-  onClick,
-  ...rest
-}: ColorPickerProps) {
-  const [value, setValue] = useControllable(valueProp, defaultValue ?? FALLBACK, onValueChange);
-  const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
-  const uid = useId();
-  const wrap = useRef<HTMLSpanElement>(null);
-  const button = useRef<HTMLButtonElement | null>(null);
-  const card = useRef<HTMLDivElement>(null);
-  const setOpenRef = useRef(setOpen);
-  setOpenRef.current = setOpen;
-  // Open from the start (a demo, a restored view) leaves the focus where it is – only an opening moves it
-  const wasClosed = useRef(!open);
-  if (!open) wasClosed.current = true;
-
-  const rgba = parse(value);
-  const shown = rgba ? format(rgba, false).toUpperCase() : value;
-  const opacity = rgba && alpha && rgba.a < 1 ? \`\${Math.round(rgba.a * 100)}%\` : null;
-  const inside = (n: Node | null) => !!n && (!!card.current?.contains(n) || !!wrap.current?.contains(n));
-
-  // Into the top layer, under (or over) the button, before paint; it follows on scroll and resize
-  useLayoutEffect(() => {
-    const el = card.current;
-    if (!open || !el) return;
-    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
-    const update = () => {
-      if (button.current) place(el, button.current.getBoundingClientRect(), side, align);
-    };
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    ro?.observe(el);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-      ro?.disconnect();
-      if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
-    };
-  }, [open, side, align]);
-
-  // Opened by a press or a key: the focus moves onto the area, so the arrows work right away
-  useEffect(() => {
-    const el = card.current;
-    if (!open || !el) return;
-    if (wasClosed.current && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=slider]")?.focus({ preventScroll: true });
-    wasClosed.current = false;
-    const close = () => setOpenRef.current(false);
-    let within = el.contains(document.activeElement);
-    const into = () => (within = true);
-    const away = (e: FocusEvent) => (within = !!e.relatedTarget && el.contains(e.relatedTarget as Node));
-    el.addEventListener("focusin", into);
-    el.addEventListener("focusout", away);
-    const down = (e: PointerEvent) => {
-      if (!inside(e.target as Node)) close();
-    };
-    // Caught first, so a page's own Escape (closing a dialog around it) doesn't fire as well
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const back = inside(document.activeElement);
-      close();
-      if (back) button.current?.focus({ preventScroll: true });
-    };
-    // Tabbing out of the button and the card closes it
-    const out = (e: FocusEvent) => {
-      const to = e.relatedTarget as Node | null;
-      if (inside(e.target as Node) && to && !inside(to)) close();
-    };
-    document.addEventListener("pointerdown", down, true);
-    window.addEventListener("keydown", key, true);
-    document.addEventListener("focusout", out);
-    return () => {
-      document.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("keydown", key, true);
-      document.removeEventListener("focusout", out);
-      el.removeEventListener("focusin", into);
-      el.removeEventListener("focusout", away);
-      // Closed while the focus was inside: back to the button – unless something moved it on purpose
-      const b = button.current;
-      if (within)
-        window.setTimeout(() => {
-          const at = document.activeElement;
-          if (b?.isConnected && (!at || at === document.body)) b.focus({ preventScroll: true });
-        });
-    };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return (
-    <span ref={wrap} className={["ui-clpc", className].filter(Boolean).join(" ")} data-size={size === "sm" ? "sm" : "md"}>
-      {/* React 19 hoists this into <head> once, no matter how many pickers render */}
-      <style href="ui-color-picker-clean" precedence="default">
-        {css}
-      </style>
-      <button
-        {...rest}
-        ref={(el) => {
-          button.current = el;
-          if (typeof ref === "function") ref(el);
-          else if (ref) ref.current = el;
-        }}
-        type="button"
-        className="ui-clpc__trigger"
-        data-bare={!showValue || undefined}
-        disabled={disabled}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? \`\${uid}-card\` : undefined}
-        onClick={(e) => {
-          onClick?.(e);
-          if (!e.defaultPrevented) setOpen(!open);
-        }}
-      >
-        <span className="ui-clpc__swatch" style={{ "--ui-clpc-c": rgba ? paint(rgba) : value } as CSSProperties} aria-hidden="true" />
-        <span className={showValue ? "ui-clpc__value" : "ui-clpc__sr"}>
-          <span className="ui-clpc__sr">{label}: </span>
-          {shown}
-          {opacity && <span className="ui-clpc__alpha"> {opacity}</span>}
-        </span>
-      </button>
-      {name && <input type="hidden" name={name} value={rgba ? format(rgba, !!alpha) : value} />}
-      {open && (
-        <div ref={card} id={\`\${uid}-card\`} className="ui-clpc__pop" role="dialog" aria-label={label} popover="manual" data-side={side} data-align={align}>
-          <Panel value={value} onChange={setValue} alpha={alpha} presets={presets} />
-        </div>
-      )}
-    </span>
-  );
-}
-
-/* ---------- The card on its own ---------- */
-
-export function ColorPickerPanel({ value: valueProp, defaultValue, onValueChange, alpha, presets, className, ...rest }: ColorPickerPanelProps) {
-  const [value, setValue] = useControllable(valueProp, defaultValue ?? FALLBACK, onValueChange);
-  return (
-    <div {...rest} className={["ui-clpc", "ui-clpc--inline", className].filter(Boolean).join(" ")}>
-      <style href="ui-color-picker-clean" precedence="default">
-        {css}
-      </style>
-      <Panel value={value} onChange={setValue} alpha={alpha} presets={presets} />
-    </div>
-  );
-}
-
-/* ---------- The area, the sliders, the hex field and the presets ---------- */
-
-function Panel({ value, onChange, alpha, presets }: { value: string; onChange: (v: string) => void; alpha?: boolean; presets?: ColorPreset[] }) {
-  const [c, setC] = useState<Hsva>(() => toHsva(parse(value) ?? parse(FALLBACK)!, 0, alpha));
-  const [seen, setSeen] = useState(value);
-  const [draft, setDraft] = useState<string | null>(null);
-  const area = useRef<HTMLDivElement>(null);
-  const hue = useRef<HTMLDivElement>(null);
-  const opa = useRef<HTMLDivElement>(null);
-
-  // A new value from outside: follow it, but keep the hue when the color is a gray (it has none of its own)
-  if (value !== seen) {
-    setSeen(value);
-    const p = parse(value);
-    if (p && format(p, !!alpha) !== format(toRgba(c), !!alpha)) setC(toHsva(p, c.h, alpha, c.s));
-  }
-
-  const rgb = toRgba(c);
-  const hex = format(rgb, !!alpha);
-  const set = (next: Hsva) => {
-    setC(next);
-    const out = format(toRgba(next), !!alpha);
-    if (out !== value) onChange(out);
-  };
-
-  const S = Math.round(c.s * 100);
-  const V = Math.round(c.v * 100);
-  const H = Math.round(c.h);
-  const A = Math.round(c.a * 100);
-
-  const list = (presets ?? []).map((p) => (typeof p === "string" ? { value: p, label: p.toUpperCase() } : p));
-  const picked = list.findIndex((p) => {
-    const q = parse(p.value);
-    return !!q && format(q, !!alpha) === hex;
-  });
-
-  const [bad, setBad] = useState(false);
-  const commit = (t: string) => {
-    const p = parse(t);
-    if (p) set(toHsva(alpha ? p : { ...p, a: 1 }, c.h, alpha, c.s));
-    return !!p;
-  };
-
-  return (
-    <div className="ui-clpc__panel" style={{ "--ui-clpc-c": paint(rgb), "--ui-clpc-solid": paint({ ...rgb, a: 1 }), "--ui-clpc-hue": \`hsl(\${H} 100% 50%)\` } as CSSProperties}>
-      <div
-        ref={area}
-        className="ui-clpc__area"
-        role="slider"
-        tabIndex={0}
-        dir="ltr"
-        aria-label="Saturation and brightness"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={S}
-        aria-valuetext={\`Saturation \${S}%, brightness \${V}%\`}
-        {...drag(area, (x, y) => set({ ...c, s: x, v: 1 - y }), true)}
-        onKeyDown={(e) => {
-          const step = e.shiftKey ? 10 : 1;
-          const moves: Record<string, [number, number]> = {
-            ArrowRight: [step, 0],
-            ArrowLeft: [-step, 0],
-            ArrowUp: [0, step],
-            ArrowDown: [0, -step],
-            PageUp: [0, 10],
-            PageDown: [0, -10],
-            Home: [-100, 0],
-            End: [100, 0],
-          };
-          const m = moves[e.key];
-          if (!m) return;
-          e.preventDefault();
-          set({ ...c, s: clamp(S + m[0], 0, 100) / 100, v: clamp(V + m[1], 0, 100) / 100 });
-        }}
-      >
-        <span className="ui-clpc__thumb" style={{ left: \`\${c.s * 100}%\`, top: \`\${(1 - c.v) * 100}%\` }} />
-      </div>
-
-      <div
-        ref={hue}
-        className="ui-clpc__slider ui-clpc__slider--hue"
-        role="slider"
-        tabIndex={0}
-        dir="ltr"
-        aria-label="Hue"
-        aria-orientation="horizontal"
-        aria-valuemin={0}
-        aria-valuemax={360}
-        aria-valuenow={H}
-        aria-valuetext={\`\${H}°, \${hueName(H)}\`}
-        {...drag(hue, (x) => set({ ...c, h: x * 360 }))}
-        onKeyDown={(e) => {
-          const v = keyStep(e, H, 360);
-          if (v != null) set({ ...c, h: v });
-        }}
-      >
-        <span className="ui-clpc__knob" style={{ "--p": c.h / 360, background: \`hsl(\${H} 100% 50%)\` } as CSSProperties} />
-      </div>
-
-      {alpha && (
-        <div
-          ref={opa}
-          className="ui-clpc__slider ui-clpc__slider--alpha"
-          role="slider"
-          tabIndex={0}
-          dir="ltr"
-          aria-label="Opacity"
-          aria-orientation="horizontal"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={A}
-          aria-valuetext={\`\${A}%\`}
-          {...drag(opa, (x) => set({ ...c, a: Math.round(x * 100) / 100 }))}
-          onKeyDown={(e) => {
-            const v = keyStep(e, A, 100);
-            if (v != null) set({ ...c, a: v / 100 });
-          }}
-        >
-          <span className="ui-clpc__knob" style={{ "--p": c.a } as CSSProperties} />
-        </div>
-      )}
-
-      <div className="ui-clpc__fields">
-        <span className="ui-clpc__preview" aria-hidden="true" />
-        <label className="ui-clpc__hex" data-invalid={bad || undefined}>
-          <span className="ui-clpc__hash" aria-hidden="true">
-            #
-          </span>
-          <input
-            className="ui-clpc__input"
-            value={draft ?? hex.slice(1).toUpperCase()}
-            aria-label="Hex color"
-            aria-invalid={bad || undefined}
-            spellCheck={false}
-            autoComplete="off"
-            autoCapitalize="off"
-            onChange={(e) => {
-              const t = e.target.value;
-              setDraft(t);
-              setBad(false);
-              // Six or eight digits, or a closed rgb(…), apply as you type; #rgb waits for Enter, so it doesn't flash
-              if (COMPLETE.test(t.trim())) commit(t);
-            }}
-            onBlur={() => {
-              if (draft != null) commit(draft);
-              setDraft(null);
-              setBad(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || draft == null) return;
-              e.preventDefault();
-              if (commit(draft)) setDraft(null);
-              else setBad(true);
-            }}
-          />
-        </label>
-        {alpha && <span className="ui-clpc__pct">{A}%</span>}
-      </div>
-
-      {list.length > 0 && (
-        <div className="ui-clpc__presets" role="radiogroup" aria-label="Presets">
-          {list.map((p, i) => (
-            <button
-              key={\`\${p.value}-\${i}\`}
-              type="button"
-              role="radio"
-              className="ui-clpc__preset"
-              aria-checked={i === picked}
-              aria-label={p.label}
-              title={p.label}
-              tabIndex={i === (picked >= 0 ? picked : 0) ? 0 : -1}
-              style={{ "--ui-clpc-p": p.value } as CSSProperties}
-              onClick={() => {
-                const q = parse(p.value);
-                if (q) set(toHsva(alpha ? q : { ...q, a: 1 }, c.h, alpha, c.s));
-              }}
-              onKeyDown={(e) => {
-                const back = getComputedStyle(e.currentTarget).direction === "rtl";
-                const d = { ArrowRight: back ? -1 : 1, ArrowDown: 1, ArrowLeft: back ? 1 : -1, ArrowUp: -1 }[e.key];
-                const to = e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : d != null ? (i + d + list.length) % list.length : null;
-                if (to == null) return;
-                e.preventDefault();
-                const next = e.currentTarget.parentElement?.children[to] as HTMLButtonElement | undefined;
-                next?.focus();
-                next?.click();
-              }}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ---------- Pointer and keys ---------- */
-
-/** Press and drag on an area or a slider: the pointer is captured, so dragging past the card keeps working */
-function drag(ref: { current: HTMLElement | null }, to: (x: number, y: number) => void, area = false) {
-  const at = (e: ReactPointerEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    // A slider's knob stops half its track's height from each end; the area's thumb reaches the corners
-    const inset = area ? 0 : r.height / 2;
-    const x = clamp((e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2), 0, 1);
-    const y = clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
-    to(x, y);
-  };
-  return {
-    onPointerDown: (e: ReactPointerEvent) => {
-      if (e.button !== 0) return;
-      ref.current?.setPointerCapture(e.pointerId);
-      ref.current?.focus({ preventScroll: true });
-      e.preventDefault();
-      at(e);
-    },
-    onPointerMove: (e: ReactPointerEvent) => {
-      if (ref.current?.hasPointerCapture(e.pointerId)) at(e);
-    },
-    onPointerUp: (e: ReactPointerEvent) => {
-      if (ref.current?.hasPointerCapture(e.pointerId)) ref.current.releasePointerCapture(e.pointerId);
-    },
-  };
-}
-
-/** Arrows ±1, with Shift ±10, Page Up / Down ±10, Home and End – the new value, or null for any other key */
-function keyStep(e: ReactKeyboardEvent, now: number, max: number) {
-  const step = e.shiftKey ? 10 : 1;
-  const next: Record<string, number> = {
-    ArrowRight: now + step,
-    ArrowUp: now + step,
-    ArrowLeft: now - step,
-    ArrowDown: now - step,
-    PageUp: now + 10,
-    PageDown: now - 10,
-    Home: 0,
-    End: max,
-  };
-  if (!(e.key in next)) return null;
-  e.preventDefault();
-  return clamp(next[e.key], 0, max);
-}
-
-function useControllable<T>(value: T | undefined, initial: T, onChange?: (v: T) => void) {
-  const [own, setOwn] = useState(initial);
-  const controlled = value !== undefined;
-  const set = (v: T) => {
-    if (!controlled) setOwn(v);
-    onChange?.(v);
-  };
-  return [controlled ? value : own, set] as const;
-}
-
-/* ---------- Placing the card ---------- */
-
-/** Under the button, or over it when there is more room there; the edge it lines up with switches when it would stick out */
-function place(el: HTMLElement, r: DOMRect, side: "top" | "bottom", align: "start" | "end") {
-  const pad = 8;
-  const gap = 6;
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const vh = window.innerHeight;
-  el.style.maxHeight = "";
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad };
-  let s = side;
-  if (room[s] < h && room[s === "top" ? "bottom" : "top"] > room[s]) s = s === "top" ? "bottom" : "top";
-  const fit = Math.min(h, Math.max(160, room[s]));
-  const top = s === "bottom" ? r.bottom + gap : r.top - gap - fit;
-  let a = align;
-  let left = a === "start" ? r.left : r.right - w;
-  if (a === "start" && left + w > vw - pad && r.right - w >= pad) (a = "end"), (left = r.right - w);
-  else if (a === "end" && left < pad && r.left + w <= vw - pad) (a = "start"), (left = r.left);
-  left = Math.min(Math.max(pad, left), vw - pad - w);
-  if (h > fit) el.style.maxHeight = \`\${fit}px\`;
-  el.style.top = \`\${Math.round(top)}px\`;
-  el.style.left = \`\${Math.round(left)}px\`;
-  el.dataset.side = s;
-  el.dataset.align = a;
-}
-
-/* ---------- Color math ---------- */
-
-type Rgba = { r: number; g: number; b: number; a: number };
-type Hsva = { h: number; s: number; v: number; a: number };
-
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-const hex2 = (n: number) => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, "0");
-const COMPLETE = /^(#?([0-9a-f]{6}|[0-9a-f]{8})|rgba?\\(.*\\))$/i;
-const NUM = /^-?(\\d+\\.?\\d*|\\.\\d+)%?$/;
-
-/** "#0190fe", "0190FE", "#09f", "#0190fecc", "rgb(1, 144, 254)", "rgb(1 144 254 / 80%)", "rgba(1,144,254,.8)" – or null */
-function parse(input: string): Rgba | null {
-  const s = String(input ?? "").trim().toLowerCase();
-  const h = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(s)?.[1];
-  if (h) {
-    const full = h.length <= 4 ? [...h].map((ch) => ch + ch).join("") : h;
-    const n = (i: number) => parseInt(full.slice(i, i + 2), 16);
-    return { r: n(0), g: n(2), b: n(4), a: full.length === 8 ? n(6) / 255 : 1 };
-  }
-  const body = /^rgba?\\(([^)]*)\\)$/.exec(s)?.[1];
-  if (body == null) return null;
-  const parts = body.trim().split(/\\s*[,/]\\s*|\\s+/).filter(Boolean);
-  if ((parts.length !== 3 && parts.length !== 4) || !parts.every((p) => NUM.test(p))) return null;
-  const ch = (p: string) => clamp(Math.round(p.endsWith("%") ? parseFloat(p) * 2.55 : parseFloat(p)), 0, 255);
-  const a = parts[3] == null ? 1 : clamp(parts[3].endsWith("%") ? parseFloat(parts[3]) / 100 : parseFloat(parts[3]), 0, 1);
-  return { r: ch(parts[0]), g: ch(parts[1]), b: ch(parts[2]), a };
-}
-
-/** Lowercase #rrggbb – with alpha on and below 100%, #rrggbbaa */
-const format = (c: Rgba, withAlpha: boolean) => \`#\${hex2(c.r)}\${hex2(c.g)}\${hex2(c.b)}\${withAlpha && c.a < 1 ? hex2(c.a * 255) : ""}\`;
-const paint = (c: Rgba) => \`rgb(\${Math.round(c.r)} \${Math.round(c.g)} \${Math.round(c.b)} / \${c.a})\`;
-
-function toRgba({ h, s, v, a }: Hsva): Rgba {
-  const f = (n: number) => {
-    const k = (n + h / 60) % 6;
-    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
-  };
-  return { r: f(5), g: f(3), b: f(1), a };
-}
-
-/** Grays have no hue (and black no saturation) – those keep what the picker had, so the thumbs don't jump */
-function toHsva({ r, g, b, a }: Rgba, keepH: number, alpha?: boolean, keepS = 0): Hsva {
-  const R = r / 255;
-  const G = g / 255;
-  const B = b / 255;
-  const max = Math.max(R, G, B);
-  const d = max - Math.min(R, G, B);
-  let h = keepH;
-  if (d > 0) {
-    h = max === R ? ((G - B) / d) % 6 : max === G ? (B - R) / d + 2 : (R - G) / d + 4;
-    h = (h * 60 + 360) % 360;
-  }
-  return { h, s: max === 0 ? keepS : d / max, v: max, a: alpha ? a : 1 };
-}
-
-const hueName = (h: number) =>
-  h < 15 ? "red" : h < 45 ? "orange" : h < 70 ? "yellow" : h < 165 ? "green" : h < 195 ? "cyan" : h < 255 ? "blue" : h < 290 ? "purple" : h < 335 ? "pink" : "red";
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-clpc (see Theming in the docs) */
-.ui-clpc {
-  --ui-clpc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-clpc-strong: var(--aui-ink, #000000);
-  --ui-clpc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-clpc-surface: var(--aui-surface, #ffffff);
-  --ui-clpc-overlay: var(--aui-overlay, var(--aui-surface, #ffffff));
-  --ui-clpc-hover: rgba(0, 0, 0, 0.04);
-  --ui-clpc-hairline: rgba(0, 0, 0, 0.1);
-  --ui-clpc-check: #e6e6e6;
-  --ui-clpc-shadow: 0 0 0 0.5px var(--aui-border, rgba(0, 0, 0, 0.08)), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-clpc-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.14)), 0 1px 1px -1px rgba(0, 0, 0, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  --ui-clpc-edge-focus: 0 0 0 1px var(--aui-border-strong, rgba(0, 0, 0, 0.28)), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  --ui-clpc-danger-edge: rgba(229, 72, 77, 0.8);
-  --ui-clpc-pop-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.1)), 0 12px 32px -8px rgba(0, 0, 0, 0.16));
-  --ui-clpc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-clpc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  --ui-clpc-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-
-  --h: 28px;
-  --radius: var(--aui-radius, 6px);
-
-  position: relative;
-  display: inline-flex;
-  min-width: 0;
-  vertical-align: middle;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ui-clpc-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-clpc[data-size="sm"] { --h: 24px; }
-.ui-clpc--inline { display: block; }
-.ui-clpc *, .ui-clpc *::before, .ui-clpc *::after { box-sizing: border-box; }
-.ui-clpc__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-
-/* The button: a white tool with a hairline shadow, the swatch and the hex in a fixed-width face, so it never jumps */
-.ui-clpc__trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: var(--h);
-  margin: 0;
-  padding: 0 10px 0 6px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--ui-clpc-surface);
-  box-shadow: var(--ui-clpc-shadow);
-  font: inherit;
-  color: var(--ui-clpc-strong);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: box-shadow 140ms ease;
-}
-.ui-clpc[data-size="sm"] .ui-clpc__trigger { padding: 0 8px 0 4px; }
-.ui-clpc__trigger[data-bare] { justify-content: center; width: var(--h); padding: 0; }
-.ui-clpc__trigger:hover:not(:disabled), .ui-clpc__trigger[aria-expanded="true"] { box-shadow: var(--ui-clpc-shadow-hover); }
-.ui-clpc__trigger:disabled { opacity: 0.5; cursor: not-allowed; }
-.ui-clpc__trigger:focus-visible { outline: 2px solid var(--ui-clpc-focus); outline-offset: 2px; }
-
-/* A swatch over a checkerboard, so a see-through color reads as see-through */
-.ui-clpc__swatch, .ui-clpc__preview {
-  flex: none;
-  background: linear-gradient(var(--ui-clpc-c), var(--ui-clpc-c)), repeating-conic-gradient(var(--ui-clpc-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px;
-  box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline);
-}
-.ui-clpc__swatch { width: 16px; height: 16px; border-radius: 4px; }
-.ui-clpc[data-size="sm"] .ui-clpc__swatch { width: 14px; height: 14px; border-radius: 3px; }
-.ui-clpc__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ui-clpc-mono); font-size: 12px; font-weight: 500; letter-spacing: 0; }
-.ui-clpc__alpha { color: var(--ui-clpc-muted); }
-
-/* The card in the top layer: a 0.5px edge and a soft drop */
-.ui-clpc__pop {
-  position: fixed;
-  inset: auto;
-  z-index: 1000;
-  box-sizing: border-box;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100vh - 16px);
-  margin: 0;
-  padding: 12px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-lg, 10px) + 2px);
-  background: var(--ui-clpc-overlay);
-  box-shadow: var(--ui-clpc-pop-shadow);
-  color: var(--ui-clpc-ink);
-  font: inherit;
-  overflow: auto;
-  overscroll-behavior: contain;
-  transform-origin: top left;
-  animation: ui-clpc-in 220ms var(--ui-clpc-ease) both;
-}
-.ui-clpc__pop::backdrop { display: none; }
-.ui-clpc__pop[data-align="end"] { transform-origin: top right; }
-.ui-clpc__pop[data-side="top"] { transform-origin: bottom left; animation-name: ui-clpc-in-up; }
-.ui-clpc__pop[data-side="top"][data-align="end"] { transform-origin: bottom right; }
-
-.ui-clpc__panel { display: grid; gap: 12px; width: 232px; max-width: 100%; }
-.ui-clpc--inline .ui-clpc__panel { width: 100%; }
-
-/* Saturation left to right, brightness bottom to top, over the hue */
-.ui-clpc__area {
-  position: relative;
-  height: 148px;
-  border-radius: var(--radius);
-  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, rgba(255, 255, 255, 0)), var(--ui-clpc-hue);
-  box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline);
-  cursor: crosshair;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.ui-clpc__thumb, .ui-clpc__knob {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 2.5px rgba(0, 0, 0, 0.18), 0 1px 4px 1px rgba(0, 0, 0, 0.24);
-}
-.ui-clpc__thumb { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--ui-clpc-solid); }
-
-/* The sliders: a 10px rail, the knob stops half its height from each end */
-.ui-clpc__slider { position: relative; height: 10px; border-radius: 999px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline); }
-.ui-clpc__slider--hue { background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%); }
-.ui-clpc__slider--alpha { background: linear-gradient(to right, transparent, var(--ui-clpc-solid)), repeating-conic-gradient(var(--ui-clpc-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
-.ui-clpc__knob { top: 50%; left: calc(5px + (100% - 10px) * var(--p)); width: 14px; height: 14px; margin: -7px 0 0 -7px; background: transparent; }
-.ui-clpc__slider--alpha .ui-clpc__knob { background: linear-gradient(var(--ui-clpc-c), var(--ui-clpc-c)), repeating-conic-gradient(var(--ui-clpc-check) 0 25%, #fff 0 50%) 0 0 / 6px 6px; }
-.ui-clpc__area:focus-visible, .ui-clpc__slider:focus-visible { outline: 2px solid var(--ui-clpc-focus); outline-offset: 2px; }
-
-/* The hex field: no ring, only its edge firms up */
-.ui-clpc__fields { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ui-clpc__preview { width: 28px; height: 28px; border-radius: var(--radius); }
-.ui-clpc__hex {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--radius);
-  background: var(--ui-clpc-surface);
-  box-shadow: var(--ui-clpc-shadow);
-  cursor: text;
-  transition: box-shadow 140ms ease;
-}
-.ui-clpc__hex:hover { box-shadow: var(--ui-clpc-shadow-hover); }
-.ui-clpc__hex:focus-within { box-shadow: var(--ui-clpc-edge-focus); }
-.ui-clpc__hex[data-invalid] { box-shadow: 0 0 0 1px var(--ui-clpc-danger-edge); }
-.ui-clpc__hash { flex: none; font-family: var(--ui-clpc-mono); font-size: 12px; color: var(--ui-clpc-muted); }
-.ui-clpc__input {
-  flex: 1 1 auto;
-  width: 0;
-  min-width: 0;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-family: var(--ui-clpc-mono);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ui-clpc-strong);
-}
-.ui-clpc__pct { flex: none; width: 36px; font-size: 12px; line-height: 16px; text-align: end; font-variant-numeric: tabular-nums; color: var(--ui-clpc-muted); }
-
-/* Presets: round swatches; the chosen one gets a ring in its own color */
-.ui-clpc__presets { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; }
-.ui-clpc__preset {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: linear-gradient(var(--ui-clpc-p), var(--ui-clpc-p)), repeating-conic-gradient(var(--ui-clpc-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px;
-  box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 140ms var(--ui-clpc-ease), box-shadow 140ms ease;
-}
-.ui-clpc__preset:hover { transform: scale(1.1); }
-.ui-clpc__preset[aria-checked="true"] { box-shadow: inset 0 0 0 0.5px var(--ui-clpc-hairline), 0 0 0 2px var(--ui-clpc-overlay), 0 0 0 3.5px var(--ui-clpc-p); }
-.ui-clpc__preset:focus-visible { outline: 2px solid var(--ui-clpc-focus); outline-offset: 2px; }
-
-@keyframes ui-clpc-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
-@keyframes ui-clpc-in-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
-
-/* Touch screens: a bigger button, thumbs and swatches, and 16px in the field so iOS doesn't zoom in */
-@media (pointer: coarse) {
-  .ui-clpc { --h: 36px; }
-  .ui-clpc[data-size="sm"] { --h: 32px; }
-  .ui-clpc__area { height: 168px; }
-  .ui-clpc__slider { height: 14px; }
-  .ui-clpc__knob { left: calc(7px + (100% - 14px) * var(--p)); width: 20px; height: 20px; margin: -10px 0 0 -10px; }
-  .ui-clpc__thumb { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
-  .ui-clpc__panel { gap: 14px; }
-  .ui-clpc__hex, .ui-clpc__preview { height: 36px; }
-  .ui-clpc__preview { width: 36px; }
-  .ui-clpc__input { font-size: 16px; }
-  .ui-clpc__presets { gap: 10px; }
-  .ui-clpc__preset { width: 28px; height: 28px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-clpc__pop { animation-duration: 1ms; }
-  .ui-clpc__preset { transition: none; }
-  .ui-clpc__preset:hover { transform: none; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-clpc {
-  --ui-clpc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-clpc-strong: var(--aui-ink, #ffffff);
-  --ui-clpc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-clpc-surface: var(--aui-surface, #1f1f22);
-  --ui-clpc-overlay: var(--aui-overlay, var(--aui-surface, #1b1b1e));
-  --ui-clpc-hover: rgba(255, 255, 255, 0.06);
-  --ui-clpc-hairline: rgba(255, 255, 255, 0.14);
-  --ui-clpc-shadow: 0 0 0 0.5px var(--aui-border, rgba(255, 255, 255, 0.14)), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ui-clpc-shadow-hover: 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.24)), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ui-clpc-edge-focus: 0 0 0 1px var(--aui-border-strong, rgba(255, 255, 255, 0.34));
-  --ui-clpc-danger-edge: rgba(255, 99, 105, 0.8);
-  --ui-clpc-pop-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.14)), 0 12px 32px -8px rgba(0, 0, 0, 0.6));
-  --ui-clpc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  color-scheme: dark;
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("l",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ComponentPropsWithRef,
-  type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
-
-/*
- * Color Picker – a single self-contained file.
- * A swatch button that opens a small card: a saturation / brightness area, a hue slider, an optional opacity slider,
- * a hex field (it understands #rgb, #rrggbb, #rrggbbaa and rgb()) and preset swatches. Every area and slider works
- * by pointer (dragged with capture, so it keeps following outside the card) and by keyboard (arrows, Shift for
- * bigger steps). The value is a hex string – "#0190fe", or "#0190fecc" with opacity below 100%.
- * ColorPickerPanel is the same card without the button, for a form or a settings page.
- * The styles are injected below, so no extra files are needed.
- */
-
-/** A preset: a color, or a color with a name ("Blue") that is read out and shown as its tooltip */
-export type ColorPreset = string | { value: string; label: string };
-
-type ValueProps = {
-  /** The color as hex – "#0190fe", or "#0190fecc" with opacity. Also takes #rgb and rgb() from outside */
-  value?: string;
-  /** The starting color when value isn't controlled */
-  defaultValue?: string;
-  /** Called on every change – while dragging too – with a lowercase hex string */
-  onValueChange?: (value: string) => void;
-  /** Shows the opacity slider; below 100% the value gets two more digits (#rrggbbaa) */
-  alpha?: boolean;
-  /** Swatches under the sliders – one press picks one */
-  presets?: ColorPreset[];
-};
-
-export type ColorPickerPanelProps = Omit<ComponentPropsWithRef<"div">, "defaultValue" | "onChange" | "children"> & ValueProps;
-
-export type ColorPickerProps = Omit<ComponentPropsWithRef<"button">, "value" | "defaultValue" | "onChange" | "children" | "name"> &
-  ValueProps & {
-    /** Whether the card is open – leave it out to let the picker handle it */
-    open?: boolean;
-    /** Open from the start, without taking the focus */
-    defaultOpen?: boolean;
-    onOpenChange?: (open: boolean) => void;
-    /** What the color is for – names the button and the card for screen readers */
-    label?: string;
-    /** Shows the hex next to the swatch; off: only the swatch */
-    showValue?: boolean;
-    /** sm 24 · md 28 high */
-    size?: "sm" | "md";
-    /** Where the card opens; it flips when there is no room */
-    side?: "bottom" | "top";
-    /** Which edges line up with the button */
-    align?: "start" | "end";
-    /** Sends the hex with a form */
-    name?: string;
-  };
-
-const FALLBACK = "#0190fe";
-
-/* ---------- The button and its card ---------- */
-
-export function ColorPicker({
-  value: valueProp,
-  defaultValue,
-  onValueChange,
-  alpha,
-  presets,
-  open: openProp,
-  defaultOpen = false,
-  onOpenChange,
-  label = "Color",
-  showValue = true,
-  size = "md",
-  side = "bottom",
-  align = "start",
-  name,
-  className,
-  disabled,
-  ref,
-  onClick,
-  ...rest
-}: ColorPickerProps) {
-  const [value, setValue] = useControllable(valueProp, defaultValue ?? FALLBACK, onValueChange);
-  const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange);
-  const uid = useId();
-  const wrap = useRef<HTMLSpanElement>(null);
-  const button = useRef<HTMLButtonElement | null>(null);
-  const card = useRef<HTMLDivElement>(null);
-  const setOpenRef = useRef(setOpen);
-  setOpenRef.current = setOpen;
-  // Open from the start (a demo, a restored view) leaves the focus where it is – only an opening moves it
-  const wasClosed = useRef(!open);
-  if (!open) wasClosed.current = true;
-
-  const rgba = parse(value);
-  const shown = rgba ? format(rgba, false).toUpperCase() : value;
-  const opacity = rgba && alpha && rgba.a < 1 ? \`\${Math.round(rgba.a * 100)}%\` : null;
-  const inside = (n: Node | null) => !!n && (!!card.current?.contains(n) || !!wrap.current?.contains(n));
-
-  // Into the top layer, under (or over) the button, before paint; it follows on scroll and resize
-  useLayoutEffect(() => {
-    const el = card.current;
-    if (!open || !el) return;
-    if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
-    const update = () => {
-      if (button.current) place(el, button.current.getBoundingClientRect(), side, align);
-    };
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    ro?.observe(el);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-      ro?.disconnect();
-      if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
-    };
-  }, [open, side, align]);
-
-  // Opened by a press or a key: the focus moves onto the area, so the arrows work right away
-  useEffect(() => {
-    const el = card.current;
-    if (!open || !el) return;
-    if (wasClosed.current && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=slider]")?.focus({ preventScroll: true });
-    wasClosed.current = false;
-    const close = () => setOpenRef.current(false);
-    let within = el.contains(document.activeElement);
-    const into = () => (within = true);
-    const away = (e: FocusEvent) => (within = !!e.relatedTarget && el.contains(e.relatedTarget as Node));
-    el.addEventListener("focusin", into);
-    el.addEventListener("focusout", away);
-    const down = (e: PointerEvent) => {
-      if (!inside(e.target as Node)) close();
-    };
-    // Caught first, so a page's own Escape (closing a dialog around it) doesn't fire as well
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const back = inside(document.activeElement);
-      close();
-      if (back) button.current?.focus({ preventScroll: true });
-    };
-    // Tabbing out of the button and the card closes it
-    const out = (e: FocusEvent) => {
-      const to = e.relatedTarget as Node | null;
-      if (inside(e.target as Node) && to && !inside(to)) close();
-    };
-    document.addEventListener("pointerdown", down, true);
-    window.addEventListener("keydown", key, true);
-    document.addEventListener("focusout", out);
-    return () => {
-      document.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("keydown", key, true);
-      document.removeEventListener("focusout", out);
-      el.removeEventListener("focusin", into);
-      el.removeEventListener("focusout", away);
-      // Closed while the focus was inside: back to the button – unless something moved it on purpose
-      const b = button.current;
-      if (within)
-        window.setTimeout(() => {
-          const at = document.activeElement;
-          if (b?.isConnected && (!at || at === document.body)) b.focus({ preventScroll: true });
-        });
-    };
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return (
-    <span ref={wrap} className={["ui-clp", className].filter(Boolean).join(" ")} data-size={size === "sm" ? "sm" : "md"}>
-      {/* React 19 hoists this into <head> once, no matter how many pickers render */}
-      <style href="ui-color-picker" precedence="default">
-        {css}
-      </style>
-      <button
-        {...rest}
-        ref={(el) => {
-          button.current = el;
-          if (typeof ref === "function") ref(el);
-          else if (ref) ref.current = el;
-        }}
-        type="button"
-        className="ui-clp__trigger"
-        data-bare={!showValue || undefined}
-        disabled={disabled}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? \`\${uid}-card\` : undefined}
-        onClick={(e) => {
-          onClick?.(e);
-          if (!e.defaultPrevented) setOpen(!open);
-        }}
-      >
-        <span className="ui-clp__swatch" style={{ "--ui-clp-c": rgba ? paint(rgba) : value } as CSSProperties} aria-hidden="true" />
-        <span className={showValue ? "ui-clp__value" : "ui-clp__sr"}>
-          <span className="ui-clp__sr">{label}: </span>
-          {shown}
-          {opacity && <span className="ui-clp__alpha"> {opacity}</span>}
-        </span>
-      </button>
-      {name && <input type="hidden" name={name} value={rgba ? format(rgba, !!alpha) : value} />}
-      {open && (
-        <div ref={card} id={\`\${uid}-card\`} className="ui-clp__pop" role="dialog" aria-label={label} popover="manual" data-side={side} data-align={align}>
-          <Panel value={value} onChange={setValue} alpha={alpha} presets={presets} />
-        </div>
-      )}
-    </span>
-  );
-}
-
-/* ---------- The card on its own ---------- */
-
-export function ColorPickerPanel({ value: valueProp, defaultValue, onValueChange, alpha, presets, className, ...rest }: ColorPickerPanelProps) {
-  const [value, setValue] = useControllable(valueProp, defaultValue ?? FALLBACK, onValueChange);
-  return (
-    <div {...rest} className={["ui-clp", "ui-clp--inline", className].filter(Boolean).join(" ")}>
-      <style href="ui-color-picker" precedence="default">
-        {css}
-      </style>
-      <Panel value={value} onChange={setValue} alpha={alpha} presets={presets} />
-    </div>
-  );
-}
-
-/* ---------- The area, the sliders, the hex field and the presets ---------- */
-
-function Panel({ value, onChange, alpha, presets }: { value: string; onChange: (v: string) => void; alpha?: boolean; presets?: ColorPreset[] }) {
-  const [c, setC] = useState<Hsva>(() => toHsva(parse(value) ?? parse(FALLBACK)!, 0, alpha));
-  const [seen, setSeen] = useState(value);
-  const [draft, setDraft] = useState<string | null>(null);
-  const area = useRef<HTMLDivElement>(null);
-  const hue = useRef<HTMLDivElement>(null);
-  const opa = useRef<HTMLDivElement>(null);
-
-  // A new value from outside: follow it, but keep the hue when the color is a gray (it has none of its own)
-  if (value !== seen) {
-    setSeen(value);
-    const p = parse(value);
-    if (p && format(p, !!alpha) !== format(toRgba(c), !!alpha)) setC(toHsva(p, c.h, alpha, c.s));
-  }
-
-  const rgb = toRgba(c);
-  const hex = format(rgb, !!alpha);
-  const set = (next: Hsva) => {
-    setC(next);
-    const out = format(toRgba(next), !!alpha);
-    if (out !== value) onChange(out);
-  };
-
-  const S = Math.round(c.s * 100);
-  const V = Math.round(c.v * 100);
-  const H = Math.round(c.h);
-  const A = Math.round(c.a * 100);
-
-  const list = (presets ?? []).map((p) => (typeof p === "string" ? { value: p, label: p.toUpperCase() } : p));
-  const picked = list.findIndex((p) => {
-    const q = parse(p.value);
-    return !!q && format(q, !!alpha) === hex;
-  });
-
-  const [bad, setBad] = useState(false);
-  const commit = (t: string) => {
-    const p = parse(t);
-    if (p) set(toHsva(alpha ? p : { ...p, a: 1 }, c.h, alpha, c.s));
-    return !!p;
-  };
-
-  return (
-    <div className="ui-clp__panel" style={{ "--ui-clp-c": paint(rgb), "--ui-clp-solid": paint({ ...rgb, a: 1 }), "--ui-clp-hue": \`hsl(\${H} 100% 50%)\` } as CSSProperties}>
-      <div
-        ref={area}
-        className="ui-clp__area"
-        role="slider"
-        tabIndex={0}
-        dir="ltr"
-        aria-label="Saturation and brightness"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={S}
-        aria-valuetext={\`Saturation \${S}%, brightness \${V}%\`}
-        {...drag(area, (x, y) => set({ ...c, s: x, v: 1 - y }), true)}
-        onKeyDown={(e) => {
-          const step = e.shiftKey ? 10 : 1;
-          const moves: Record<string, [number, number]> = {
-            ArrowRight: [step, 0],
-            ArrowLeft: [-step, 0],
-            ArrowUp: [0, step],
-            ArrowDown: [0, -step],
-            PageUp: [0, 10],
-            PageDown: [0, -10],
-            Home: [-100, 0],
-            End: [100, 0],
-          };
-          const m = moves[e.key];
-          if (!m) return;
-          e.preventDefault();
-          set({ ...c, s: clamp(S + m[0], 0, 100) / 100, v: clamp(V + m[1], 0, 100) / 100 });
-        }}
-      >
-        <span className="ui-clp__thumb" style={{ left: \`\${c.s * 100}%\`, top: \`\${(1 - c.v) * 100}%\` }} />
-      </div>
-
-      <div
-        ref={hue}
-        className="ui-clp__slider ui-clp__slider--hue"
-        role="slider"
-        tabIndex={0}
-        dir="ltr"
-        aria-label="Hue"
-        aria-orientation="horizontal"
-        aria-valuemin={0}
-        aria-valuemax={360}
-        aria-valuenow={H}
-        aria-valuetext={\`\${H}°, \${hueName(H)}\`}
-        {...drag(hue, (x) => set({ ...c, h: x * 360 }))}
-        onKeyDown={(e) => {
-          const v = keyStep(e, H, 360);
-          if (v != null) set({ ...c, h: v });
-        }}
-      >
-        <span className="ui-clp__knob" style={{ "--p": c.h / 360, background: \`hsl(\${H} 100% 50%)\` } as CSSProperties} />
-      </div>
-
-      {alpha && (
-        <div
-          ref={opa}
-          className="ui-clp__slider ui-clp__slider--alpha"
-          role="slider"
-          tabIndex={0}
-          dir="ltr"
-          aria-label="Opacity"
-          aria-orientation="horizontal"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={A}
-          aria-valuetext={\`\${A}%\`}
-          {...drag(opa, (x) => set({ ...c, a: Math.round(x * 100) / 100 }))}
-          onKeyDown={(e) => {
-            const v = keyStep(e, A, 100);
-            if (v != null) set({ ...c, a: v / 100 });
-          }}
-        >
-          <span className="ui-clp__knob" style={{ "--p": c.a } as CSSProperties} />
-        </div>
-      )}
-
-      <div className="ui-clp__fields">
-        <span className="ui-clp__preview" aria-hidden="true" />
-        <label className="ui-clp__hex" data-invalid={bad || undefined}>
-          <span className="ui-clp__hash" aria-hidden="true">
-            #
-          </span>
-          <input
-            className="ui-clp__input"
-            value={draft ?? hex.slice(1).toUpperCase()}
-            aria-label="Hex color"
-            aria-invalid={bad || undefined}
-            spellCheck={false}
-            autoComplete="off"
-            autoCapitalize="off"
-            onChange={(e) => {
-              const t = e.target.value;
-              setDraft(t);
-              setBad(false);
-              // Six or eight digits, or a closed rgb(…), apply as you type; #rgb waits for Enter, so it doesn't flash
-              if (COMPLETE.test(t.trim())) commit(t);
-            }}
-            onBlur={() => {
-              if (draft != null) commit(draft);
-              setDraft(null);
-              setBad(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || draft == null) return;
-              e.preventDefault();
-              if (commit(draft)) setDraft(null);
-              else setBad(true);
-            }}
-          />
-        </label>
-        {alpha && <span className="ui-clp__pct">{A}%</span>}
-      </div>
-
-      {list.length > 0 && (
-        <div className="ui-clp__presets" role="radiogroup" aria-label="Presets">
-          {list.map((p, i) => (
-            <button
-              key={\`\${p.value}-\${i}\`}
-              type="button"
-              role="radio"
-              className="ui-clp__preset"
-              aria-checked={i === picked}
-              aria-label={p.label}
-              title={p.label}
-              tabIndex={i === (picked >= 0 ? picked : 0) ? 0 : -1}
-              style={{ "--ui-clp-p": p.value } as CSSProperties}
-              onClick={() => {
-                const q = parse(p.value);
-                if (q) set(toHsva(alpha ? q : { ...q, a: 1 }, c.h, alpha, c.s));
-              }}
-              onKeyDown={(e) => {
-                const back = getComputedStyle(e.currentTarget).direction === "rtl";
-                const d = { ArrowRight: back ? -1 : 1, ArrowDown: 1, ArrowLeft: back ? 1 : -1, ArrowUp: -1 }[e.key];
-                const to = e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : d != null ? (i + d + list.length) % list.length : null;
-                if (to == null) return;
-                e.preventDefault();
-                const next = e.currentTarget.parentElement?.children[to] as HTMLButtonElement | undefined;
-                next?.focus();
-                next?.click();
-              }}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ---------- Pointer and keys ---------- */
-
-/** Press and drag on an area or a slider: the pointer is captured, so dragging past the card keeps working */
-function drag(ref: { current: HTMLElement | null }, to: (x: number, y: number) => void, area = false) {
-  const at = (e: ReactPointerEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    // A slider's knob stops half its track's height from each end; the area's thumb reaches the corners
-    const inset = area ? 0 : r.height / 2;
-    const x = clamp((e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2), 0, 1);
-    const y = clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1);
-    to(x, y);
-  };
-  return {
-    onPointerDown: (e: ReactPointerEvent) => {
-      if (e.button !== 0) return;
-      ref.current?.setPointerCapture(e.pointerId);
-      ref.current?.focus({ preventScroll: true });
-      e.preventDefault();
-      at(e);
-    },
-    onPointerMove: (e: ReactPointerEvent) => {
-      if (ref.current?.hasPointerCapture(e.pointerId)) at(e);
-    },
-    onPointerUp: (e: ReactPointerEvent) => {
-      if (ref.current?.hasPointerCapture(e.pointerId)) ref.current.releasePointerCapture(e.pointerId);
-    },
-  };
-}
-
-/** Arrows ±1, with Shift ±10, Page Up / Down ±10, Home and End – the new value, or null for any other key */
-function keyStep(e: ReactKeyboardEvent, now: number, max: number) {
-  const step = e.shiftKey ? 10 : 1;
-  const next: Record<string, number> = {
-    ArrowRight: now + step,
-    ArrowUp: now + step,
-    ArrowLeft: now - step,
-    ArrowDown: now - step,
-    PageUp: now + 10,
-    PageDown: now - 10,
-    Home: 0,
-    End: max,
-  };
-  if (!(e.key in next)) return null;
-  e.preventDefault();
-  return clamp(next[e.key], 0, max);
-}
-
-function useControllable<T>(value: T | undefined, initial: T, onChange?: (v: T) => void) {
-  const [own, setOwn] = useState(initial);
-  const controlled = value !== undefined;
-  const set = (v: T) => {
-    if (!controlled) setOwn(v);
-    onChange?.(v);
-  };
-  return [controlled ? value : own, set] as const;
-}
-
-/* ---------- Placing the card ---------- */
-
-/** Under the button, or over it when there is more room there; the edge it lines up with switches when it would stick out */
-function place(el: HTMLElement, r: DOMRect, side: "top" | "bottom", align: "start" | "end") {
-  const pad = 8;
-  const gap = 6;
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const vh = window.innerHeight;
-  el.style.maxHeight = "";
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad };
-  let s = side;
-  if (room[s] < h && room[s === "top" ? "bottom" : "top"] > room[s]) s = s === "top" ? "bottom" : "top";
-  const fit = Math.min(h, Math.max(160, room[s]));
-  const top = s === "bottom" ? r.bottom + gap : r.top - gap - fit;
-  let a = align;
-  let left = a === "start" ? r.left : r.right - w;
-  if (a === "start" && left + w > vw - pad && r.right - w >= pad) (a = "end"), (left = r.right - w);
-  else if (a === "end" && left < pad && r.left + w <= vw - pad) (a = "start"), (left = r.left);
-  left = Math.min(Math.max(pad, left), vw - pad - w);
-  if (h > fit) el.style.maxHeight = \`\${fit}px\`;
-  el.style.top = \`\${Math.round(top)}px\`;
-  el.style.left = \`\${Math.round(left)}px\`;
-  el.dataset.side = s;
-  el.dataset.align = a;
-}
-
-/* ---------- Color math ---------- */
-
-type Rgba = { r: number; g: number; b: number; a: number };
-type Hsva = { h: number; s: number; v: number; a: number };
-
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-const hex2 = (n: number) => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, "0");
-const COMPLETE = /^(#?([0-9a-f]{6}|[0-9a-f]{8})|rgba?\\(.*\\))$/i;
-const NUM = /^-?(\\d+\\.?\\d*|\\.\\d+)%?$/;
-
-/** "#0190fe", "0190FE", "#09f", "#0190fecc", "rgb(1, 144, 254)", "rgb(1 144 254 / 80%)", "rgba(1,144,254,.8)" – or null */
-function parse(input: string): Rgba | null {
-  const s = String(input ?? "").trim().toLowerCase();
-  const h = /^#?([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(s)?.[1];
-  if (h) {
-    const full = h.length <= 4 ? [...h].map((ch) => ch + ch).join("") : h;
-    const n = (i: number) => parseInt(full.slice(i, i + 2), 16);
-    return { r: n(0), g: n(2), b: n(4), a: full.length === 8 ? n(6) / 255 : 1 };
-  }
-  const body = /^rgba?\\(([^)]*)\\)$/.exec(s)?.[1];
-  if (body == null) return null;
-  const parts = body.trim().split(/\\s*[,/]\\s*|\\s+/).filter(Boolean);
-  if ((parts.length !== 3 && parts.length !== 4) || !parts.every((p) => NUM.test(p))) return null;
-  const ch = (p: string) => clamp(Math.round(p.endsWith("%") ? parseFloat(p) * 2.55 : parseFloat(p)), 0, 255);
-  const a = parts[3] == null ? 1 : clamp(parts[3].endsWith("%") ? parseFloat(parts[3]) / 100 : parseFloat(parts[3]), 0, 1);
-  return { r: ch(parts[0]), g: ch(parts[1]), b: ch(parts[2]), a };
-}
-
-/** Lowercase #rrggbb – with alpha on and below 100%, #rrggbbaa */
-const format = (c: Rgba, withAlpha: boolean) => \`#\${hex2(c.r)}\${hex2(c.g)}\${hex2(c.b)}\${withAlpha && c.a < 1 ? hex2(c.a * 255) : ""}\`;
-const paint = (c: Rgba) => \`rgb(\${Math.round(c.r)} \${Math.round(c.g)} \${Math.round(c.b)} / \${c.a})\`;
-
-function toRgba({ h, s, v, a }: Hsva): Rgba {
-  const f = (n: number) => {
-    const k = (n + h / 60) % 6;
-    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
-  };
-  return { r: f(5), g: f(3), b: f(1), a };
-}
-
-/** Grays have no hue (and black no saturation) – those keep what the picker had, so the thumbs don't jump */
-function toHsva({ r, g, b, a }: Rgba, keepH: number, alpha?: boolean, keepS = 0): Hsva {
-  const R = r / 255;
-  const G = g / 255;
-  const B = b / 255;
-  const max = Math.max(R, G, B);
-  const d = max - Math.min(R, G, B);
-  let h = keepH;
-  if (d > 0) {
-    h = max === R ? ((G - B) / d) % 6 : max === G ? (B - R) / d + 2 : (R - G) / d + 4;
-    h = (h * 60 + 360) % 360;
-  }
-  return { h, s: max === 0 ? keepS : d / max, v: max, a: alpha ? a : 1 };
-}
-
-const hueName = (h: number) =>
-  h < 15 ? "red" : h < 45 ? "orange" : h < 70 ? "yellow" : h < 165 ? "green" : h < 195 ? "cyan" : h < 255 ? "blue" : h < 290 ? "purple" : h < 335 ? "pink" : "red";
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-clp (see Theming in the docs) */
-.ui-clp {
-  --ui-clp-ink: var(--aui-ink, #171717);
-  --ui-clp-strong: var(--aui-ink, #171717);
-  --ui-clp-muted: var(--aui-muted, #8f8f8f);
-  --ui-clp-surface: var(--aui-surface, #ffffff);
-  --ui-clp-overlay: var(--aui-overlay, var(--aui-surface, #ffffff));
-  --ui-clp-hover: rgba(0, 0, 0, 0.04);
-  --ui-clp-hairline: rgba(0, 0, 0, 0.08);
-  --ui-clp-check: #e6e6e6;
-  --ui-clp-shadow: 0 0 0 1px var(--aui-border, #e6e6e8), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --ui-clp-shadow-hover: 0 0 0 1px var(--aui-border-strong, #d4d4d8), 0 1px 2px rgba(0, 0, 0, 0.05);
-  --ui-clp-edge-focus: 0 0 0 1px var(--aui-border-strong, #b4b4bb), 0 1px 2px rgba(0, 0, 0, 0.05);
-  --ui-clp-danger-edge: #f04438;
-  --ui-clp-pop-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(0, 0, 0, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.06));
-  --ui-clp-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-clp-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  --ui-clp-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-
-  --h: 32px;
-  --radius: var(--aui-radius, 9px);
-
-  position: relative;
-  display: inline-flex;
-  min-width: 0;
-  vertical-align: middle;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 20px;
-  color: var(--ui-clp-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-clp[data-size="sm"] { --h: 28px; --radius: calc(var(--aui-radius, 9px) - 1px); }
-.ui-clp--inline { display: block; }
-.ui-clp *, .ui-clp *::before, .ui-clp *::after { box-sizing: border-box; }
-.ui-clp__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-
-/* The button: white with a 1px edge, the swatch and the hex in a fixed-width face, so it never jumps */
-.ui-clp__trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: var(--h);
-  margin: 0;
-  padding: 0 12px 0 8px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--ui-clp-surface);
-  box-shadow: var(--ui-clp-shadow);
-  font: inherit;
-  color: var(--ui-clp-strong);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: box-shadow 140ms ease;
-}
-.ui-clp[data-size="sm"] .ui-clp__trigger { padding: 0 10px 0 6px; }
-.ui-clp__trigger[data-bare] { justify-content: center; width: var(--h); padding: 0; }
-.ui-clp__trigger:hover:not(:disabled), .ui-clp__trigger[aria-expanded="true"] { box-shadow: var(--ui-clp-shadow-hover); }
-.ui-clp__trigger:disabled { opacity: 0.5; cursor: not-allowed; }
-.ui-clp__trigger:focus-visible { outline: 2px solid var(--ui-clp-focus); outline-offset: 2px; }
-
-/* A swatch over a checkerboard, so a see-through color reads as see-through */
-.ui-clp__swatch, .ui-clp__preview {
-  flex: none;
-  background: linear-gradient(var(--ui-clp-c), var(--ui-clp-c)), repeating-conic-gradient(var(--ui-clp-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px;
-  box-shadow: inset 0 0 0 0.5px var(--ui-clp-hairline);
-}
-.ui-clp__swatch { width: 18px; height: 18px; border-radius: 6px; }
-.ui-clp[data-size="sm"] .ui-clp__swatch { width: 16px; height: 16px; border-radius: 5px; }
-.ui-clp__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ui-clp-mono); font-size: 12px; font-weight: 500; letter-spacing: 0; }
-.ui-clp__alpha { color: var(--ui-clp-muted); }
-
-/* The card in the top layer: a 1px edge and a deeper drop */
-.ui-clp__pop {
-  position: fixed;
-  inset: auto;
-  z-index: 1000;
-  box-sizing: border-box;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100vh - 16px);
-  margin: 0;
-  padding: 14px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-lg, 10px) + 6px);
-  background: var(--ui-clp-overlay);
-  box-shadow: var(--ui-clp-pop-shadow);
-  color: var(--ui-clp-ink);
-  font: inherit;
-  overflow: auto;
-  overscroll-behavior: contain;
-  transform-origin: top left;
-  animation: ui-clp-in 220ms var(--ui-clp-ease) both;
-}
-.ui-clp__pop::backdrop { display: none; }
-.ui-clp__pop[data-align="end"] { transform-origin: top right; }
-.ui-clp__pop[data-side="top"] { transform-origin: bottom left; animation-name: ui-clp-in-up; }
-.ui-clp__pop[data-side="top"][data-align="end"] { transform-origin: bottom right; }
-
-.ui-clp__panel { display: grid; gap: 14px; width: 236px; max-width: 100%; }
-.ui-clp--inline .ui-clp__panel { width: 100%; }
-
-/* Saturation left to right, brightness bottom to top, over the hue */
-.ui-clp__area {
-  position: relative;
-  height: 152px;
-  border-radius: calc(var(--radius) + 1px);
-  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, rgba(255, 255, 255, 0)), var(--ui-clp-hue);
-  box-shadow: inset 0 0 0 1px var(--ui-clp-hairline);
-  cursor: crosshair;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.ui-clp__thumb, .ui-clp__knob {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  box-shadow: 0 0 0 2px #fff, 0 0 0 2.5px rgba(0, 0, 0, 0.18), 0 1px 4px 1px rgba(0, 0, 0, 0.24);
-}
-.ui-clp__thumb { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: var(--ui-clp-solid); }
-
-/* The sliders: a 12px rail, the knob stops half its height from each end */
-.ui-clp__slider { position: relative; height: 12px; border-radius: 999px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: inset 0 0 0 1px var(--ui-clp-hairline); }
-.ui-clp__slider--hue { background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%); }
-.ui-clp__slider--alpha { background: linear-gradient(to right, transparent, var(--ui-clp-solid)), repeating-conic-gradient(var(--ui-clp-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
-.ui-clp__knob { top: 50%; left: calc(6px + (100% - 12px) * var(--p)); width: 16px; height: 16px; margin: -8px 0 0 -8px; background: transparent; }
-.ui-clp__slider--alpha .ui-clp__knob { background: linear-gradient(var(--ui-clp-c), var(--ui-clp-c)), repeating-conic-gradient(var(--ui-clp-check) 0 25%, #fff 0 50%) 0 0 / 6px 6px; }
-.ui-clp__area:focus-visible, .ui-clp__slider:focus-visible { outline: 2px solid var(--ui-clp-focus); outline-offset: 2px; }
-
-/* The hex field: no ring, only its edge firms up */
-.ui-clp__fields { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ui-clp__preview { width: 32px; height: 32px; border-radius: var(--radius); }
-.ui-clp__hex {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--radius);
-  background: var(--ui-clp-surface);
-  box-shadow: var(--ui-clp-shadow);
-  cursor: text;
-  transition: box-shadow 140ms ease;
-}
-.ui-clp__hex:hover { box-shadow: var(--ui-clp-shadow-hover); }
-.ui-clp__hex:focus-within { box-shadow: var(--ui-clp-edge-focus); }
-.ui-clp__hex[data-invalid] { box-shadow: 0 0 0 1px var(--ui-clp-danger-edge); }
-.ui-clp__hash { flex: none; font-family: var(--ui-clp-mono); font-size: 12px; color: var(--ui-clp-muted); }
-.ui-clp__input {
-  flex: 1 1 auto;
-  width: 0;
-  min-width: 0;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  font-family: var(--ui-clp-mono);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ui-clp-strong);
-}
-.ui-clp__pct { flex: none; width: 36px; font-size: 12px; line-height: 16px; text-align: end; font-variant-numeric: tabular-nums; color: var(--ui-clp-muted); }
-
-/* Presets: round swatches; the chosen one gets a ring in its own color */
-.ui-clp__presets { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; }
-.ui-clp__preset {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: linear-gradient(var(--ui-clp-p), var(--ui-clp-p)), repeating-conic-gradient(var(--ui-clp-check) 0 25%, #fff 0 50%) 0 0 / 8px 8px;
-  box-shadow: inset 0 0 0 0.5px var(--ui-clp-hairline);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 140ms var(--ui-clp-ease), box-shadow 140ms ease;
-}
-.ui-clp__preset:hover { transform: scale(1.1); }
-.ui-clp__preset[aria-checked="true"] { box-shadow: inset 0 0 0 0.5px var(--ui-clp-hairline), 0 0 0 2px var(--ui-clp-overlay), 0 0 0 3.5px var(--ui-clp-p); }
-.ui-clp__preset:focus-visible { outline: 2px solid var(--ui-clp-focus); outline-offset: 2px; }
-
-@keyframes ui-clp-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
-@keyframes ui-clp-in-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
-
-/* Touch screens: a bigger button, thumbs and swatches, and 16px in the field so iOS doesn't zoom in */
-@media (pointer: coarse) {
-  .ui-clp { --h: 40px; }
-  .ui-clp[data-size="sm"] { --h: 36px; }
-  .ui-clp__area { height: 176px; }
-  .ui-clp__slider { height: 14px; }
-  .ui-clp__knob { left: calc(7px + (100% - 14px) * var(--p)); width: 20px; height: 20px; margin: -10px 0 0 -10px; }
-  .ui-clp__thumb { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
-  .ui-clp__panel { gap: 14px; }
-  .ui-clp__hex, .ui-clp__preview { height: 40px; }
-  .ui-clp__preview { width: 40px; }
-  .ui-clp__input { font-size: 16px; }
-  .ui-clp__presets { gap: 10px; }
-  .ui-clp__preset { width: 28px; height: 28px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-clp__pop { animation-duration: 1ms; }
-  .ui-clp__preset { transition: none; }
-  .ui-clp__preset:hover { transform: none; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-clp {
-  --ui-clp-ink: var(--aui-ink, #ededed);
-  --ui-clp-strong: var(--aui-ink, #ededed);
-  --ui-clp-muted: var(--aui-muted, #8b8b92);
-  --ui-clp-surface: var(--aui-surface, #1c1c1e);
-  --ui-clp-overlay: var(--aui-overlay, var(--aui-surface, #19191b));
-  --ui-clp-hover: rgba(255, 255, 255, 0.06);
-  --ui-clp-hairline: rgba(255, 255, 255, 0.1);
-  --ui-clp-shadow: 0 0 0 1px var(--aui-border, #2a2a2e);
-  --ui-clp-shadow-hover: 0 0 0 1px var(--aui-border-strong, #3a3a40);
-  --ui-clp-edge-focus: 0 0 0 1px var(--aui-border-strong, #4a4a52);
-  --ui-clp-danger-edge: rgba(255, 99, 105, 0.8);
-  --ui-clp-pop-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.6));
-  --ui-clp-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  color-scheme: dark;
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("m",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-
-/*
- * Comment Thread (Clean) – one comment with its replies, including an assistant that reports what it did, in a single
- * self-contained file. Clean style: no tray – one white card with hairline shadows: the heading on top, the
- * conversation in the middle and the reply field lying right in the card as its last row.
- * Assistant replies can fold open to show the details; replying shows a shimmering thinking state
- * while an async answer comes back. The styles are injected below, so no extra files are needed.
- */
-
-export type ThreadAuthor = { name: string; avatar?: ReactNode | string; assistant?: boolean };
-
-export type ThreadMessage = {
-  id: string;
-  author: ThreadAuthor;
-  createdAt: Date | number;
-  text: string;
-  /** Assistant replies: a short status line that folds open to show these details */
-  status?: string;
-  details?: string[];
-};
-
-export type CommentThreadProps = {
-  title?: string;
-  messages: ThreadMessage[];
-  currentUser: ThreadAuthor;
-  /** The assistant that answers – used for the thinking state */
-  assistant?: ThreadAuthor;
-  /**
-   * Called with every new reply. Return a message (or a promise of one) to let the assistant answer;
-   * return nothing to just post the reply.
-   */
-  onReply?: (text: string) => ThreadMessage | Promise<ThreadMessage | void> | void;
-  onClose?: () => void;
-  className?: string;
-};
-
-function ago(time: number, now: number) {
-  const s = Math.max(0, Math.round((now - time) / 1000));
-  if (s < 45) return "just now";
-  const m = Math.round(s / 60);
-  if (m < 60) return \`\${m}min ago\`;
-  const h = Math.round(m / 60);
-  if (h < 24) return \`\${h}h ago\`;
-  const d = Math.round(h / 24);
-  if (d < 30) return \`\${d}d ago\`;
-  return d < 365 ? \`\${Math.round(d / 30)}mo ago\` : \`\${Math.round(d / 365)}y ago\`;
-}
-
-// 1284 → "1,284"
-const count = new Intl.NumberFormat("en");
-
-/** Two initials from whole letters – skips emoji and stray spaces, so "🦊 Fox" gives "F" */
-const initials = (name: string) =>
-  name
-    .split(/\\s+/)
-    .map((w) => Array.from(w).find((c) => /[\\p{L}\\p{N}]/u.test(c)))
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-
-export function CommentThread({
-  title = "Comment",
-  messages: initial,
-  currentUser,
-  assistant,
-  onReply,
-  onClose,
-  className,
-}: CommentThreadProps) {
-  const [messages, setMessages] = useState(initial);
-  // Assistant replies that are there from the start come in a beat after the comment above them
-  const [firstIds] = useState(() => new Set(initial.filter((m) => m.author.assistant).map((m) => m.id)));
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const [draft, setDraft] = useState("");
-  const [thinking, setThinking] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-  const listRef = useRef<HTMLDivElement>(null);
-  const morphRef = useSmoothHeight(listRef);
-
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(t);
-  }, []);
-
-  // Follow the conversation as it grows
-  useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages.length, thinking]);
-
-  const send = async () => {
-    const text = draft.trim();
-    if (!text || thinking) return;
-    setDraft("");
-    setNow(Date.now());
-    lockHeight(true);
-    setMessages((m) => [...m, { id: \`m-\${Date.now()}\`, author: currentUser, createdAt: Date.now(), text }]);
-    const answer = onReply?.(text);
-    if (!answer) return;
-    setThinking(true);
-    try {
-      const reply = await answer;
-      if (reply) setMessages((m) => [...m, { ...reply, createdAt: Date.now() }]);
-    } finally {
-      setThinking(false);
-      setNow(Date.now());
-    }
-  };
-
-  // New messages keep the card at its height and the conversation scrolls up; folding details lets it grow again
-  const lockHeight = (on: boolean) => {
-    const list = listRef.current;
-    if (list) list.style.maxHeight = on ? \`\${list.offsetHeight}px\` : "";
-  };
-
-  const toggle = (id: string) => {
-    lockHeight(false);
-    setOpen((o) => {
-      const next = new Set(o);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  return (
-    <>
-      <style href="ui-comment-thread-clean" precedence="default">
-        {css}
-      </style>
-      <section className={["ui-ctc", className].filter(Boolean).join(" ")} aria-label={title}>
-        <header className="ui-ctc__head">
-          <h3 className="ui-ctc__title" title={title} dir="auto">
-            {title}
-          </h3>
-          <span className="ui-ctc__count">
-            {count.format(messages.length)} {messages.length === 1 ? "message" : "messages"}
-          </span>
-          {onClose && (
-            <button type="button" className="ui-ctc__icon-btn" aria-label="Close comment" onClick={onClose}>
-              <Icon d="m4.5 4.5 7 7M11.5 4.5l-7 7" />
-            </button>
-          )}
-        </header>
-
-        {/* Only the conversation glides to its new height – the reply row below always stays in view */}
-        <div className="ui-ctc__morph" ref={morphRef}>
-          <div className="ui-ctc__scroll" ref={listRef} aria-live="polite">
-            {messages.map((m) => {
-              const isOpen = open.has(m.id);
-              const command = /^\\/edit\\b/i.test(m.text.trim());
-              return (
-                <article key={m.id} className="ui-ctc__msg" data-delayed={firstIds.has(m.id) || undefined}>
-                  <div className="ui-ctc__meta">
-                    <Avatar author={m.author} />
-                    <span className="ui-ctc__name" title={m.author.name} dir="auto">
-                    {m.author.name}
-                  </span>
-                    <time className="ui-ctc__time" dateTime={new Date(m.createdAt).toISOString()}>
-                      {ago(+m.createdAt, now)}
-                    </time>
-                  </div>
-                  {m.text && (
-                    <p className="ui-ctc__text" dir="auto">
-                      {command ? (
-                        <>
-                          <span className="ui-ctc__command">/edit</span> {m.text.trim().replace(/^\\/edit\\s*/i, "")}
-                        </>
-                      ) : (
-                        m.text
-                      )}
-                    </p>
-                  )}
-                  {m.status && (
-                    <div className="ui-ctc__status">
-                      <button
-                        type="button"
-                        className="ui-ctc__status-btn"
-                        aria-expanded={isOpen}
-                        disabled={!m.details?.length}
-                        onClick={() => toggle(m.id)}
-                      >
-                        <svg viewBox="0 0 16 16" className="ui-ctc__check" aria-hidden="true">
-                          <path d="M1.5 8a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0Zm8.9-1.2a.5.5 0 0 0-.8-.6L7.44 9.23 6.35 8.15a.5.5 0 1 0-.7.7l1.5 1.5a.5.5 0 0 0 .76-.06l2.5-3.5Z" />
-                        </svg>
-                        <span className="ui-ctc__status-text" title={m.status} dir="auto">
-                          {m.status}
-                        </span>
-                        {!!m.details?.length && (
-                          <span className="ui-ctc__chevron">
-                            <Icon d="m5 6.5 3 3 3-3" />
-                          </span>
-                        )}
-                      </button>
-                      {!!m.details?.length && (
-                        <div className="ui-ctc__details" data-open={isOpen || undefined} inert={!isOpen}>
-                          <ul>
-                            {m.details.map((d, i) => (
-                              <li key={i} dir="auto" style={{ "--i": i } as CSSProperties}>
-                                {d}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-            {thinking && assistant && (
-              <article className="ui-ctc__msg" aria-label={\`\${assistant.name} is thinking\`}>
-                <div className="ui-ctc__meta">
-                  <Avatar author={assistant} />
-                  <span className="ui-ctc__name">{assistant.name}</span>
-                </div>
-                <p className="ui-ctc__text">
-                  <span className="ui-ctc__thinking" data-text="Thinking…">
-                    Thinking…
-                  </span>
-                </p>
-              </article>
-            )}
-          </div>
-        </div>
-
-        {/* The reply row lies right in the card – no own fill, no line above */}
-        <form
-          className="ui-ctc__composer"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send();
-          }}
-        >
-          <input
-            className="ui-ctc__input"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={assistant ? \`Reply, or ask @\${assistant.name}…\` : "Add comment…"}
-            aria-label="Reply"
-          />
-          <button type="submit" className="ui-ctc__send" aria-label="Send reply" disabled={!draft.trim() || thinking}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M8 12.5v-9M4.25 7.25 8 3.5l3.75 3.75" />
-            </svg>
-          </button>
-        </form>
-      </section>
-    </>
-  );
-}
-
-function Avatar({ author }: { author: ThreadAuthor }) {
-  // A picture that fails to load falls back to the initials
-  const [failed, setFailed] = useState(false);
-  if (author.avatar && typeof author.avatar !== "string") return <span className="ui-ctc__avatar">{author.avatar}</span>;
-  if (typeof author.avatar === "string" && !failed) {
-    return <img className="ui-ctc__avatar" src={author.avatar} alt="" width={20} height={20} loading="lazy" onError={() => setFailed(true)} />;
-  }
-  return (
-    <span className="ui-ctc__avatar ui-ctc__avatar--initials" aria-hidden="true">
-      {initials(author.name)}
-    </span>
-  );
-}
-
-/** A simple assistant mark: a full circle with a blue-to-violet gradient – pass your own logo as \`avatar\` instead */
-export function AssistantMark() {
-  const id = useId();
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <defs>
-        <linearGradient id={\`\${id}-fill\`} x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#5b9dff" />
-          <stop offset="0.5" stopColor="#2f6bff" />
-          <stop offset="1" stopColor="#8b5cf6" />
-        </linearGradient>
-      </defs>
-      <circle cx="12" cy="12" r="12" fill={\`url(#\${id}-fill)\`} />
-    </svg>
-  );
-}
-
-/** 16px icons with thin, round lines */
-const Icon = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 16 16" className="ui-ctc__glyph" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
-
-/**
- * Lets a box glide to the height of its content instead of jumping: the outer box follows the inner one
- * with a height transition whenever the content grows or shrinks.
- */
-function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
-  const outer = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const o = outer.current;
-    const i = inner.current;
-    if (!o || !i) return;
-    const sync = () => {
-      o.style.height = \`\${i.offsetHeight}px\`;
-    };
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(i);
-    // Transitions switch on after the first measurement, so the first render doesn't animate
-    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [inner]);
-  return outer;
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-ctc */
-.ui-ctc {
-  --ui-ctc-card: var(--aui-surface, #ffffff);
-  --ui-ctc-strong: var(--aui-ink, #000000);
-  --ui-ctc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-ctc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
-  --ui-ctc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-ctc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
-  --ui-ctc-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
-  --ui-ctc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
-  --ui-ctc-tree: rgba(0, 0, 0, 0.1);
-  --ui-ctc-fill: rgba(0, 0, 0, 0.06);
-  --ui-ctc-wash: var(--aui-subtle, rgba(0, 0, 0, 0.03));
-  --ui-ctc-solid: var(--aui-primary, rgba(0, 0, 0, 0.88));
-  --ui-ctc-on-solid: var(--aui-on-primary, #fcfcfc);
-  --ui-ctc-accent: rgba(0, 96, 226, 0.765);
-  --ui-ctc-ok: var(--aui-success, #1e8a4f);
-  --ui-ctc-shine: rgba(255, 255, 255, 0.82);
-  --ui-ctc-avatar-ring: rgba(0, 0, 0, 0.08);
-  /* Strokes are shadows: a 0.5px hairline plus a soft lift */
-  --ui-ctc-shadow: var(--aui-shadow-card, 0 0 0 0.5px var(--aui-border, rgba(0, 0, 0, 0.06)), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05));
-  --ui-ctc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-ctc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  box-sizing: border-box;
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 420px;
-  overflow: hidden;
-  border-radius: var(--aui-radius-lg, 10px);
-  background: var(--ui-ctc-card);
-  box-shadow: var(--ui-ctc-shadow);
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  color: var(--ui-ctc-ink);
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-}
-.ui-ctc *, .ui-ctc *::before, .ui-ctc *::after { box-sizing: border-box; }
-:where(.ui-ctc) button {
-  appearance: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-:where(.ui-ctc) svg { display: block; flex: none; }
-.ui-ctc button:focus-visible { outline: 2px solid var(--ui-ctc-focus); outline-offset: 2px; }
-.ui-ctc__glyph { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
-
-/* ---------- Header ---------- */
-.ui-ctc__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 10px 10px 10px 16px;
-  border-bottom: 0.5px solid var(--ui-ctc-line);
-}
-/* A long title takes two lines at most – the count and close stay in place */
-.ui-ctc__title { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; margin: 0; font-size: 13px; font-weight: 500; line-height: 20px; color: var(--ui-ctc-strong); }
-.ui-ctc__count { flex: none; margin-right: auto; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--ui-ctc-muted); font-variant-numeric: tabular-nums; }
-/* Close: a ghost icon button */
-.ui-ctc__icon-btn {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  color: var(--ui-ctc-icon);
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.ui-ctc__icon-btn:hover { background: var(--ui-ctc-wash); color: var(--ui-ctc-ink); }
-
-/* ---------- The conversation ---------- */
-.ui-ctc__scroll {
-  display: grid;
-  gap: 16px;
-  align-content: start;
-  min-height: var(--ui-ctc-min-height, 0px);
-  max-height: var(--ui-ctc-max-height, 340px);
-  padding: 16px 16px 12px;
-  overflow-y: auto;
-  scrollbar-width: none;
-  /* Soft edges at the top and towards the reply row, so nothing ends in a hard cut */
-  -webkit-mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 10px), transparent);
-  mask-image: linear-gradient(transparent, #000 12px, #000 calc(100% - 10px), transparent);
-}
-.ui-ctc__scroll::-webkit-scrollbar { display: none; }
-/* Each message builds up piece by piece: name row, text, status – the assistant's first reply a beat later */
-.ui-ctc__msg { --ui-ctc-d: 0ms; min-width: 0; }
-.ui-ctc__msg[data-delayed] { --ui-ctc-d: 700ms; }
-.ui-ctc__msg > * { animation: ui-ctc-in 420ms var(--ui-ctc-ease) both; animation-delay: var(--ui-ctc-d); }
-.ui-ctc__msg > :nth-child(2) { animation-delay: calc(var(--ui-ctc-d) + 80ms); }
-.ui-ctc__msg > :nth-child(3) { animation-delay: calc(var(--ui-ctc-d) + 160ms); }
-.ui-ctc__meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ui-ctc__avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  object-fit: cover;
-  overflow: hidden;
-}
-img.ui-ctc__avatar { box-shadow: 0 0 0 0.5px var(--ui-ctc-avatar-ring); }
-.ui-ctc__avatar svg { width: 100%; height: 100%; }
-.ui-ctc__avatar--initials { background: var(--ui-ctc-fill); font-size: 9px; font-weight: 500; line-height: 1; color: var(--ui-ctc-text); }
-.ui-ctc__name { min-width: 0; overflow: hidden; font-size: 13px; font-weight: 500; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; color: var(--ui-ctc-strong); }
-.ui-ctc__time { flex: none; margin-left: auto; font-size: 12px; line-height: 16px; white-space: nowrap; color: var(--ui-ctc-faint); font-variant-numeric: tabular-nums; }
-/* Text and status line up with the name, not the avatar */
-.ui-ctc__text { margin: 4px 0 0 28px; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; white-space: pre-line; text-align: start; color: var(--ui-ctc-ink); }
-/* "/edit": a small gray tag */
-.ui-ctc__command {
-  display: inline-block;
-  margin-right: 1px;
-  padding: 0 5px;
-  border-radius: var(--aui-radius-sm, 5px);
-  background: var(--aui-subtle, var(--ui-ctc-fill));
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
-  color: var(--ui-ctc-text);
-}
-
-/* Status: a ghost row – a green check, the line, and a chevron to fold the details open */
-.ui-ctc__status { margin: 4px 0 0 22px; }
-.ui-ctc__status-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  height: 28px;
-  padding: 0 4px 0 6px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
-  color: var(--ui-ctc-ink);
-  transition: background-color 160ms ease;
-}
-.ui-ctc__status-btn:hover:not(:disabled) { background: var(--ui-ctc-wash); }
-.ui-ctc__status-btn:disabled { cursor: default; }
-.ui-ctc__status-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ui-ctc__check { width: 16px; height: 16px; fill: var(--ui-ctc-ok); }
-.ui-ctc__chevron { display: grid; flex: none; color: var(--ui-ctc-icon); transition: transform 260ms var(--ui-ctc-ease), color 160ms ease; }
-.ui-ctc__status-btn:hover .ui-ctc__chevron { color: var(--ui-ctc-ink); }
-.ui-ctc__status-btn[aria-expanded="true"] .ui-ctc__chevron { transform: rotate(180deg); }
-.ui-ctc__details {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 320ms var(--ui-ctc-ease);
-}
-.ui-ctc__details[data-open] { grid-template-rows: 1fr; }
-.ui-ctc__details ul {
-  min-height: 0;
-  overflow: hidden;
-  margin: 0;
-  padding: 0 0 0 28px;
-  list-style: none;
-}
-.ui-ctc__details li {
-  position: relative;
-  margin-top: 4px;
-  font-size: 13px;
-  line-height: 20px;
-  overflow-wrap: anywhere;
-  text-align: start;
-  color: var(--ui-ctc-text);
-  /* Closing: lines fade out quickly while the box folds */
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity 160ms ease, transform 220ms var(--ui-ctc-ease);
-}
-/* Opening: lines come in one after another */
-.ui-ctc__details[data-open] li {
-  opacity: 1;
-  transform: none;
-  transition-duration: 320ms, 420ms;
-  transition-delay: calc(60ms + var(--i, 0) * 60ms);
-}
-/* Thin tree lines: each line gets its own corner – down on the axis of the check icon, then a rounded turn right */
-.ui-ctc__details li:first-child { margin-top: 2px; }
-.ui-ctc__details li::before {
-  content: "";
-  position: absolute;
-  left: -14.5px;
-  top: -3px;
-  width: 9px;
-  height: 13.5px;
-  border-left: 1px solid var(--ui-ctc-tree);
-  border-bottom: 1px solid var(--ui-ctc-tree);
-  border-bottom-left-radius: 5px;
-}
-/* The first branch starts with a small gap under the check icon */
-.ui-ctc__details li:first-child::before { top: -6px; height: 16.5px; }
-
-/* "Thinking…": a lighter band sweeps across the gray text */
-.ui-ctc__thinking { position: relative; display: inline-block; color: var(--ui-ctc-muted); }
-.ui-ctc__thinking::after {
-  content: attr(data-text);
-  content: attr(data-text) / "";
-  position: absolute;
-  inset: 0;
-  white-space: nowrap;
-  color: transparent;
-  background: linear-gradient(90deg, transparent 38%, var(--ui-ctc-shine) 50%, transparent 62%) 100% 0 / 300% 100% no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: ui-ctc-sweep 1.4s linear infinite;
-  pointer-events: none;
-}
-
-/* ---------- Reply row: lies right in the card ---------- */
-.ui-ctc__composer {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 4px 10px 10px 16px;
-}
-.ui-ctc__input {
-  flex: 1;
-  min-width: 0;
-  height: 28px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font: inherit;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ui-ctc-strong);
-  caret-color: var(--ui-ctc-accent);
-}
-.ui-ctc__input::placeholder { color: var(--ui-ctc-faint); opacity: 1; }
-/* Send: the dark chip – a quiet gray tile until there is something to send */
-.ui-ctc__send {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
-  background: var(--ui-ctc-solid);
-  color: var(--ui-ctc-on-solid);
-  transition: background-color 180ms ease, color 180ms ease, transform 160ms var(--ui-ctc-ease);
-}
-.ui-ctc__send:disabled { background: var(--ui-ctc-fill); color: var(--ui-ctc-faint); cursor: default; }
-.ui-ctc__send:not(:disabled):active { transform: scale(0.94); }
-.ui-ctc__send svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-
-@keyframes ui-ctc-in { from { opacity: 0; transform: translateY(4px); } }
-@keyframes ui-ctc-sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-
-/* Height changes glide instead of jumping */
-.ui-ctc__morph { flex: none; overflow: hidden; }
-.ui-ctc__morph[data-smooth] { transition: height 380ms var(--ui-ctc-ease); }
-
-/* Narrow containers: a little less padding */
-@container (max-width: 340px) {
-  .ui-ctc__head { padding-left: 12px; }
-  .ui-ctc__scroll { padding-left: 12px; padding-right: 12px; }
-  .ui-ctc__composer { padding-left: 12px; }
-}
-/* Touch screens: taller hit targets */
-@media (pointer: coarse) {
-  .ui-ctc__icon-btn, .ui-ctc__send { width: 34px; height: 34px; }
-  .ui-ctc__status-btn { height: 34px; }
-  .ui-ctc__input { height: 34px; }
-  .ui-ctc__details li:first-child::before { top: -9px; height: 19.5px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ui-ctc__msg > *, .ui-ctc__thinking::after { animation: none; }
-  .ui-ctc__details, .ui-ctc__details li, .ui-ctc__chevron, .ui-ctc__morph[data-smooth] { transition: none; }
-}
-
-/* Text fields: no focus box while typing – also against global :focus-visible rules of the host page */
-.ui-ctc input:not([type="checkbox"]):not([type="radio"]):focus-visible,
-.ui-ctc textarea:focus-visible,
-.ui-ctc [contenteditable]:focus-visible { outline: none; }
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-ctc {
-  --ui-ctc-card: var(--aui-surface, #1c1c1e);
-  --ui-ctc-strong: var(--aui-ink, #ffffff);
-  --ui-ctc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-ctc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
-  --ui-ctc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-ctc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
-  --ui-ctc-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
-  --ui-ctc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
-  --ui-ctc-tree: rgba(255, 255, 255, 0.14);
-  --ui-ctc-fill: rgba(255, 255, 255, 0.08);
-  --ui-ctc-wash: var(--aui-subtle, rgba(255, 255, 255, 0.04));
-  --ui-ctc-solid: var(--aui-primary, rgba(255, 255, 255, 0.92));
-  --ui-ctc-on-solid: var(--aui-on-primary, #161618);
-  --ui-ctc-accent: var(--aui-blue, #4fb0fe);
-  --ui-ctc-ok: var(--aui-green, #5fc88a);
-  --ui-ctc-shine: #ffffff;
-  --ui-ctc-avatar-ring: rgba(255, 255, 255, 0.1);
-  --ui-ctc-shadow: var(--aui-shadow-card, 0 0 0 0.5px var(--aui-border, rgba(255, 255, 255, 0.1)), 0 1px 2px 0 rgba(0, 0, 0, 0.4));
-  --ui-ctc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("n",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-
-/*
- * Comment Thread – one comment with its replies, including an assistant that reports what it did, in a single
- * self-contained file. Assistant replies can fold open to show the details; replying shows a thinking state
- * while an async answer comes back. The styles are injected below, so no extra files are needed.
- */
-
-export type ThreadAuthor = { name: string; avatar?: ReactNode | string; assistant?: boolean };
-
-export type ThreadMessage = {
-  id: string;
-  author: ThreadAuthor;
-  createdAt: Date | number;
-  text: string;
-  /** Assistant replies: a short status line that folds open to show these details */
-  status?: string;
-  details?: string[];
-};
-
-export type CommentThreadProps = {
-  title?: string;
-  messages: ThreadMessage[];
-  currentUser: ThreadAuthor;
-  /** The assistant that answers – used for the thinking state */
-  assistant?: ThreadAuthor;
-  /**
-   * Called with every new reply. Return a message (or a promise of one) to let the assistant answer;
-   * return nothing to just post the reply.
-   */
-  onReply?: (text: string) => ThreadMessage | Promise<ThreadMessage | void> | void;
-  onClose?: () => void;
-  className?: string;
-};
-
-function ago(time: number, now: number) {
-  const s = Math.max(0, Math.round((now - time) / 1000));
-  if (s < 45) return "just now";
-  const m = Math.round(s / 60);
-  if (m < 60) return \`\${m}min ago\`;
-  const h = Math.round(m / 60);
-  if (h < 24) return \`\${h}h ago\`;
-  const d = Math.round(h / 24);
-  if (d < 30) return \`\${d}d ago\`;
-  return d < 365 ? \`\${Math.round(d / 30)}mo ago\` : \`\${Math.round(d / 365)}y ago\`;
-}
-
-// 1284 → "1,284"
-const count = new Intl.NumberFormat("en");
-
-/** Two initials from whole letters – skips emoji and stray spaces, so "🦊 Fox" gives "F" */
-const initials = (name: string) =>
-  name
-    .split(/\\s+/)
-    .map((w) => Array.from(w).find((c) => /[\\p{L}\\p{N}]/u.test(c)))
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-
-export function CommentThread({
-  title = "Comment",
-  messages: initial,
-  currentUser,
-  assistant,
-  onReply,
-  onClose,
-  className,
-}: CommentThreadProps) {
-  const [messages, setMessages] = useState(initial);
-  // Assistant replies that are there from the start come in a beat after the comment above them
-  const [firstIds] = useState(() => new Set(initial.filter((m) => m.author.assistant).map((m) => m.id)));
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const [draft, setDraft] = useState("");
-  const [thinking, setThinking] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-  const listRef = useRef<HTMLDivElement>(null);
-  const morphRef = useSmoothHeight(listRef);
-
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(t);
-  }, []);
-
-  // Follow the conversation as it grows
-  useEffect(() => {
-    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages.length, thinking]);
-
-  const send = async () => {
-    const text = draft.trim();
-    if (!text || thinking) return;
-    setDraft("");
-    setNow(Date.now());
-    lockHeight(true);
-    setMessages((m) => [...m, { id: \`m-\${Date.now()}\`, author: currentUser, createdAt: Date.now(), text }]);
-    const answer = onReply?.(text);
-    if (!answer) return;
-    setThinking(true);
-    try {
-      const reply = await answer;
-      if (reply) setMessages((m) => [...m, { ...reply, createdAt: Date.now() }]);
-    } finally {
-      setThinking(false);
-      setNow(Date.now());
-    }
-  };
-
-  // New messages keep the card at its height and the conversation scrolls up; folding details lets it grow again
-  const lockHeight = (on: boolean) => {
-    const list = listRef.current;
-    if (list) list.style.maxHeight = on ? \`\${list.offsetHeight}px\` : "";
-  };
-
-  const toggle = (id: string) => {
-    lockHeight(false);
-    setOpen((o) => {
-      const next = new Set(o);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  return (
-    <>
-      <style href="ui-comment-thread" precedence="default">
-        {css}
-      </style>
-      <section className={["ui-ct", className].filter(Boolean).join(" ")} aria-label={title}>
-        <header className="ui-ct__head">
-          <h3 className="ui-ct__title" title={title} dir="auto">
-            {title}
-          </h3>
-          <span className="ui-ct__count">
-            {count.format(messages.length)} {messages.length === 1 ? "message" : "messages"}
-          </span>
-          {onClose && (
-            <button type="button" className="ui-ct__icon-btn" aria-label="Close comment" onClick={onClose}>
-              <Icon d="m4 4 8 8M12 4l-8 8" />
-            </button>
-          )}
-        </header>
-
-        <div className="ui-ct__card ui-ct__morph" ref={morphRef}>
-        <div className="ui-ct__scroll" ref={listRef} aria-live="polite">
-          {messages.map((m) => {
-            const isOpen = open.has(m.id);
-            const command = /^\\/edit\\b/i.test(m.text.trim());
-            return (
-              <article key={m.id} className="ui-ct__msg" data-delayed={firstIds.has(m.id) || undefined}>
-                <div className="ui-ct__meta">
-                  <Avatar author={m.author} />
-                  <span className="ui-ct__name" title={m.author.name} dir="auto">
-                    {m.author.name}
-                  </span>
-                  <time className="ui-ct__time" dateTime={new Date(m.createdAt).toISOString()}>
-                    {ago(+m.createdAt, now)}
-                  </time>
-                </div>
-                {m.text && (
-                  <p className="ui-ct__text" dir="auto">
-                    {command ? (
-                      <>
-                        <span className="ui-ct__command">/Edit</span> {m.text.trim().replace(/^\\/edit\\s*/i, "")}
-                      </>
-                    ) : (
-                      m.text
-                    )}
-                  </p>
-                )}
-                {m.status && (
-                  <div className="ui-ct__status">
-                    <button
-                      type="button"
-                      className="ui-ct__status-btn"
-                      aria-expanded={isOpen}
-                      disabled={!m.details?.length}
-                      onClick={() => toggle(m.id)}
-                    >
-                      <span className="ui-ct__check">
-                        <Icon d="m4 8.3 2.6 2.6L12 5.4" size={12} />
-                      </span>
-                      <span className="ui-ct__status-text" title={m.status} dir="auto">
-                        {m.status}
-                      </span>
-                      {!!m.details?.length && (
-                        <span className="ui-ct__chevron">
-                          <Icon d="m4.5 6.25 3.5 3.5 3.5-3.5" size={14} />
-                        </span>
-                      )}
-                    </button>
-                    {!!m.details?.length && (
-                      <div className="ui-ct__details" data-open={isOpen || undefined} inert={!isOpen}>
-                        <ul>
-                          {m.details.map((d, i) => (
-                            <li key={i} dir="auto" style={{ "--i": i } as CSSProperties}>
-                              {d}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </article>
-            );
-          })}
-          {thinking && assistant && (
-            <article className="ui-ct__msg" aria-label={\`\${assistant.name} is thinking\`}>
-              <div className="ui-ct__meta">
-                <Avatar author={assistant} />
-                <span className="ui-ct__name">{assistant.name}</span>
-              </div>
-              <p className="ui-ct__thinking">Thinking…</p>
-            </article>
-          )}
-        </div>
-        </div>
-
-        <form
-          className="ui-ct__composer"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send();
-          }}
-        >
-          <input
-            className="ui-ct__input"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={assistant ? \`Reply, or ask @\${assistant.name}…\` : "Add comment…"}
-            aria-label="Reply"
-          />
-          <button type="submit" className="ui-ct__send" aria-label="Send reply" disabled={!draft.trim() || thinking}>
-            <Icon d="M8 13V3M3.5 7.5 8 3l4.5 4.5" size={14} />
-          </button>
-        </form>
-      </section>
-    </>
-  );
-}
-
-function Avatar({ author }: { author: ThreadAuthor }) {
-  // A picture that fails to load falls back to the initials
-  const [failed, setFailed] = useState(false);
-  if (author.avatar && typeof author.avatar !== "string") return <span className="ui-ct__avatar">{author.avatar}</span>;
-  if (typeof author.avatar === "string" && !failed) {
-    return <img className="ui-ct__avatar" src={author.avatar} alt="" width={24} height={24} loading="lazy" onError={() => setFailed(true)} />;
-  }
-  return (
-    <span className="ui-ct__avatar ui-ct__avatar--initials" aria-hidden="true">
-      {initials(author.name)}
-    </span>
-  );
-}
-
-/** A simple assistant mark: a full circle with a blue-to-violet gradient – pass your own logo as \`avatar\` instead */
-export function AssistantMark() {
-  const id = useId();
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <defs>
-        <linearGradient id={\`\${id}-fill\`} x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#5b9dff" />
-          <stop offset="0.5" stopColor="#2f6bff" />
-          <stop offset="1" stopColor="#8b5cf6" />
-        </linearGradient>
-      </defs>
-      <circle cx="12" cy="12" r="12" fill={\`url(#\${id}-fill)\`} />
-    </svg>
-  );
-}
-
-const Icon = ({ d, size = 16 }: { d: string; size?: number }) => (
-  <svg viewBox="0 0 16 16" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
-
-/**
- * Lets a box glide to the height of its content instead of jumping: the outer box follows the inner one
- * with a height transition whenever the content grows or shrinks.
- */
-function useSmoothHeight(inner: RefObject<HTMLElement | null>) {
-  const outer = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const o = outer.current;
-    const i = inner.current;
-    if (!o || !i) return;
-    const sync = () => {
-      o.style.height = \`\${i.offsetHeight}px\`;
-    };
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(i);
-    // Transitions switch on after the first measurement, so the first render doesn't animate
-    const frame = requestAnimationFrame(() => o.setAttribute("data-smooth", ""));
-    return () => {
-      ro.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [inner]);
-  return outer;
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-.ui-ct {
-  --ui-ct-tray: var(--aui-subtle, #f0f0f0);
-  --ui-ct-card: var(--aui-surface, #ffffff);
-  --ui-ct-ink: var(--aui-ink, #171717);
-  --ui-ct-text: var(--aui-ink, #404040);
-  --ui-ct-muted: var(--aui-muted, #8f8f8f);
-  --ui-ct-accent: var(--aui-blue, #4fb0fe);
-  --ui-ct-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-ct-ok: var(--aui-success, #1e8a4f);
-  --ui-ct-accent-text: var(--aui-blue, #4fb0fe);
-  --ui-ct-border: var(--aui-border, #e5e5e5);
-  --ui-ct-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --ui-ct-hover: var(--aui-subtle, rgba(0, 0, 0, 0.05));
-  --ui-ct-row-hover: var(--aui-subtle, #f5f5f5);
-  --ui-ct-initials: #eef7ff;
-  --ui-ct-dot: #d4d4d4;
-  --ui-ct-subtle: var(--aui-placeholder, #a3a3a3);
-  --ui-ct-avatar-ring: rgba(0, 0, 0, 0.06);
-  --ui-ct-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 420px;
-  /* Like the Chat Composer: a gray tray with heading and reply field, the white card sits on top of it */
-  background: var(--ui-ct-tray);
-  /* The gray tray frames the white card on every side */
-  padding: 6px;
-  border-radius: calc(var(--aui-radius-lg, 16px) + 6px);
-  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  color: var(--ui-ct-ink);
-  -webkit-font-smoothing: antialiased;
-}
-.ui-ct *, .ui-ct *::before, .ui-ct *::after { box-sizing: border-box; }
-.ui-ct button { margin: 0; font: inherit; color: inherit; cursor: pointer; }
-.ui-ct button:focus-visible { outline: 2px solid var(--ui-ct-focus); outline-offset: 2px; }
-
-.ui-ct__head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 6px 10px 6px 18px;
-}
-/* A long title takes two lines at most – the count and close stay in place */
-.ui-ct__title { display: -webkit-box; min-width: 0; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; margin: 0; font-size: 15px; font-weight: 500; line-height: 22px; }
-.ui-ct__count { flex: none; margin-right: auto; white-space: nowrap; font-size: 12.5px; color: var(--ui-ct-muted); }
-.ui-ct__icon-btn {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  background: transparent;
-  color: var(--ui-ct-muted) !important;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-.ui-ct__icon-btn:hover { background: var(--ui-ct-hover); color: var(--ui-ct-ink) !important; }
-
-.ui-ct__card {
-  background: var(--ui-ct-card);
-  border: 1px solid var(--ui-ct-border);
-  border-radius: var(--aui-radius-lg, 16px);
-  box-shadow: var(--ui-ct-shadow);
-}
-.ui-ct__scroll {
-  display: grid;
-  gap: 18px;
-  align-content: start;
-  min-height: var(--ui-ct-min-height, 0px);
-  max-height: var(--ui-ct-max-height, 340px);
-  padding: 16px 18px 18px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-/* Each message builds up piece by piece: name row, text, status – the assistant's first reply a beat later */
-.ui-ct__msg { --ui-ct-d: 0ms; min-width: 0; }
-.ui-ct__msg[data-delayed] { --ui-ct-d: 700ms; }
-.ui-ct__msg > * { animation: ui-ct-in 420ms var(--ui-ct-ease) both; animation-delay: var(--ui-ct-d); }
-.ui-ct__msg > :nth-child(2) { animation-delay: calc(var(--ui-ct-d) + 80ms); }
-.ui-ct__msg > :nth-child(3) { animation-delay: calc(var(--ui-ct-d) + 160ms); }
-.ui-ct__meta { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.ui-ct__avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  object-fit: cover;
-  overflow: hidden;
-}
-img.ui-ct__avatar { box-shadow: 0 0 0 1px var(--ui-ct-avatar-ring); }
-.ui-ct__avatar svg { width: 100%; height: 100%; }
-.ui-ct__avatar--initials { background: var(--ui-ct-initials); font-size: 9px; font-weight: 600; color: var(--ui-ct-accent-text); }
-.ui-ct__name { min-width: 0; overflow: hidden; font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
-.ui-ct__time { flex: none; margin-left: auto; white-space: nowrap; font-size: 12.5px; color: var(--ui-ct-muted); font-variant-numeric: tabular-nums; }
-.ui-ct__text { margin: 8px 0 0; font-size: 14px; line-height: 21px; overflow-wrap: anywhere; white-space: pre-line; text-align: start; color: var(--ui-ct-text); }
-.ui-ct__command { color: var(--ui-ct-muted); }
-
-.ui-ct__status { margin-top: 8px; }
-.ui-ct__status-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  max-width: 100%;
-  height: 26px;
-  padding: 0 6px 0 8px;
-  border: 0;
-  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
-  background: transparent;
-  font-size: 14px !important;
-  transition: background-color 140ms ease;
-}
-/* The global button reset sets margin: 0 – shift the row so the check icon sits centered under the avatars */
-.ui-ct .ui-ct__status-btn { margin-left: -4px; }
-.ui-ct__status-btn:hover:not(:disabled) { background: var(--ui-ct-row-hover); }
-.ui-ct__status-btn:disabled { cursor: default; }
-.ui-ct__status-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ui-ct__check, .ui-ct__chevron { flex: none; }
-.ui-ct__check {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--ui-ct-ok);
-  color: #fff;
-}
-.ui-ct__chevron { display: grid; color: var(--ui-ct-muted); transition: transform 260ms var(--ui-ct-ease); }
-.ui-ct__status-btn[aria-expanded="true"] .ui-ct__chevron { transform: rotate(180deg); }
-.ui-ct__details {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 320ms var(--ui-ct-ease);
-}
-.ui-ct__details[data-open] { grid-template-rows: 1fr; }
-.ui-ct__details ul {
-  min-height: 0;
-  overflow: hidden;
-  margin: 0;
-  padding: 0 0 0 28px;
-  list-style: none;
-}
-.ui-ct__details li {
-  position: relative;
-  margin-top: 6px;
-  font-size: 13px;
-  line-height: 19px;
-  overflow-wrap: anywhere;
-  text-align: start;
-  color: var(--ui-ct-muted);
-  /* Closing: lines fade out quickly while the box folds */
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: opacity 160ms ease, transform 220ms var(--ui-ct-ease);
-}
-/* Opening: lines come in one after another */
-.ui-ct__details[data-open] li {
-  opacity: 1;
-  transform: none;
-  transition-duration: 320ms, 420ms;
-  transition-delay: calc(60ms + var(--i, 0) * 60ms);
-}
-/* Tree lines instead of dots: each line gets its own corner – down on the axis of the check icon, then a rounded turn right */
-.ui-ct__details li:first-child { margin-top: 5px; }
-.ui-ct__details li::before {
-  content: "";
-  position: absolute;
-  left: -16.625px;
-  top: -3px;
-  width: 10.5px;
-  height: 13px;
-  border-left: 1.25px solid var(--ui-ct-dot);
-  border-bottom: 1.25px solid var(--ui-ct-dot);
-  border-bottom-left-radius: 5px;
-}
-/* The first branch starts with a small gap under the check icon */
-.ui-ct__details li:first-child::before {
-  top: -5px;
-  height: 15px;
-}
-
-.ui-ct__thinking {
-  display: inline-block;
-  margin: 8px 0 0;
-  font-size: 14px;
-  background: linear-gradient(90deg, var(--ui-ct-subtle) 0%, var(--ui-ct-subtle) 35%, rgba(255, 255, 255, 0.9) 50%, var(--ui-ct-subtle) 65%, var(--ui-ct-subtle) 100%);
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: ui-ct-shine 1.6s linear infinite;
-}
-
-.ui-ct__composer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 9px 9px 18px;
-}
-.ui-ct__input {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ui-ct-ink);
-}
-.ui-ct__input::placeholder { color: var(--ui-ct-subtle); }
-.ui-ct__send {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: linear-gradient(#323137, #201e25);
-  box-shadow: 0 0 0 1px #0d0d0d, 0 2px 4px rgba(0, 0, 0, 0.1);
-  color: #fff !important;
-  transition: opacity 160ms ease, transform 160ms ease;
-}
-.ui-ct__send:disabled { opacity: 0.3; cursor: default; }
-.ui-ct__send:not(:disabled):active { transform: scale(0.94); }
-
-@keyframes ui-ct-in { from { opacity: 0; transform: translateY(4px); } }
-@keyframes ui-ct-shine { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .ui-ct__msg > *, .ui-ct__thinking { animation: none; }
-  .ui-ct__details, .ui-ct__details li, .ui-ct__chevron { transition: none; }
-}
-
-/* Height changes glide instead of jumping */
-.ui-ct__morph { overflow: hidden; }
-.ui-ct__morph[data-smooth] { transition: height 380ms var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
-@media (prefers-reduced-motion: reduce) { .ui-ct__morph[data-smooth] { transition: none; } }
-
-
-/* Text fields: no focus box while typing – also against global :focus-visible rules of the host page */
-.ui-ct input:not([type="checkbox"]):not([type="radio"]):focus-visible,
-.ui-ct textarea:focus-visible,
-.ui-ct [contenteditable]:focus-visible { outline: none; }
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-ct {
-  --ui-ct-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  --ui-ct-tray: var(--aui-subtle, #161618);
-  --ui-ct-card: var(--aui-surface, #232326);
-  --ui-ct-ink: var(--aui-ink, #ededed);
-  --ui-ct-text: var(--aui-ink, #c4c4c4);
-  --ui-ct-muted: var(--aui-muted, #8f8f8f);
-  --ui-ct-ok: #1e8a4f;
-  --ui-ct-accent-text: var(--aui-info, #4fb0fe);
-  --ui-ct-border: var(--aui-border, rgba(255, 255, 255, 0.08));
-  --ui-ct-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ui-ct-hover: var(--aui-subtle, rgba(255, 255, 255, 0.06));
-  --ui-ct-row-hover: var(--aui-subtle, rgba(255, 255, 255, 0.06));
-  --ui-ct-initials: color-mix(in srgb, var(--aui-blue, #4fb0fe) 16%, transparent);
-  --ui-ct-dot: rgba(255, 255, 255, 0.14);
-  --ui-ct-subtle: var(--aui-placeholder, #6b6b70);
-  --ui-ct-avatar-ring: rgba(255, 255, 255, 0.08);
-}
-:where(.dark, [data-theme="dark"]) .ui-ct__send {
-  background: linear-gradient(#f4f4f5, #e4e4e7);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 #ffffff;
-  color: #121213 !important;
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("o",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import {
-  cloneElement,
-  createElement,
-  Fragment,
-  isValidElement,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FocusEvent as ReactFocusEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
-  type ReactElement,
-  type ReactNode,
-  type Ref,
-  type SyntheticEvent,
-} from "react";
-
-/*
- * Context Menu – a single self-contained file, clean style.
- * The menu a right-click opens, right at the pointer: on a file, a row, a canvas or a whole list. A long press opens
- * it on touch screens, Shift F10 and the menu key from the focused element. Icons, a quiet second line, shortcuts,
- * dividers, red items, checks and submenus, one soft highlight that glides between the rows and type-ahead – the same
- * menu as the Dropdown Menu. It sits in the top layer, so no overflow cuts it, and opens to whichever side has room.
- * The styles are injected below, so no extra files are needed.
- */
-
-/** An icon from Hugeicons (e.g. \`import { Copy01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
-export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
-
-export type ContextMenuItem = {
-  label: string;
-  /** A second line in a lighter color */
-  description?: string;
-  /** A 16px glyph before the label: an inline SVG or a Hugeicons icon object */
-  icon?: ReactNode | HugeIcon;
-  /** A brand mark (Gmail, Slack …) in place of the icon, in its own colors */
-  logo?: ReactNode;
-  /** Shows a check – the item becomes a choice (true or false; leave it out for a plain action) */
-  checked?: boolean;
-  /** How a choice is announced: one of a set (radio, the default) or on/off on its own (checkbox) */
-  type?: "radio" | "checkbox";
-  /** Red text and icon, e.g. Delete */
-  danger?: boolean;
-  /** A keyboard shortcut on the right, e.g. "⌘C" – shown only, wire the keys up yourself */
-  shortcut?: string;
-  /** A line above this item, to group the ones after it */
-  divider?: boolean;
-  /** Shown, but can't be picked; the arrow keys skip it */
-  disabled?: boolean;
-  /** The menu stays open after a pick – for checkboxes you tick several of */
-  keepOpen?: boolean;
-  /** More items that open to the side on hover, →, Enter or Space */
-  submenu?: ContextMenuItem[];
-  onSelect?: () => void;
-};
-
-export type ContextMenuProps = {
-  /** The area it opens on – exactly one element that takes a ref: a row, a card, a list, a canvas */
-  children: ReactElement;
-  /**
-   * The items – or a function that builds them for the element under the pointer (or the focused one), so one menu
-   * can cover a whole list: \`(target) => target.closest("[data-file]") ? fileItems : listItems\`. No items: the
-   * browser's own menu shows
-   */
-  items: ContextMenuItem[] | ((target: HTMLElement) => ContextMenuItem[]);
-  /** A small heading above the items – it also names the menu */
-  title?: string;
-  /** Names the menu when there is no title */
-  "aria-label"?: string;
-  /** Never opens – the browser's own menu shows */
-  disabled?: boolean;
-  /** Called when it opens (with the element it opened on) and when it closes – e.g. to mark the row it is about */
-  onOpenChange?: (open: boolean, target: HTMLElement | null) => void;
-  /** The menu's width – by default it fits its items (at least 168px) */
-  width?: number | string;
-  /** Classes on the menu panel */
-  menuClassName?: string;
-};
-
-type At = { x: number; y: number; target: HTMLElement; back: HTMLElement | null; keyboard: boolean; n: number };
-
-/** How long a finger rests before the menu opens, and how far it may drift meanwhile */
-const PRESS = 500;
-const SLOP = 10;
-
-/** Shift F10 and the menu key open it from the keyboard */
-const isMenuKey = (e: { key: string; shiftKey: boolean }) => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
-
-const FOCUSABLE = 'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
-
-/** Text fields keep the browser's menu – paste, spelling, autofill */
-const editable = (el: Element | null) => !!el?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
-
-export function ContextMenu({
-  children,
-  items,
-  title,
-  "aria-label": ariaLabel = "Actions",
-  disabled,
-  onOpenChange,
-  width,
-  menuClassName,
-}: ContextMenuProps) {
-  const uid = useId();
-  const area = useRef<HTMLElement | null>(null);
-  const [at, setAt] = useState<At | null>(null);
-  const count = useRef(0);
-  // The keyboard and a long press open it themselves – the browser's contextmenu event that may follow is swallowed
-  const handled = useRef(0);
-  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
-  const report = useRef(onOpenChange);
-  report.current = onOpenChange;
-
-  const build = (target: HTMLElement) => {
-    const list = typeof items === "function" ? items(target) : items;
-    return Array.isArray(list) ? list.filter(Boolean) : [];
-  };
-
-  const openAt = (x: number, y: number, target: HTMLElement, keyboard: boolean) => {
-    if (disabled || !build(target).length) return false;
-    const now = document.activeElement as HTMLElement | null;
-    const root = area.current;
-    // The focus comes back here when it closes: what had it inside the area, or the control that was clicked, or the area
-    const hit = target.closest<HTMLElement>(FOCUSABLE);
-    const back = now && root?.contains(now) ? now : hit && root?.contains(hit) ? hit : root && root.tabIndex >= 0 ? root : null;
-    setAt({ x, y, target, back, keyboard, n: ++count.current });
-    report.current?.(true, target);
-    return true;
-  };
-
-  const close = (focusBack: boolean | "now") => {
-    const back = at?.back ?? null;
-    if (focusBack === "now") back?.focus({ preventScroll: true });
-    setAt(null);
-    report.current?.(false, null);
-    if (focusBack === true) refocus(back);
-  };
-
-  useEffect(() => () => window.clearTimeout(press.current?.timer), []);
-  const endPress = () => {
-    window.clearTimeout(press.current?.timer);
-    press.current = null;
-  };
-
-  if (!isValidElement(children)) return <>{children}</>;
-  const own = children.props as Record<string, unknown> & { ref?: Ref<HTMLElement>; style?: CSSProperties };
-  const call = (name: string, e: SyntheticEvent) => (own[name] as ((e: SyntheticEvent) => void) | undefined)?.(e);
-  // The child's handler runs first; when it calls preventDefault, the menu leaves the event alone
-  const wrap =
-    <E extends SyntheticEvent>(name: string, mine: (e: E) => void) =>
-    (e: E) => {
-      call(name, e);
-      if (!e.defaultPrevented) mine(e);
-    };
-
-  const area$ = cloneElement(children as ReactElement<Record<string, unknown>>, {
-    ref: (el: HTMLElement | null) => {
-      area.current = el;
-      const r = own.ref;
-      if (typeof r === "function") r(el);
-      else if (r) (r as { current: HTMLElement | null }).current = el;
-    },
-    // No callout or magnifier on a long press (iOS) – the menu takes its place
-    style: disabled ? own.style : { WebkitTouchCallout: "none", ...own.style },
-    onContextMenu: wrap("onContextMenu", (e: ReactMouseEvent) => {
-      if (Date.now() - handled.current < 600) return e.preventDefault();
-      const target = e.target as HTMLElement;
-      if (disabled || editable(target)) return;
-      // Android sends its own contextmenu on a long press – the press timer then stands down
-      const touch = !!press.current;
-      endPress();
-      if (openAt(e.clientX, e.clientY, target, false)) {
-        e.preventDefault();
-        if (touch) handled.current = Date.now();
-      }
-    }),
-    onKeyDown: wrap("onKeyDown", (e: ReactKeyboardEvent) => {
-      if (!isMenuKey(e) || disabled) return;
-      const target = e.target as HTMLElement;
-      if (editable(target)) return;
-      // Opens at the focused element, a little in from its corner
-      const r = target.getBoundingClientRect();
-      const rtl = getComputedStyle(target).direction === "rtl";
-      const x = rtl ? r.right - Math.min(12, r.width / 2) : r.left + Math.min(12, r.width / 2);
-      if (openAt(x, r.top + Math.min(r.height, 26), target, true)) {
-        e.preventDefault();
-        handled.current = Date.now();
-      }
-    }),
-    // A long press on a touch screen
-    onPointerDown: wrap("onPointerDown", (e: ReactPointerEvent) => {
-      endPress();
-      if (e.pointerType !== "touch" || disabled || editable(e.target as Element)) return;
-      const target = e.target as HTMLElement;
-      const { clientX: x, clientY: y } = e;
-      press.current = {
-        x,
-        y,
-        timer: window.setTimeout(() => {
-          press.current = null;
-          if (openAt(x, y, target, false)) handled.current = Date.now();
-        }, PRESS),
-      };
-    }),
-    onPointerMove: wrap("onPointerMove", (e: ReactPointerEvent) => {
-      const p = press.current;
-      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLOP) endPress();
-    }),
-    onPointerUp: wrap("onPointerUp", endPress),
-    onPointerCancel: wrap("onPointerCancel", endPress),
-    // The tap that ends a long press doesn't also press what is under the finger
-    onClickCapture: (e: ReactMouseEvent) => {
-      if (Date.now() - handled.current < 600) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      call("onClickCapture", e);
-    },
-  });
-
-  const list = at ? build(at.target) : [];
-
-  return (
-    <>
-      {/* React 19 hoists this into <head> once, no matter how many menus render */}
-      <style href="ui-context-menu-clean" precedence="default">
-        {css}
-      </style>
-      {area$}
-      {at && list.length > 0 && (
-        <MenuPanel
-          key={at.n}
-          id={\`\${uid}-menu\`}
-          at={at}
-          items={list}
-          title={title}
-          label={ariaLabel}
-          width={width}
-          className={menuClassName}
-          onClose={close}
-        />
-      )}
-    </>
-  );
-}
-
-/* ---------- The menu at the pointer ---------- */
-
-function MenuPanel({
-  id,
-  at,
-  items,
-  title,
-  label,
-  width,
-  className,
-  onClose,
-}: {
-  id: string;
-  at: At;
-  items: ContextMenuItem[];
-  title?: string;
-  label: string;
-  width?: number | string;
-  className?: string;
-  onClose: (focusBack: boolean | "now") => void;
-}) {
-  const panel = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-  const titleId = \`\${id}-title\`;
-
-  // Into the top layer at the pointer, before paint: its corner on the point, or turned to whichever side has room
-  useLayoutEffect(() => {
-    const el = panel.current;
-    if (!el) return;
-    showLayer(el);
-    const rtl = getComputedStyle(at.target).direction === "rtl";
-    const update = () => place(el, new DOMRect(at.x, at.y, 0, 0), "bottom", rtl ? "end" : "start", 0);
-    update();
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    ro?.observe(el);
-    return () => {
-      ro?.disconnect();
-      hideLayer(el);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // The focus moves in: onto the menu after a pointer (nothing looks picked yet), onto the first item from the keyboard
-  useEffect(() => {
-    const menu = panel.current?.querySelector<HTMLElement>(":scope > .ui-ctxc__list");
-    if (!menu) return;
-    if (!at.keyboard) return menu.focus({ preventScroll: true });
-    focusRow(itemsOf(menu)[0] ?? menu);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // A press elsewhere, a scroll that moves the area, resizing or leaving the window closes it
-  useEffect(() => {
-    const inside = (t: EventTarget | null) => t instanceof Node && !!panel.current?.contains(t);
-    const down = (e: PointerEvent) => !inside(e.target) && close.current(false);
-    const scroll = (e: Event) => {
-      const t = e.target;
-      if (inside(t)) return;
-      if (t === document || (t instanceof Node && t.contains(at.target))) close.current(false);
-    };
-    const away = () => close.current(false);
-    document.addEventListener("pointerdown", down, true);
-    window.addEventListener("scroll", scroll, true);
-    window.addEventListener("resize", away);
-    window.addEventListener("blur", away);
-    return () => {
-      document.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("scroll", scroll, true);
-      window.removeEventListener("resize", away);
-      window.removeEventListener("blur", away);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // It sits beside the area in the tree – its clicks and right-clicks stop here instead of reaching the area's parents
-  const stop = (e: SyntheticEvent) => e.stopPropagation();
-
-  return (
-    <div
-      ref={panel}
-      className={["ui-ctxc", "ui-ctxc__panel", className].filter(Boolean).join(" ")}
-      popover="manual"
-      style={width != null ? { width, maxWidth: "calc(100vw - 16px)" } : undefined}
-      onClick={stop}
-      onDoubleClick={stop}
-      onPointerDown={stop}
-      onMouseDown={stop}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-    >
-      {title && (
-        <span className="ui-ctxc__title" id={titleId}>
-          {title}
-        </span>
-      )}
-      <MenuLevel id={id} items={items} labelledBy={title ? titleId : undefined} label={title ? undefined : label} onPick={() => onClose(true)} onClose={onClose} />
-    </div>
-  );
-}
-
-/* ---------- One level of the menu: the root, or a submenu ---------- */
-
-type LevelProps = {
-  id: string;
-  items: ContextMenuItem[];
-  empty?: ReactNode;
-  labelledBy?: string;
-  label?: string;
-  /** A pick that closes the whole menu */
-  onPick: () => void;
-  /** Escape at the root, Tab anywhere – the focus goes back to where it was */
-  onClose: (focusBack: boolean | "now") => void;
-  /** ← or Escape in a submenu: back to the item that opened it */
-  onBack?: () => void;
-};
-
-function MenuLevel({ id, items, empty, labelledBy, label, onPick, onClose, onBack }: LevelProps) {
-  const uid = useId();
-  const list = useRef<HTMLDivElement>(null);
-  const [glow, setGlow] = useState<{ top: number; height: number; danger: boolean } | null>(null);
-  const [sub, setSub] = useState<{ index: number; focus: boolean } | null>(null);
-  const timer = useRef(0);
-  /** What the timer will do: open the submenu of this index, or -1 to close the open one */
-  const pending = useRef<number | null>(null);
-  const typed = useRef({ text: "", at: 0 });
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const stopTimer = () => {
-    window.clearTimeout(timer.current);
-    pending.current = null;
-  };
-  const later = (fn: () => void, ms: number, what: number) => {
-    window.clearTimeout(timer.current);
-    pending.current = what;
-    timer.current = window.setTimeout(() => {
-      pending.current = null;
-      fn();
-    }, ms);
-  };
-
-  const rowAt = (i: number) => list.current?.querySelector<HTMLElement>(\`:scope > [data-index="\${i}"]\`) ?? null;
-  const openSub = (index: number, focus: boolean) => {
-    stopTimer();
-    setSub((s) => (s?.index === index ? (focus ? { index, focus } : s) : { index, focus }));
-    // Already open from a hover: the keyboard steps into it right away
-    if (focus && sub?.index === index) focusRow(itemsOf(document.getElementById(\`\${uid}-sub\`)?.querySelector(".ui-ctxc__list") ?? null)[0]);
-  };
-  const back = () => {
-    const at = sub?.index;
-    setSub(null);
-    if (at != null) focusRow(rowAt(at));
-  };
-
-  const activate = (i: number, keyboard: boolean) => {
-    const item = items[i];
-    if (!item || item.disabled) return;
-    if (item.submenu) {
-      if (!keyboard && sub?.index === i && !sub.focus) setSub(null);
-      else openSub(i, keyboard);
-      return;
-    }
-    item.onSelect?.();
-    if (!item.keepOpen) onPick();
-  };
-
-  // Typing letters jumps to the next item that starts with them
-  const typeahead = (key: string) => {
-    const now = Date.now();
-    typed.current.text = now - typed.current.at > 700 ? key : typed.current.text + key;
-    typed.current.at = now;
-    const q = typed.current.text.toLowerCase();
-    const rows = itemsOf(list.current);
-    const at = rows.indexOf(document.activeElement as HTMLElement);
-    const from = q.length === 1 ? at + 1 : Math.max(at, 0);
-    for (let k = 0; k < rows.length; k++) {
-      const row = rows[(from + k) % rows.length];
-      if ((items[Number(row.dataset.index)]?.label ?? "").toLowerCase().startsWith(q)) return focusRow(row);
-    }
-  };
-
-  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const rows = itemsOf(list.current);
-    const at = rows.indexOf(document.activeElement as HTMLElement);
-    const index = at >= 0 ? Number(rows[at].dataset.index) : -1;
-    const item = index >= 0 ? items[index] : undefined;
-    const stop = () => {
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    const go = (i: number) => {
-      stop();
-      // Moving on from an item closes a submenu the pointer had opened
-      if (sub) setSub(null);
-      if (rows.length) focusRow(rows[(i + rows.length) % rows.length]);
-    };
-    switch (e.key) {
-      case "ArrowDown":
-        return go(at + 1);
-      case "ArrowUp":
-        return go(at < 0 ? -1 : at - 1);
-      case "Home":
-      case "PageUp":
-        return go(0);
-      case "End":
-      case "PageDown":
-        return go(-1);
-      case "ArrowRight":
-        if (item?.submenu) {
-          stop();
-          openSub(index, true);
-        }
-        return;
-      case "ArrowLeft":
-        if (onBack) {
-          stop();
-          onBack();
-        }
-        return;
-      case "Escape":
-        stop();
-        return onBack ? onBack() : onClose("now");
-      case "Enter":
-      case " ":
-        stop();
-        if (e.key === " " && Date.now() - typed.current.at < 700) return typeahead(" ");
-        return activate(index, true);
-      case "Tab":
-        // The focus goes back first, so Tab moves on from there
-        return onClose("now");
-      default:
-        if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
-          stop();
-          typeahead(e.key);
-        }
-    }
-  };
-
-  // The highlight follows the focused row – the pointer focuses the row it is on
-  const onFocus = (e: ReactFocusEvent<HTMLDivElement>) => {
-    const row = e.target as HTMLElement;
-    if (row === list.current || row.parentElement !== list.current) return setGlow(null);
-    setGlow({ top: row.offsetTop, height: row.offsetHeight, danger: row.hasAttribute("data-danger") });
-  };
-  const onBlur = (e: ReactFocusEvent<HTMLDivElement>) => {
-    const to = e.relatedTarget as HTMLElement | null;
-    if (!to || to.parentElement !== list.current) setGlow(null);
-  };
-
-  const subItems = sub ? items[sub.index]?.submenu : undefined;
-
-  return (
-    <>
-      <div
-        ref={list}
-        id={id}
-        className="ui-ctxc__list"
-        role="menu"
-        aria-orientation="vertical"
-        aria-labelledby={labelledBy}
-        aria-label={label}
-        tabIndex={-1}
-        onKeyDown={onKeyDown}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onPointerLeave={() => {
-          stopTimer();
-          // The pointer left: the highlight goes, the keys start again from the menu
-          if (list.current?.contains(document.activeElement) && document.activeElement !== list.current) list.current?.focus({ preventScroll: true });
-        }}
-      >
-        {glow && <span className="ui-ctxc__glow" aria-hidden="true" data-danger={glow.danger || undefined} style={{ transform: \`translateY(\${glow.top}px)\`, height: glow.height }} />}
-        {items.length === 0 && <span className="ui-ctxc__empty">{empty}</span>}
-        {items.map((item, i) => {
-          const choice = item.checked !== undefined && !item.submenu;
-          const role = !choice ? "menuitem" : item.type === "checkbox" ? "menuitemcheckbox" : "menuitemradio";
-          const isOpen = sub?.index === i;
-          return (
-            <Fragment key={\`\${i}-\${item.label}\`}>
-              {item.divider && i > 0 && <span className="ui-ctxc__sep" role="separator" />}
-              <div
-                className="ui-ctxc__item"
-                role={role}
-                tabIndex={-1}
-                data-index={i}
-                aria-checked={choice ? Boolean(item.checked) : undefined}
-                aria-disabled={item.disabled || undefined}
-                aria-haspopup={item.submenu ? "menu" : undefined}
-                aria-expanded={item.submenu ? isOpen : undefined}
-                aria-controls={item.submenu && isOpen ? \`\${uid}-sub-list\` : undefined}
-                data-danger={item.danger || undefined}
-                data-rich={item.description ? "" : undefined}
-                data-open={isOpen || undefined}
-                onPointerDown={(e) => e.preventDefault()}
-                onPointerMove={(e) => {
-                  const row = e.currentTarget;
-                  if (item.disabled) {
-                    if (document.activeElement !== list.current) list.current?.focus({ preventScroll: true });
-                    return;
-                  }
-                  if (document.activeElement !== row) row.focus({ preventScroll: true });
-                  // Rest on an item with a submenu to open it; on another item the open one closes after a beat
-                  if (item.submenu) {
-                    if (isOpen) stopTimer();
-                    else if (pending.current !== i) later(() => openSub(i, false), 90, i);
-                  } else if (!sub) stopTimer();
-                  else if (pending.current !== -1) later(() => setSub(null), 220, -1);
-                }}
-                onClick={(e) => activate(i, e.detail === 0)}
-              >
-                {(item.logo || item.icon) && (
-                  <span className="ui-ctxc__icon" data-logo={item.logo ? "" : undefined} aria-hidden="true">
-                    {item.logo ?? <Glyph icon={item.icon} />}
-                  </span>
-                )}
-                <span className="ui-ctxc__label">
-                  <span className="ui-ctxc__text" title={item.label}>
-                    {item.label}
-                  </span>
-                  {item.description && <span className="ui-ctxc__desc" title={item.description}>{item.description}</span>}
-                </span>
-                {item.shortcut && <kbd className="ui-ctxc__kbd">{item.shortcut}</kbd>}
-                {item.submenu && (
-                  <span className="ui-ctxc__more" aria-hidden="true">
-                    <ChevronIcon />
-                  </span>
-                )}
-                {choice && (
-                  <span className="ui-ctxc__check" aria-hidden="true">
-                    {item.checked && <CheckIcon />}
-                  </span>
-                )}
-              </div>
-            </Fragment>
-          );
-        })}
-      </div>
-      {sub && subItems && (
-        <SubMenu
-          id={\`\${uid}-sub\`}
-          listId={\`\${uid}-sub-list\`}
-          row={() => rowAt(sub.index)}
-          items={subItems}
-          focus={sub.focus}
-          label={items[sub.index]?.label}
-          onEnter={() => stopTimer()}
-          onBack={back}
-          onPick={onPick}
-          onClose={onClose}
-        />
-      )}
-    </>
-  );
-}
-
-/** A submenu: its own small panel in the top layer, beside the item that opened it (or on the other side) */
-function SubMenu({
-  id,
-  listId,
-  row,
-  items,
-  focus,
-  label,
-  onEnter,
-  onBack,
-  onPick,
-  onClose,
-}: {
-  id: string;
-  listId: string;
-  row: () => HTMLElement | null;
-  items: ContextMenuItem[];
-  focus: boolean;
-  label?: string;
-  onEnter: () => void;
-  onBack: () => void;
-  onPick: () => void;
-  onClose: (focusBack: boolean | "now") => void;
-}) {
-  const panel = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const el = panel.current;
-    if (!el) return;
-    showLayer(el);
-    const update = () => {
-      const r = row()?.getBoundingClientRect();
-      // Its first item lines up with the item that opened it: the panel's 4px padding sits above it
-      if (r) place(el, new DOMRect(r.left - 4, r.top - 4, r.width + 8, r.height + 8), "right", "start", 4);
-    };
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-      hideLayer(el);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (focus) focusRow(itemsOf(panel.current?.querySelector(".ui-ctxc__list") ?? null)[0]);
-  }, [focus]);
-
-  return (
-    <div ref={panel} id={id} className="ui-ctxc__panel" data-sub="" popover="manual" onPointerEnter={onEnter}>
-      <MenuLevel id={listId} items={items} label={label} onPick={onPick} onClose={onClose} onBack={onBack} />
-    </div>
-  );
-}
-
-/* ---------- Helpers ---------- */
-
-/** The rows of one level that can be focused – not separators, not disabled ones, not a submenu's */
-const itemsOf = (menu: Element | null) =>
-  menu ? [...menu.querySelectorAll<HTMLElement>(':scope > [role^="menuitem"]:not([aria-disabled="true"])')] : [];
-
-function focusRow(row: HTMLElement | null | undefined) {
-  if (!row) return;
-  row.focus({ preventScroll: true });
-  row.scrollIntoView?.({ block: "nearest" });
-}
-
-/** After a pick the menu is gone – the focus goes back to where it was, unless the pick moved it somewhere (a rename field) */
-const refocus = (back: HTMLElement | null) =>
-  window.setTimeout(() => {
-    const at = document.activeElement;
-    if (back?.isConnected && (!at || at === document.body)) back.focus({ preventScroll: true });
-  });
-
-/** The top layer, so no overflow cuts it and no z-index fights it */
-function showLayer(el: HTMLElement) {
-  if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
-}
-function hideLayer(el: HTMLElement) {
-  if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
-}
-
-/**
- * Puts a fixed panel next to a rectangle: on the preferred side, or the other one when that has more room; the
- * edge it lines up with switches when it would stick out, and it is pushed inside the window as a last resort.
- * Too tall for the room it gets: it scrolls.
- */
-function place(el: HTMLElement, r: DOMRect, side: "top" | "bottom" | "left" | "right", align: "start" | "end", gap: number) {
-  const pad = 8;
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const vh = window.innerHeight;
-  el.style.maxHeight = "";
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad, right: vw - r.right - gap - pad, left: r.left - gap - pad };
-  const flip = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
-  let s: keyof typeof room = side;
-  let a = align;
-  let top: number;
-  let left: number;
-  const vertical = s === "top" || s === "bottom";
-  if (room[s] < (vertical ? h : w) && room[flip[s]] > room[s]) s = flip[s];
-  if (!vertical && room[s] < w) {
-    // No room beside it on a narrow screen: under the row, a little indented
-    s = "bottom";
-    top = r.bottom - 2;
-    left = Math.min(Math.max(pad, r.left + 16), vw - pad - w);
-    el.style.maxHeight = \`\${Math.max(120, vh - top - pad)}px\`;
-  } else if (s === "top" || s === "bottom") {
-    const fit = Math.min(h, Math.max(120, room[s]));
-    top = s === "bottom" ? r.bottom + gap : r.top - gap - fit;
-    left = a === "start" ? r.left : r.right - w;
-    if (a === "start" && left + w > vw - pad && r.right - w >= pad) (a = "end"), (left = r.right - w);
-    else if (a === "end" && left < pad && r.left + w <= vw - pad) (a = "start"), (left = r.left);
-    left = Math.min(Math.max(pad, left), vw - pad - w);
-    if (h > fit) el.style.maxHeight = \`\${fit}px\`;
-  } else {
-    left = s === "right" ? r.right + gap : r.left - gap - w;
-    top = a === "start" ? r.top : r.bottom - h;
-    if (top + h > vh - pad) top = Math.max(pad, vh - pad - h);
-    if (top < pad) top = pad;
-    if (h > vh - 2 * pad) el.style.maxHeight = \`\${vh - 2 * pad}px\`;
-  }
-  el.style.top = \`\${Math.round(top)}px\`;
-  el.style.left = \`\${Math.round(left)}px\`;
-  el.dataset.side = s;
-  el.dataset.align = a;
-}
-
-const isHugeIcon = (icon: unknown): icon is HugeIcon =>
-  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
-
-/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
-function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
-  if (!isHugeIcon(icon)) return <>{icon}</>;
-  return (
-    <svg viewBox="0 0 24 24" fill="none" focusable="false">
-      {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { ...attrs, key: String(key ?? i) }))}
-    </svg>
-  );
-}
-
-/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 6s6 4.42 6 6-6 6-6 6" />
-    </svg>
-  );
-}
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path className="ui-ctxc__tick" d="M5 14 8.5 17.5 19 6.5" pathLength={1} />
-    </svg>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-ctxc (see Theming in the docs) */
-.ui-ctxc {
-  --ui-ctxc-surface: var(--aui-overlay, var(--aui-surface, #ffffff));
-  --ui-ctxc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-ctxc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
-  --ui-ctxc-icon: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-ctxc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
-  --ui-ctxc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
-  --ui-ctxc-glow: rgba(0, 0, 0, 0.035);
-  --ui-ctxc-danger: var(--aui-red, #f04438);
-  --ui-ctxc-danger-glow: color-mix(in srgb, var(--aui-red, #f04438) 8%, transparent);
-  --ui-ctxc-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(0, 0, 0, 0.1)), 0 12px 32px -8px rgba(0, 0, 0, 0.16));
-  --ui-ctxc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-ctxc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  --ui-ctxc-radius: calc(var(--aui-radius-lg, 10px) + 2px);
-  --ui-ctxc-row-radius: calc(var(--aui-radius-sm, 5px) + 3px);
-}
-
-/* The menu: a white card in the top layer, a 0.5px edge and a soft drop */
-.ui-ctxc__panel {
-  position: fixed;
-  inset: auto;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-width: 168px;
-  /* Fits its content up to 320px – long items shorten with … (full text on hover) instead of stretching it; the width prop lifts the cap */
-  max-width: min(320px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
-  margin: 0;
-  padding: 4px;
-  border: 0;
-  border-radius: var(--ui-ctxc-radius);
-  background: var(--ui-ctxc-surface);
-  box-shadow: var(--ui-ctxc-shadow);
-  color: var(--ui-ctxc-ink);
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 400;
-  text-align: start;
-  overflow: visible;
-  -webkit-font-smoothing: antialiased;
-  transform-origin: top left;
-  animation: ui-ctxc-in 220ms var(--ui-ctxc-ease) both;
-}
-.ui-ctxc__panel::backdrop { display: none; }
-.ui-ctxc__panel[data-align="end"] { transform-origin: top right; }
-.ui-ctxc__panel[data-side="top"] { transform-origin: bottom left; animation-name: ui-ctxc-in-up; }
-.ui-ctxc__panel[data-side="top"][data-align="end"] { transform-origin: bottom right; }
-.ui-ctxc__panel[data-side="right"] { transform-origin: top left; animation-name: ui-ctxc-in-side; animation-duration: 160ms; }
-.ui-ctxc__panel[data-side="left"] { transform-origin: top right; animation-name: ui-ctxc-in-side; animation-duration: 160ms; }
-
-.ui-ctxc__title { display: block; flex: none; padding: 6px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ui-ctxc-faint); }
-
-/* The rows; a long menu scrolls inside the card */
-.ui-ctxc__list {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 1px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-.ui-ctxc__list:focus { outline: none; }
-
-/* One soft highlight that glides between the rows */
-.ui-ctxc__glow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  border-radius: var(--ui-ctxc-row-radius);
-  background: var(--ui-ctxc-glow);
-  pointer-events: none;
-  transition: transform 180ms var(--ui-ctxc-ease), height 180ms var(--ui-ctxc-ease), background-color 120ms ease;
-}
-.ui-ctxc__glow[data-danger] { background: var(--ui-ctxc-danger-glow); }
-
-.ui-ctxc__item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: var(--ui-ctxc-row-radius);
-  color: var(--ui-ctxc-text);
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 120ms ease;
-}
-.ui-ctxc__item[data-rich] { min-height: 44px; padding: 6px 10px; }
-.ui-ctxc__item:focus { outline: none; color: var(--ui-ctxc-ink); }
-.ui-ctxc__item:focus-visible { outline: 2px solid var(--ui-ctxc-focus); outline-offset: -2px; }
-/* The item whose submenu is open keeps a highlight while the focus is in the submenu */
-.ui-ctxc__item[data-open] { color: var(--ui-ctxc-ink); }
-.ui-ctxc__item[data-open]:not(:focus) { background: var(--ui-ctxc-glow); }
-.ui-ctxc__item[aria-checked="true"] { color: var(--ui-ctxc-ink); font-weight: 500; }
-.ui-ctxc__item[data-danger], .ui-ctxc__item[data-danger]:focus { color: var(--ui-ctxc-danger); }
-.ui-ctxc__item[aria-disabled="true"] { color: var(--ui-ctxc-faint); cursor: default; }
-
-.ui-ctxc__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--ui-ctxc-icon); transition: color 120ms ease; }
-.ui-ctxc__icon > svg { display: block; width: 15px; height: 15px; }
-.ui-ctxc__icon[data-logo] > svg, .ui-ctxc__icon[data-logo] > img { width: 14px; height: 14px; }
-.ui-ctxc__item:focus .ui-ctxc__icon:not([data-logo]), .ui-ctxc__item[data-open] .ui-ctxc__icon:not([data-logo]) { color: var(--ui-ctxc-ink); }
-.ui-ctxc__item[data-danger] .ui-ctxc__icon { color: var(--ui-ctxc-danger); }
-.ui-ctxc__item[aria-disabled="true"] .ui-ctxc__icon { opacity: 0.5; color: var(--ui-ctxc-icon); }
-
-/* Long names stay on one line – the full name on hover */
-.ui-ctxc__label { display: grid; flex: 1; gap: 1px; min-width: 0; }
-.ui-ctxc__text, .ui-ctxc__desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ui-ctxc__desc { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ui-ctxc-faint); }
-
-.ui-ctxc__kbd { flex: none; padding-left: 16px; font: inherit; font-size: 12px; font-weight: 400; letter-spacing: 0.04em; color: var(--ui-ctxc-faint); }
-.ui-ctxc__more, .ui-ctxc__check { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
-.ui-ctxc__more { color: var(--ui-ctxc-faint); }
-.ui-ctxc__check { color: var(--ui-ctxc-ink); }
-.ui-ctxc__more > svg, .ui-ctxc__check > svg { display: block; width: 14px; height: 14px; }
-.ui-ctxc__tick { stroke-dasharray: 1; animation: ui-ctxc-draw 280ms 40ms var(--ui-ctxc-ease) both; }
-
-.ui-ctxc__sep { display: block; height: 1px; margin: 4px 6px; background: var(--ui-ctxc-line); }
-.ui-ctxc__empty { display: block; padding: 6px 8px; color: var(--ui-ctxc-faint); }
-
-@keyframes ui-ctxc-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
-@keyframes ui-ctxc-in-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
-@keyframes ui-ctxc-in-side { from { opacity: 0; transform: scale(0.98); } }
-@keyframes ui-ctxc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-
-/* Touch screens: rows a finger can hit */
-@media (pointer: coarse) {
-  .ui-ctxc__item { min-height: 40px; }
-  .ui-ctxc__item[data-rich] { min-height: 48px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-ctxc__panel, .ui-ctxc__tick { animation-duration: 1ms; }
-  .ui-ctxc__glow, .ui-ctxc__item, .ui-ctxc__icon { transition-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-ctxc {
-  --ui-ctxc-surface: var(--aui-overlay, var(--aui-surface, #1b1b1e));
-  --ui-ctxc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-ctxc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
-  --ui-ctxc-icon: var(--aui-muted, rgba(255, 255, 255, 0.45));
-  --ui-ctxc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.28));
-  --ui-ctxc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
-  --ui-ctxc-glow: rgba(255, 255, 255, 0.06);
-  --ui-ctxc-danger: var(--aui-red, #ff6b5f);
-  --ui-ctxc-danger-glow: color-mix(in srgb, var(--aui-red, #ff6b5f) 14%, transparent);
-  --ui-ctxc-shadow: var(--aui-shadow-popover, 0 0 0 0.5px var(--aui-border-strong, rgba(255, 255, 255, 0.14)), 0 12px 32px -8px rgba(0, 0, 0, 0.6));
-  --ui-ctxc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  color-scheme: dark;
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("p",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import {
-  cloneElement,
-  createElement,
-  Fragment,
-  isValidElement,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FocusEvent as ReactFocusEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type CSSProperties,
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
-  type ReactElement,
-  type ReactNode,
-  type Ref,
-  type SyntheticEvent,
-} from "react";
-
-/*
- * Context Menu – a single self-contained file.
- * The menu a right-click opens, right at the pointer: on a file, a row, a canvas or a whole list. A long press opens
- * it on touch screens, Shift F10 and the menu key from the focused element. Icons, a quiet second line, shortcuts,
- * dividers, red items, checks and submenus, one soft highlight that glides between the rows and type-ahead – the same
- * menu as the Dropdown Menu. It sits in the top layer, so no overflow cuts it, and opens to whichever side has room.
- * The styles are injected below, so no extra files are needed.
- */
-
-/** An icon from Hugeicons (e.g. \`import { Copy01Icon } from "@hugeicons/core-free-icons"\`) – drawn inline */
-export type HugeIcon = readonly (readonly [string, { readonly [key: string]: string | number }])[];
-
-export type ContextMenuItem = {
-  label: string;
-  /** A second line in a lighter color */
-  description?: string;
-  /** A 16px glyph before the label: an inline SVG or a Hugeicons icon object */
-  icon?: ReactNode | HugeIcon;
-  /** A brand mark (Gmail, Slack …) in place of the icon, in its own colors */
-  logo?: ReactNode;
-  /** Shows a check – the item becomes a choice (true or false; leave it out for a plain action) */
-  checked?: boolean;
-  /** How a choice is announced: one of a set (radio, the default) or on/off on its own (checkbox) */
-  type?: "radio" | "checkbox";
-  /** Red text and icon, e.g. Delete */
-  danger?: boolean;
-  /** A keyboard shortcut on the right, e.g. "⌘C" – shown only, wire the keys up yourself */
-  shortcut?: string;
-  /** A line above this item, to group the ones after it */
-  divider?: boolean;
-  /** Shown, but can't be picked; the arrow keys skip it */
-  disabled?: boolean;
-  /** The menu stays open after a pick – for checkboxes you tick several of */
-  keepOpen?: boolean;
-  /** More items that open to the side on hover, →, Enter or Space */
-  submenu?: ContextMenuItem[];
-  onSelect?: () => void;
-};
-
-export type ContextMenuProps = {
-  /** The area it opens on – exactly one element that takes a ref: a row, a card, a list, a canvas */
-  children: ReactElement;
-  /**
-   * The items – or a function that builds them for the element under the pointer (or the focused one), so one menu
-   * can cover a whole list: \`(target) => target.closest("[data-file]") ? fileItems : listItems\`. No items: the
-   * browser's own menu shows
-   */
-  items: ContextMenuItem[] | ((target: HTMLElement) => ContextMenuItem[]);
-  /** A small heading above the items – it also names the menu */
-  title?: string;
-  /** Names the menu when there is no title */
-  "aria-label"?: string;
-  /** Never opens – the browser's own menu shows */
-  disabled?: boolean;
-  /** Called when it opens (with the element it opened on) and when it closes – e.g. to mark the row it is about */
-  onOpenChange?: (open: boolean, target: HTMLElement | null) => void;
-  /** The menu's width – by default it fits its items (at least 168px) */
-  width?: number | string;
-  /** Classes on the menu panel */
-  menuClassName?: string;
-};
-
-type At = { x: number; y: number; target: HTMLElement; back: HTMLElement | null; keyboard: boolean; n: number };
-
-/** How long a finger rests before the menu opens, and how far it may drift meanwhile */
-const PRESS = 500;
-const SLOP = 10;
-
-/** Shift F10 and the menu key open it from the keyboard */
-const isMenuKey = (e: { key: string; shiftKey: boolean }) => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
-
-const FOCUSABLE = 'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
-
-/** Text fields keep the browser's menu – paste, spelling, autofill */
-const editable = (el: Element | null) => !!el?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
-
-export function ContextMenu({
-  children,
-  items,
-  title,
-  "aria-label": ariaLabel = "Actions",
-  disabled,
-  onOpenChange,
-  width,
-  menuClassName,
-}: ContextMenuProps) {
-  const uid = useId();
-  const area = useRef<HTMLElement | null>(null);
-  const [at, setAt] = useState<At | null>(null);
-  const count = useRef(0);
-  // The keyboard and a long press open it themselves – the browser's contextmenu event that may follow is swallowed
-  const handled = useRef(0);
-  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
-  const report = useRef(onOpenChange);
-  report.current = onOpenChange;
-
-  const build = (target: HTMLElement) => {
-    const list = typeof items === "function" ? items(target) : items;
-    return Array.isArray(list) ? list.filter(Boolean) : [];
-  };
-
-  const openAt = (x: number, y: number, target: HTMLElement, keyboard: boolean) => {
-    if (disabled || !build(target).length) return false;
-    const now = document.activeElement as HTMLElement | null;
-    const root = area.current;
-    // The focus comes back here when it closes: what had it inside the area, or the control that was clicked, or the area
-    const hit = target.closest<HTMLElement>(FOCUSABLE);
-    const back = now && root?.contains(now) ? now : hit && root?.contains(hit) ? hit : root && root.tabIndex >= 0 ? root : null;
-    setAt({ x, y, target, back, keyboard, n: ++count.current });
-    report.current?.(true, target);
-    return true;
-  };
-
-  const close = (focusBack: boolean | "now") => {
-    const back = at?.back ?? null;
-    if (focusBack === "now") back?.focus({ preventScroll: true });
-    setAt(null);
-    report.current?.(false, null);
-    if (focusBack === true) refocus(back);
-  };
-
-  useEffect(() => () => window.clearTimeout(press.current?.timer), []);
-  const endPress = () => {
-    window.clearTimeout(press.current?.timer);
-    press.current = null;
-  };
-
-  if (!isValidElement(children)) return <>{children}</>;
-  const own = children.props as Record<string, unknown> & { ref?: Ref<HTMLElement>; style?: CSSProperties };
-  const call = (name: string, e: SyntheticEvent) => (own[name] as ((e: SyntheticEvent) => void) | undefined)?.(e);
-  // The child's handler runs first; when it calls preventDefault, the menu leaves the event alone
-  const wrap =
-    <E extends SyntheticEvent>(name: string, mine: (e: E) => void) =>
-    (e: E) => {
-      call(name, e);
-      if (!e.defaultPrevented) mine(e);
-    };
-
-  const area$ = cloneElement(children as ReactElement<Record<string, unknown>>, {
-    ref: (el: HTMLElement | null) => {
-      area.current = el;
-      const r = own.ref;
-      if (typeof r === "function") r(el);
-      else if (r) (r as { current: HTMLElement | null }).current = el;
-    },
-    // No callout or magnifier on a long press (iOS) – the menu takes its place
-    style: disabled ? own.style : { WebkitTouchCallout: "none", ...own.style },
-    onContextMenu: wrap("onContextMenu", (e: ReactMouseEvent) => {
-      if (Date.now() - handled.current < 600) return e.preventDefault();
-      const target = e.target as HTMLElement;
-      if (disabled || editable(target)) return;
-      // Android sends its own contextmenu on a long press – the press timer then stands down
-      const touch = !!press.current;
-      endPress();
-      if (openAt(e.clientX, e.clientY, target, false)) {
-        e.preventDefault();
-        if (touch) handled.current = Date.now();
-      }
-    }),
-    onKeyDown: wrap("onKeyDown", (e: ReactKeyboardEvent) => {
-      if (!isMenuKey(e) || disabled) return;
-      const target = e.target as HTMLElement;
-      if (editable(target)) return;
-      // Opens at the focused element, a little in from its corner
-      const r = target.getBoundingClientRect();
-      const rtl = getComputedStyle(target).direction === "rtl";
-      const x = rtl ? r.right - Math.min(12, r.width / 2) : r.left + Math.min(12, r.width / 2);
-      if (openAt(x, r.top + Math.min(r.height, 26), target, true)) {
-        e.preventDefault();
-        handled.current = Date.now();
-      }
-    }),
-    // A long press on a touch screen
-    onPointerDown: wrap("onPointerDown", (e: ReactPointerEvent) => {
-      endPress();
-      if (e.pointerType !== "touch" || disabled || editable(e.target as Element)) return;
-      const target = e.target as HTMLElement;
-      const { clientX: x, clientY: y } = e;
-      press.current = {
-        x,
-        y,
-        timer: window.setTimeout(() => {
-          press.current = null;
-          if (openAt(x, y, target, false)) handled.current = Date.now();
-        }, PRESS),
-      };
-    }),
-    onPointerMove: wrap("onPointerMove", (e: ReactPointerEvent) => {
-      const p = press.current;
-      if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLOP) endPress();
-    }),
-    onPointerUp: wrap("onPointerUp", endPress),
-    onPointerCancel: wrap("onPointerCancel", endPress),
-    // The tap that ends a long press doesn't also press what is under the finger
-    onClickCapture: (e: ReactMouseEvent) => {
-      if (Date.now() - handled.current < 600) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      call("onClickCapture", e);
-    },
-  });
-
-  const list = at ? build(at.target) : [];
-
-  return (
-    <>
-      {/* React 19 hoists this into <head> once, no matter how many menus render */}
-      <style href="ui-context-menu" precedence="default">
-        {css}
-      </style>
-      {area$}
-      {at && list.length > 0 && (
-        <MenuPanel
-          key={at.n}
-          id={\`\${uid}-menu\`}
-          at={at}
-          items={list}
-          title={title}
-          label={ariaLabel}
-          width={width}
-          className={menuClassName}
-          onClose={close}
-        />
-      )}
-    </>
-  );
-}
-
-/* ---------- The menu at the pointer ---------- */
-
-function MenuPanel({
-  id,
-  at,
-  items,
-  title,
-  label,
-  width,
-  className,
-  onClose,
-}: {
-  id: string;
-  at: At;
-  items: ContextMenuItem[];
-  title?: string;
-  label: string;
-  width?: number | string;
-  className?: string;
-  onClose: (focusBack: boolean | "now") => void;
-}) {
-  const panel = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-  const titleId = \`\${id}-title\`;
-
-  // Into the top layer at the pointer, before paint: its corner on the point, or turned to whichever side has room
-  useLayoutEffect(() => {
-    const el = panel.current;
-    if (!el) return;
-    showLayer(el);
-    const rtl = getComputedStyle(at.target).direction === "rtl";
-    const update = () => place(el, new DOMRect(at.x, at.y, 0, 0), "bottom", rtl ? "end" : "start", 0);
-    update();
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    ro?.observe(el);
-    return () => {
-      ro?.disconnect();
-      hideLayer(el);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // The focus moves in: onto the menu after a pointer (nothing looks picked yet), onto the first item from the keyboard
-  useEffect(() => {
-    const menu = panel.current?.querySelector<HTMLElement>(":scope > .ui-ctx__list");
-    if (!menu) return;
-    if (!at.keyboard) return menu.focus({ preventScroll: true });
-    focusRow(itemsOf(menu)[0] ?? menu);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // A press elsewhere, a scroll that moves the area, resizing or leaving the window closes it
-  useEffect(() => {
-    const inside = (t: EventTarget | null) => t instanceof Node && !!panel.current?.contains(t);
-    const down = (e: PointerEvent) => !inside(e.target) && close.current(false);
-    const scroll = (e: Event) => {
-      const t = e.target;
-      if (inside(t)) return;
-      if (t === document || (t instanceof Node && t.contains(at.target))) close.current(false);
-    };
-    const away = () => close.current(false);
-    document.addEventListener("pointerdown", down, true);
-    window.addEventListener("scroll", scroll, true);
-    window.addEventListener("resize", away);
-    window.addEventListener("blur", away);
-    return () => {
-      document.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("scroll", scroll, true);
-      window.removeEventListener("resize", away);
-      window.removeEventListener("blur", away);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // It sits beside the area in the tree – its clicks and right-clicks stop here instead of reaching the area's parents
-  const stop = (e: SyntheticEvent) => e.stopPropagation();
-
-  return (
-    <div
-      ref={panel}
-      className={["ui-ctx", "ui-ctx__panel", className].filter(Boolean).join(" ")}
-      popover="manual"
-      style={width != null ? { width, maxWidth: "calc(100vw - 16px)" } : undefined}
-      onClick={stop}
-      onDoubleClick={stop}
-      onPointerDown={stop}
-      onMouseDown={stop}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-    >
-      {title && (
-        <span className="ui-ctx__title" id={titleId}>
-          {title}
-        </span>
-      )}
-      <MenuLevel id={id} items={items} labelledBy={title ? titleId : undefined} label={title ? undefined : label} onPick={() => onClose(true)} onClose={onClose} />
-    </div>
-  );
-}
-
-/* ---------- One level of the menu: the root, or a submenu ---------- */
-
-type LevelProps = {
-  id: string;
-  items: ContextMenuItem[];
-  empty?: ReactNode;
-  labelledBy?: string;
-  label?: string;
-  /** A pick that closes the whole menu */
-  onPick: () => void;
-  /** Escape at the root, Tab anywhere – the focus goes back to where it was */
-  onClose: (focusBack: boolean | "now") => void;
-  /** ← or Escape in a submenu: back to the item that opened it */
-  onBack?: () => void;
-};
-
-function MenuLevel({ id, items, empty, labelledBy, label, onPick, onClose, onBack }: LevelProps) {
-  const uid = useId();
-  const list = useRef<HTMLDivElement>(null);
-  const [glow, setGlow] = useState<{ top: number; height: number; danger: boolean } | null>(null);
-  const [sub, setSub] = useState<{ index: number; focus: boolean } | null>(null);
-  const timer = useRef(0);
-  /** What the timer will do: open the submenu of this index, or -1 to close the open one */
-  const pending = useRef<number | null>(null);
-  const typed = useRef({ text: "", at: 0 });
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const stopTimer = () => {
-    window.clearTimeout(timer.current);
-    pending.current = null;
-  };
-  const later = (fn: () => void, ms: number, what: number) => {
-    window.clearTimeout(timer.current);
-    pending.current = what;
-    timer.current = window.setTimeout(() => {
-      pending.current = null;
-      fn();
-    }, ms);
-  };
-
-  const rowAt = (i: number) => list.current?.querySelector<HTMLElement>(\`:scope > [data-index="\${i}"]\`) ?? null;
-  const openSub = (index: number, focus: boolean) => {
-    stopTimer();
-    setSub((s) => (s?.index === index ? (focus ? { index, focus } : s) : { index, focus }));
-    // Already open from a hover: the keyboard steps into it right away
-    if (focus && sub?.index === index) focusRow(itemsOf(document.getElementById(\`\${uid}-sub\`)?.querySelector(".ui-ctx__list") ?? null)[0]);
-  };
-  const back = () => {
-    const at = sub?.index;
-    setSub(null);
-    if (at != null) focusRow(rowAt(at));
-  };
-
-  const activate = (i: number, keyboard: boolean) => {
-    const item = items[i];
-    if (!item || item.disabled) return;
-    if (item.submenu) {
-      if (!keyboard && sub?.index === i && !sub.focus) setSub(null);
-      else openSub(i, keyboard);
-      return;
-    }
-    item.onSelect?.();
-    if (!item.keepOpen) onPick();
-  };
-
-  // Typing letters jumps to the next item that starts with them
-  const typeahead = (key: string) => {
-    const now = Date.now();
-    typed.current.text = now - typed.current.at > 700 ? key : typed.current.text + key;
-    typed.current.at = now;
-    const q = typed.current.text.toLowerCase();
-    const rows = itemsOf(list.current);
-    const at = rows.indexOf(document.activeElement as HTMLElement);
-    const from = q.length === 1 ? at + 1 : Math.max(at, 0);
-    for (let k = 0; k < rows.length; k++) {
-      const row = rows[(from + k) % rows.length];
-      if ((items[Number(row.dataset.index)]?.label ?? "").toLowerCase().startsWith(q)) return focusRow(row);
-    }
-  };
-
-  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const rows = itemsOf(list.current);
-    const at = rows.indexOf(document.activeElement as HTMLElement);
-    const index = at >= 0 ? Number(rows[at].dataset.index) : -1;
-    const item = index >= 0 ? items[index] : undefined;
-    const stop = () => {
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    const go = (i: number) => {
-      stop();
-      // Moving on from an item closes a submenu the pointer had opened
-      if (sub) setSub(null);
-      if (rows.length) focusRow(rows[(i + rows.length) % rows.length]);
-    };
-    switch (e.key) {
-      case "ArrowDown":
-        return go(at + 1);
-      case "ArrowUp":
-        return go(at < 0 ? -1 : at - 1);
-      case "Home":
-      case "PageUp":
-        return go(0);
-      case "End":
-      case "PageDown":
-        return go(-1);
-      case "ArrowRight":
-        if (item?.submenu) {
-          stop();
-          openSub(index, true);
-        }
-        return;
-      case "ArrowLeft":
-        if (onBack) {
-          stop();
-          onBack();
-        }
-        return;
-      case "Escape":
-        stop();
-        return onBack ? onBack() : onClose("now");
-      case "Enter":
-      case " ":
-        stop();
-        if (e.key === " " && Date.now() - typed.current.at < 700) return typeahead(" ");
-        return activate(index, true);
-      case "Tab":
-        // The focus goes back first, so Tab moves on from there
-        return onClose("now");
-      default:
-        if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
-          stop();
-          typeahead(e.key);
-        }
-    }
-  };
-
-  // The highlight follows the focused row – the pointer focuses the row it is on
-  const onFocus = (e: ReactFocusEvent<HTMLDivElement>) => {
-    const row = e.target as HTMLElement;
-    if (row === list.current || row.parentElement !== list.current) return setGlow(null);
-    setGlow({ top: row.offsetTop, height: row.offsetHeight, danger: row.hasAttribute("data-danger") });
-  };
-  const onBlur = (e: ReactFocusEvent<HTMLDivElement>) => {
-    const to = e.relatedTarget as HTMLElement | null;
-    if (!to || to.parentElement !== list.current) setGlow(null);
-  };
-
-  const subItems = sub ? items[sub.index]?.submenu : undefined;
-
-  return (
-    <>
-      <div
-        ref={list}
-        id={id}
-        className="ui-ctx__list"
-        role="menu"
-        aria-orientation="vertical"
-        aria-labelledby={labelledBy}
-        aria-label={label}
-        tabIndex={-1}
-        onKeyDown={onKeyDown}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onPointerLeave={() => {
-          stopTimer();
-          // The pointer left: the highlight goes, the keys start again from the menu
-          if (list.current?.contains(document.activeElement) && document.activeElement !== list.current) list.current?.focus({ preventScroll: true });
-        }}
-      >
-        {glow && <span className="ui-ctx__glow" aria-hidden="true" data-danger={glow.danger || undefined} style={{ transform: \`translateY(\${glow.top}px)\`, height: glow.height }} />}
-        {items.length === 0 && <span className="ui-ctx__empty">{empty}</span>}
-        {items.map((item, i) => {
-          const choice = item.checked !== undefined && !item.submenu;
-          const role = !choice ? "menuitem" : item.type === "checkbox" ? "menuitemcheckbox" : "menuitemradio";
-          const isOpen = sub?.index === i;
-          return (
-            <Fragment key={\`\${i}-\${item.label}\`}>
-              {item.divider && i > 0 && <span className="ui-ctx__sep" role="separator" />}
-              <div
-                className="ui-ctx__item"
-                role={role}
-                tabIndex={-1}
-                data-index={i}
-                aria-checked={choice ? Boolean(item.checked) : undefined}
-                aria-disabled={item.disabled || undefined}
-                aria-haspopup={item.submenu ? "menu" : undefined}
-                aria-expanded={item.submenu ? isOpen : undefined}
-                aria-controls={item.submenu && isOpen ? \`\${uid}-sub-list\` : undefined}
-                data-danger={item.danger || undefined}
-                data-rich={item.description ? "" : undefined}
-                data-open={isOpen || undefined}
-                onPointerDown={(e) => e.preventDefault()}
-                onPointerMove={(e) => {
-                  const row = e.currentTarget;
-                  if (item.disabled) {
-                    if (document.activeElement !== list.current) list.current?.focus({ preventScroll: true });
-                    return;
-                  }
-                  if (document.activeElement !== row) row.focus({ preventScroll: true });
-                  // Rest on an item with a submenu to open it; on another item the open one closes after a beat
-                  if (item.submenu) {
-                    if (isOpen) stopTimer();
-                    else if (pending.current !== i) later(() => openSub(i, false), 90, i);
-                  } else if (!sub) stopTimer();
-                  else if (pending.current !== -1) later(() => setSub(null), 220, -1);
-                }}
-                onClick={(e) => activate(i, e.detail === 0)}
-              >
-                {(item.logo || item.icon) && (
-                  <span className="ui-ctx__icon" data-logo={item.logo ? "" : undefined} aria-hidden="true">
-                    {item.logo ?? <Glyph icon={item.icon} />}
-                  </span>
-                )}
-                <span className="ui-ctx__label">
-                  <span className="ui-ctx__text" title={item.label}>
-                    {item.label}
-                  </span>
-                  {item.description && <span className="ui-ctx__desc" title={item.description}>{item.description}</span>}
-                </span>
-                {item.shortcut && <kbd className="ui-ctx__kbd">{item.shortcut}</kbd>}
-                {item.submenu && (
-                  <span className="ui-ctx__more" aria-hidden="true">
-                    <ChevronIcon />
-                  </span>
-                )}
-                {choice && (
-                  <span className="ui-ctx__check" aria-hidden="true">
-                    {item.checked && <CheckIcon />}
-                  </span>
-                )}
-              </div>
-            </Fragment>
-          );
-        })}
-      </div>
-      {sub && subItems && (
-        <SubMenu
-          id={\`\${uid}-sub\`}
-          listId={\`\${uid}-sub-list\`}
-          row={() => rowAt(sub.index)}
-          items={subItems}
-          focus={sub.focus}
-          label={items[sub.index]?.label}
-          onEnter={() => stopTimer()}
-          onBack={back}
-          onPick={onPick}
-          onClose={onClose}
-        />
-      )}
-    </>
-  );
-}
-
-/** A submenu: its own small panel in the top layer, beside the item that opened it (or on the other side) */
-function SubMenu({
-  id,
-  listId,
-  row,
-  items,
-  focus,
-  label,
-  onEnter,
-  onBack,
-  onPick,
-  onClose,
-}: {
-  id: string;
-  listId: string;
-  row: () => HTMLElement | null;
-  items: ContextMenuItem[];
-  focus: boolean;
-  label?: string;
-  onEnter: () => void;
-  onBack: () => void;
-  onPick: () => void;
-  onClose: (focusBack: boolean | "now") => void;
-}) {
-  const panel = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const el = panel.current;
-    if (!el) return;
-    showLayer(el);
-    const update = () => {
-      const r = row()?.getBoundingClientRect();
-      // Its first item lines up with the item that opened it: the panel's 4px padding sits above it
-      if (r) place(el, new DOMRect(r.left - 4, r.top - 4, r.width + 8, r.height + 8), "right", "start", 4);
-    };
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-      hideLayer(el);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (focus) focusRow(itemsOf(panel.current?.querySelector(".ui-ctx__list") ?? null)[0]);
-  }, [focus]);
-
-  return (
-    <div ref={panel} id={id} className="ui-ctx__panel" data-sub="" popover="manual" onPointerEnter={onEnter}>
-      <MenuLevel id={listId} items={items} label={label} onPick={onPick} onClose={onClose} onBack={onBack} />
-    </div>
-  );
-}
-
-/* ---------- Helpers ---------- */
-
-/** The rows of one level that can be focused – not separators, not disabled ones, not a submenu's */
-const itemsOf = (menu: Element | null) =>
-  menu ? [...menu.querySelectorAll<HTMLElement>(':scope > [role^="menuitem"]:not([aria-disabled="true"])')] : [];
-
-function focusRow(row: HTMLElement | null | undefined) {
-  if (!row) return;
-  row.focus({ preventScroll: true });
-  row.scrollIntoView?.({ block: "nearest" });
-}
-
-/** After a pick the menu is gone – the focus goes back to where it was, unless the pick moved it somewhere (a rename field) */
-const refocus = (back: HTMLElement | null) =>
-  window.setTimeout(() => {
-    const at = document.activeElement;
-    if (back?.isConnected && (!at || at === document.body)) back.focus({ preventScroll: true });
-  });
-
-/** The top layer, so no overflow cuts it and no z-index fights it */
-function showLayer(el: HTMLElement) {
-  if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
-}
-function hideLayer(el: HTMLElement) {
-  if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
-}
-
-/**
- * Puts a fixed panel next to a rectangle: on the preferred side, or the other one when that has more room; the
- * edge it lines up with switches when it would stick out, and it is pushed inside the window as a last resort.
- * Too tall for the room it gets: it scrolls.
- */
-function place(el: HTMLElement, r: DOMRect, side: "top" | "bottom" | "left" | "right", align: "start" | "end", gap: number) {
-  const pad = 8;
-  const vw = document.documentElement.clientWidth || window.innerWidth;
-  const vh = window.innerHeight;
-  el.style.maxHeight = "";
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad, right: vw - r.right - gap - pad, left: r.left - gap - pad };
-  const flip = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
-  let s: keyof typeof room = side;
-  let a = align;
-  let top: number;
-  let left: number;
-  const vertical = s === "top" || s === "bottom";
-  if (room[s] < (vertical ? h : w) && room[flip[s]] > room[s]) s = flip[s];
-  if (!vertical && room[s] < w) {
-    // No room beside it on a narrow screen: under the row, a little indented
-    s = "bottom";
-    top = r.bottom - 2;
-    left = Math.min(Math.max(pad, r.left + 16), vw - pad - w);
-    el.style.maxHeight = \`\${Math.max(120, vh - top - pad)}px\`;
-  } else if (s === "top" || s === "bottom") {
-    const fit = Math.min(h, Math.max(120, room[s]));
-    top = s === "bottom" ? r.bottom + gap : r.top - gap - fit;
-    left = a === "start" ? r.left : r.right - w;
-    if (a === "start" && left + w > vw - pad && r.right - w >= pad) (a = "end"), (left = r.right - w);
-    else if (a === "end" && left < pad && r.left + w <= vw - pad) (a = "start"), (left = r.left);
-    left = Math.min(Math.max(pad, left), vw - pad - w);
-    if (h > fit) el.style.maxHeight = \`\${fit}px\`;
-  } else {
-    left = s === "right" ? r.right + gap : r.left - gap - w;
-    top = a === "start" ? r.top : r.bottom - h;
-    if (top + h > vh - pad) top = Math.max(pad, vh - pad - h);
-    if (top < pad) top = pad;
-    if (h > vh - 2 * pad) el.style.maxHeight = \`\${vh - 2 * pad}px\`;
-  }
-  el.style.top = \`\${Math.round(top)}px\`;
-  el.style.left = \`\${Math.round(left)}px\`;
-  el.dataset.side = s;
-  el.dataset.align = a;
-}
-
-const isHugeIcon = (icon: unknown): icon is HugeIcon =>
-  Array.isArray(icon) && icon.length > 0 && icon.every((part) => Array.isArray(part) && typeof part[0] === "string");
-
-/** Draws a Hugeicons icon object as an inline SVG; anything else is shown as it is */
-function Glyph({ icon }: { icon: ReactNode | HugeIcon }) {
-  if (!isHugeIcon(icon)) return <>{icon}</>;
-  return (
-    <svg viewBox="0 0 24 24" fill="none" focusable="false">
-      {icon.map(([tag, { key, ...attrs }], i) => createElement(tag, { ...attrs, key: String(key ?? i) }))}
-    </svg>
-  );
-}
-
-/* Icons: Hugeicons Free (MIT, © Hugeicons, hugeicons.com) */
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 6s6 4.42 6 6-6 6-6 6" />
-    </svg>
-  );
-}
-function CheckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path className="ui-ctx__tick" d="M5 14 8.5 17.5 19 6.5" pathLength={1} />
-    </svg>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-ctx (see Theming in the docs) */
-.ui-ctx {
-  --ui-ctx-surface: var(--aui-overlay, var(--aui-surface, #ffffff));
-  --ui-ctx-ink: var(--aui-ink, #171717);
-  --ui-ctx-text: var(--aui-ink, #262626);
-  --ui-ctx-icon: var(--aui-muted, #8f8f8f);
-  --ui-ctx-faint: var(--aui-placeholder, #a3a3a3);
-  --ui-ctx-line: var(--aui-border, #ececec);
-  --ui-ctx-glow: #f4f4f5;
-  --ui-ctx-danger: var(--aui-danger, #d92d20);
-  --ui-ctx-danger-glow: color-mix(in srgb, var(--aui-red, #f04438) 8%, transparent);
-  --ui-ctx-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(0, 0, 0, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.06));
-  --ui-ctx-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-ctx-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
-  --ui-ctx-radius: calc(var(--aui-radius-lg, 10px) + 4px);
-  --ui-ctx-row-radius: calc(var(--aui-radius-sm, 5px) + 4px);
-}
-
-/* The menu: a white card in the top layer, a 1px edge and a deeper drop */
-.ui-ctx__panel {
-  position: fixed;
-  inset: auto;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  min-width: 180px;
-  /* Fits its content up to 320px – long items shorten with … (full text on hover) instead of stretching it; the width prop lifts the cap */
-  max-width: min(320px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
-  margin: 0;
-  padding: 5px;
-  border: 0;
-  border-radius: var(--ui-ctx-radius);
-  background: var(--ui-ctx-surface);
-  box-shadow: var(--ui-ctx-shadow);
-  color: var(--ui-ctx-ink);
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 20px;
-  font-weight: 400;
-  text-align: start;
-  overflow: visible;
-  -webkit-font-smoothing: antialiased;
-  transform-origin: top left;
-  animation: ui-ctx-in 220ms var(--ui-ctx-ease) both;
-}
-.ui-ctx__panel::backdrop { display: none; }
-.ui-ctx__panel[data-align="end"] { transform-origin: top right; }
-.ui-ctx__panel[data-side="top"] { transform-origin: bottom left; animation-name: ui-ctx-in-up; }
-.ui-ctx__panel[data-side="top"][data-align="end"] { transform-origin: bottom right; }
-.ui-ctx__panel[data-side="right"] { transform-origin: top left; animation-name: ui-ctx-in-side; animation-duration: 160ms; }
-.ui-ctx__panel[data-side="left"] { transform-origin: top right; animation-name: ui-ctx-in-side; animation-duration: 160ms; }
-
-.ui-ctx__title { display: block; flex: none; padding: 7px 10px 5px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ui-ctx-icon); }
-
-/* The rows; a long menu scrolls inside the card */
-.ui-ctx__list {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 1px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-.ui-ctx__list:focus { outline: none; }
-
-/* One soft highlight that glides between the rows */
-.ui-ctx__glow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  border-radius: var(--ui-ctx-row-radius);
-  background: var(--ui-ctx-glow);
-  pointer-events: none;
-  transition: transform 180ms var(--ui-ctx-ease), height 180ms var(--ui-ctx-ease), background-color 120ms ease;
-}
-.ui-ctx__glow[data-danger] { background: var(--ui-ctx-danger-glow); }
-
-.ui-ctx__item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 34px;
-  padding: 0 10px;
-  border-radius: var(--ui-ctx-row-radius);
-  color: var(--ui-ctx-text);
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: color 120ms ease;
-}
-.ui-ctx__item[data-rich] { min-height: 46px; padding: 7px 10px; }
-.ui-ctx__item:focus { outline: none; color: var(--ui-ctx-ink); }
-.ui-ctx__item:focus-visible { outline: 2px solid var(--ui-ctx-focus); outline-offset: -2px; }
-/* The item whose submenu is open keeps a highlight while the focus is in the submenu */
-.ui-ctx__item[data-open] { color: var(--ui-ctx-ink); }
-.ui-ctx__item[data-open]:not(:focus) { background: var(--ui-ctx-glow); }
-.ui-ctx__item[aria-checked="true"] { color: var(--ui-ctx-ink); font-weight: 500; }
-.ui-ctx__item[data-danger], .ui-ctx__item[data-danger]:focus { color: var(--ui-ctx-danger); }
-.ui-ctx__item[aria-disabled="true"] { color: var(--ui-ctx-faint); cursor: default; }
-
-.ui-ctx__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--ui-ctx-icon); transition: color 120ms ease; }
-.ui-ctx__icon > svg { display: block; width: 16px; height: 16px; }
-.ui-ctx__icon[data-logo] > svg, .ui-ctx__icon[data-logo] > img { width: 14px; height: 14px; }
-.ui-ctx__item:focus .ui-ctx__icon:not([data-logo]), .ui-ctx__item[data-open] .ui-ctx__icon:not([data-logo]) { color: var(--ui-ctx-ink); }
-.ui-ctx__item[data-danger] .ui-ctx__icon { color: var(--ui-ctx-danger); }
-.ui-ctx__item[aria-disabled="true"] .ui-ctx__icon { opacity: 0.5; color: var(--ui-ctx-icon); }
-
-/* Long names stay on one line – the full name on hover */
-.ui-ctx__label { display: grid; flex: 1; gap: 1px; min-width: 0; }
-.ui-ctx__text, .ui-ctx__desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ui-ctx__desc { font-size: 12.5px; line-height: 17px; font-weight: 400; color: var(--ui-ctx-icon); }
-
-.ui-ctx__kbd { flex: none; padding-left: 16px; font: inherit; font-size: 12px; font-weight: 400; letter-spacing: 0.04em; color: var(--ui-ctx-faint); }
-.ui-ctx__more, .ui-ctx__check { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
-.ui-ctx__more { color: var(--ui-ctx-faint); }
-.ui-ctx__check { color: var(--ui-ctx-ink); }
-.ui-ctx__more > svg, .ui-ctx__check > svg { display: block; width: 14px; height: 14px; }
-.ui-ctx__tick { stroke-dasharray: 1; animation: ui-ctx-draw 280ms 40ms var(--ui-ctx-ease) both; }
-
-.ui-ctx__sep { display: block; height: 1px; margin: 5px 4px; background: var(--ui-ctx-line); }
-.ui-ctx__empty { display: block; padding: 6px 8px; color: var(--ui-ctx-faint); }
-
-@keyframes ui-ctx-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
-@keyframes ui-ctx-in-up { from { opacity: 0; transform: scale(0.96) translateY(4px); } }
-@keyframes ui-ctx-in-side { from { opacity: 0; transform: scale(0.98); } }
-@keyframes ui-ctx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-
-/* Touch screens: rows a finger can hit */
-@media (pointer: coarse) {
-  .ui-ctx__item { min-height: 40px; }
-  .ui-ctx__item[data-rich] { min-height: 48px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-ctx__panel, .ui-ctx__tick { animation-duration: 1ms; }
-  .ui-ctx__glow, .ui-ctx__item, .ui-ctx__icon { transition-duration: 1ms; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-ctx {
-  --ui-ctx-surface: var(--aui-overlay, var(--aui-surface, #19191b));
-  --ui-ctx-ink: var(--aui-ink, #ededed);
-  --ui-ctx-text: var(--aui-ink, #e4e4e7);
-  --ui-ctx-icon: var(--aui-muted, #8b8b92);
-  --ui-ctx-faint: var(--aui-placeholder, #5c5c63);
-  --ui-ctx-line: var(--aui-border, #2a2a2e);
-  --ui-ctx-glow: #26262a;
-  --ui-ctx-danger: var(--aui-danger, #ff8a7a);
-  --ui-ctx-danger-glow: color-mix(in srgb, var(--aui-red, #ff6b5f) 14%, transparent);
-  --ui-ctx-shadow: var(--aui-shadow-popover, 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -12px rgba(0, 0, 0, 0.6));
-  --ui-ctx-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-  color-scheme: dark;
 }
 \`;
 `},Symbol.toStringTag,{value:"Module"})))})}}));

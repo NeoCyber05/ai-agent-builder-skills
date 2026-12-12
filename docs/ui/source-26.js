@@ -1,4 +1,4 @@
-System.register([],(function(r,e){"use strict";return{execute:(function(){r("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+System.register([],(function(e,r){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
 import React, { useState } from 'react'\r
 import {\r
   X,\r
@@ -13,7 +13,7 @@ import {\r
   Clock,\r
 } from 'lucide-react'\r
 \r
-export default function AgentAnalyticsScreen() {\r
+export default function AgentActivityScreen() {\r
   const [state, setState] = useState({})\r
   const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
   const notify = (message) => put('notice', message)\r
@@ -37,13 +37,11 @@ export default function AgentAnalyticsScreen() {\r
       </span>\r
     )\r
   }\r
-  function meter(value, i = 0) {\r
+  function pill(text, i = 0) {\r
     return (\r
-      <div className="rail">\r
-        <span\r
-          style={{ width: value + '%', background: colors[i % colors.length] }}\r
-        />\r
-      </div>\r
+      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
+        {text}\r
+      </span>\r
     )\r
   }\r
   function tabs(labels, key = 'tab') {\r
@@ -62,82 +60,16 @@ export default function AgentAnalyticsScreen() {\r
       </div>\r
     )\r
   }\r
-  function chart(n = 1, h = 165) {\r
+  function search(label = 'Search…') {\r
     return (\r
-      <svg\r
-        width="100%"\r
-        height={h}\r
-        viewBox="0 0 600 180"\r
-        preserveAspectRatio="none"\r
-        role="img"\r
-        aria-label="Weekly trend"\r
-      >\r
-        {[30, 75, 120, 165].map((y) => (\r
-          <path\r
-            key={y}\r
-            d={'M0 ' + y + 'H600'}\r
-            stroke="var(--line)"\r
-            strokeWidth=".7"\r
-          />\r
-        ))}\r
-        {Array.from({ length: n }, (_, i) => {\r
-          let points = Array.from({ length: 13 }, (_, j) =>\r
-            [\r
-              j * 50,\r
-              Math.min(\r
-                170,\r
-                Math.max(\r
-                  8,\r
-                  (n === 1 ? 148 : 46 + i * 27) -\r
-                    j * (n === 1 ? 9 : 1.7) +\r
-                    Math.sin(j * 0.84 + i * 2) * 12 +\r
-                    Math.cos(j * 2.1) * 5 +\r
-                    (state.tab || 0) * Math.cos(j) * 8,\r
-                ),\r
-              ),\r
-            ].join(','),\r
-          ).join(' ')\r
-          return (\r
-            <g key={i}>\r
-              <polygon\r
-                points={'0,180 ' + points + ' 600,180'}\r
-                fill={colors[i]}\r
-                opacity={n === 1 ? 0.08 : 0.025}\r
-              />\r
-              <polyline\r
-                points={points}\r
-                stroke={colors[i]}\r
-                strokeWidth="1.55"\r
-                fill="none"\r
-              />\r
-            </g>\r
-          )\r
-        })}\r
-      </svg>\r
-    )\r
-  }\r
-  function stats(labels) {\r
-    return (\r
-      <div className="grid" style={{ '--unit': '110px' }}>\r
-        {labels.split('|').map((item, i) => {\r
-          let [k, v, d] = item.split(':')\r
-          return (\r
-            <div className="box" key={k}>\r
-              <small>{k}</small>\r
-              <div className="row wrap">\r
-                <h2>{v}</h2>\r
-                <small\r
-                  style={{\r
-                    color: d?.startsWith('-') ? 'var(--red)' : 'var(--green)',\r
-                  }}\r
-                >\r
-                  {d}\r
-                </small>\r
-              </div>\r
-            </div>\r
-          )\r
-        })}\r
-      </div>\r
+      <input\r
+        type="search"\r
+        style={{ width: 175 }}\r
+        placeholder={label}\r
+        aria-label={label}\r
+        value={state.query || ''}\r
+        onChange={(e) => put('query', e.target.value)}\r
+      />\r
     )\r
   }\r
   const selected = state.selected || 0,\r
@@ -145,13 +77,26 @@ export default function AgentAnalyticsScreen() {\r
   const matches = (x) =>\r
     x.toLowerCase().includes((state.query || '').toLowerCase())\r
   const data = [\r
-      ...'Sonnet 5.5|Opus 5.5|GPT-6|Gemini 3 Pro|Haiku 5.5'.split('|'),\r
+      ...'Sent the weekly update to Priya Shah|Refunded 20 € to Hannah Kim|Posted the staging link in #platform|Opened pull request #4821|Booked a review call with Tom Becker|Created the launch checklist|Merged #479|Sent an invoice reminder|Added Jen Tucker to staging keys'.split(\r
+        '|',\r
+      ),\r
       ...(state.added || []),\r
     ],\r
     current = data[selected]\r
+  const apps =\r
+      'Gmail|Stripe|Slack|GitHub|Calendar|Drive|GitHub|Gmail|Slack'.split('|'),\r
+    time = '13:24|12:58|12:37|11:21|10:30|16:35|13:12|08:35|08:30'.split('|')\r
+  const undo = (x, j) =>\r
+    j % 3 === 1 ? (\r
+      <small>Final</small>\r
+    ) : state[x] ? (\r
+      pill('Undone', 2)\r
+    ) : (\r
+      <button onClick={() => put(x, true)}>↶ Undo</button>\r
+    )\r
   return (\r
-    <div className="workspace-agent-analytics">\r
-      <style>{\`.workspace-agent-analytics{\r
+    <div className="workspace-agent-activity">\r
+      <style>{\`.workspace-agent-activity{\r
 & , & *{box-sizing:border-box;min-width:0}\r
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
 --back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
@@ -207,7 +152,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .only-small{display:none}\r
 @container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
 @container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agent-analytics{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
+}[data-theme=light] .workspace-agent-activity{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
       <div\r
         className="frame"\r
         onKeyDown={(e) => {\r
@@ -222,7 +167,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
             onClick={() => put('compact', !(state.compact ?? false))}\r
           >\r
             <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Northwind ⌄</span>\r
+            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>\r
           </button>\r
           <input\r
             type="search"\r
@@ -231,7 +176,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
             value={state.navSearch || ''}\r
             onChange={(e) => put('navSearch', e.target.value)}\r
           />\r
-          {'Overview|Agents|Executions|Workflows|Runs|Workload|Guardrails|Releases'\r
+          {'Thread|Inbox|Tasks|Memory|Agents|Skills|#Workspace|Schedules|Activity|Usage|Permissions|Settings'\r
             .split('|')\r
             .map((x, j) => {\r
               const Icon = [\r
@@ -253,8 +198,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                 <button\r
                   title={x}\r
                   key={x}\r
-                  className={(state.nav || 'Agents') === x ? 'active' : 'ghost'}\r
-                  onClick={() => put('nav', x === 'Agents' ? null : x)}\r
+                  className={\r
+                    (state.nav || 'Activity') === x ? 'active' : 'ghost'\r
+                  }\r
+                  onClick={() => put('nav', x === 'Activity' ? null : x)}\r
                 >\r
                   <Icon size={14} />\r
                   <span>{x}</span>\r
@@ -269,45 +216,59 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
         </nav>\r
         <section className="body ">\r
           <div className="bar">\r
-            <b>Support Copilot</b>\r
-            {tabs('Last 7d|Last 14d|Last 30d')}\r
+            <b>Activity</b>\r
+            {tabs('All|On its own|You approved|Undone')}\r
+            {search('Search activity…')}\r
           </div>\r
-          <div className="stack ">\r
-            {stats(\r
-              'Agent runs:12.4k:+8%|Success rate:94.9%:+1.1%|Tokens used:48.3M:+2.9M|Most used:Sonnet 5.5',\r
-            )}\r
-            <div className="box fill">\r
-              <small>Tokens by model</small>\r
-              <h1>48,300,000</h1>\r
-              {chart(5, 200)}\r
-              <div className="between">\r
-                <small>Nov 1</small>\r
-                <small>Today</small>\r
-              </div>\r
-            </div>\r
-            <div className="between">\r
-              <h3>Models</h3>\r
-            </div>\r
-            <div className="list">\r
-              {data.map((x, j) => (\r
-                <button\r
-                  key={x}\r
-                  className={'item ' + (state.selected === j ? 'active' : '')}\r
-                  onClick={() => {\r
-                    put('selected', j)\r
-                    notify(x + ' · ' + (80 - j * 9) + ' runs in this period')\r
-                  }}\r
+          {data.map((x, j) =>\r
+            !matches(x) ||\r
+            (tab && tab !== (state[x] ? 3 : 2 - (j % 2))) ? null : (\r
+              <React.Fragment key={x}>\r
+                {[0, 5].includes(j) && <h3>{j ? 'Yesterday' : 'Today'}</h3>}\r
+                <div\r
+                  className={'row ' + (selected === j ? 'active' : '')}\r
+                  style={{ borderRadius: 8, paddingRight: 8 }}\r
                 >\r
-                  {mark(x, j)}\r
-                  <span className="fill">{x}</span>\r
-                  <div className="fill">{meter(91 - j * 13, j)}</div>\r
-                  {(15 - j * 2.3).toFixed(1)}M · {97 - j}% · \${842 - j * 138}\r
-                </button>\r
-              ))}\r
-            </div>\r
-          </div>\r
+                  <button\r
+                    className="item fill"\r
+                    onClick={() => put('selected', j)}\r
+                  >\r
+                    <small>{time[j]}</small>\r
+                    {mark(apps[j], j)}\r
+                    <span\r
+                      style={{ textDecoration: state[x] ? 'line-through' : '' }}\r
+                    >\r
+                      {x}\r
+                      <small>\r
+                        {j % 2 ? 'On its own' : 'You approved'} · {apps[j]}\r
+                      </small>\r
+                    </span>\r
+                  </button>\r
+                  {undo(x, j)}\r
+                </div>\r
+              </React.Fragment>\r
+            ),\r
+          )}\r
         </section>\r
-\r
+        <aside className="details stack">\r
+          <div className="row">\r
+            {mark(current, selected)}\r
+            <b>{current}</b>\r
+          </div>\r
+          <p>{apps[selected]} · alex@example.com</p>\r
+          <h3>What happened</h3>\r
+          <p>\r
+            {current} at {time[selected]}.\r
+          </p>\r
+          <h3>Why it could</h3>\r
+          <p>\r
+            {selected % 2\r
+              ? 'Allowed by workspace rules'\r
+              : 'You approved this action'}\r
+          </p>\r
+          <h3>Taking it back</h3>\r
+          {undo(current, selected)}\r
+        </aside>\r
         {state.nav && (\r
           <div className="pop" onClick={() => put('nav', null)}>\r
             <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
@@ -318,12 +279,12 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                 </button>\r
               </div>\r
               <p className="sub">\r
-                Northwind ·{' '}\r
+                Fieldwork ·{' '}\r
                 {state.nav === 'Alex Morgan'\r
                   ? 'alex@example.com'\r
                   : 'Workspace shortcuts'}\r
               </p>\r
-              <button onClick={() => setState({})}>Return to Agents</button>\r
+              <button onClick={() => setState({})}>Return to Activity</button>\r
             </div>\r
           </div>\r
         )}\r
@@ -337,7 +298,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
     </div>\r
   )\r
 }\r
-`},Symbol.toStringTag,{value:"Module"}))),r("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
 import React, { useState } from 'react'\r
 import {\r
   Check,\r
@@ -625,7 +586,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
     </div>\r
   )\r
 }\r
-`},Symbol.toStringTag,{value:"Module"}))),r("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
 import React, { useState } from 'react'\r
 import {\r
   Plus,\r
@@ -990,1052 +951,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
     </div>\r
   )\r
 }\r
-`},Symbol.toStringTag,{value:"Module"}))),r("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  Check,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  Circle,\r
-} from 'lucide-react'\r
-\r
-export default function AgentInboxBoardScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Migrate users table|Review PR #482|Weekly metrics digest|Clean up CRM contacts|Release notes v2.4|Onboarding emails|API migration|Dependency audit'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  const columns = 'Needs you|Running|Done'.split('|'),\r
-    col = (x, j) => state[x] ?? j % columns.length,\r
-    notes =\r
-      'Split users into accounts and profiles.|Check webhook handling and retries.|Summarize activity this week.|Merge duplicate contacts.|Draft a release summary.|Rewrite three welcome emails.|Validate existing integrations.|Check packages for updates.'.split(\r
-        '|',\r
-      )\r
-  return (\r
-    <div className="workspace-agent-inbox-board">\r
-      <style>{\`.workspace-agent-inbox-board{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agent-inbox-board{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Thread|Inbox|Tasks|Memory|Skills|#Workspace|Schedules|Activity|Usage|Settings'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={(state.nav || 'Inbox') === x ? 'active' : 'ghost'}\r
-                  onClick={() => put('nav', x === 'Inbox' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="bar">\r
-            {tabs('All tasks|Open|Completed')}\r
-            <span className="fill" />\r
-            <button onClick={() => put('list', !state.list)}>\r
-              {state.list ? 'Board' : 'List'}\r
-            </button>\r
-            <button className="primary" onClick={() => put('dialog', true)}>\r
-              <Plus size={13} />\r
-              New task\r
-            </button>\r
-            {state.dialog && (\r
-              <div className="pop">\r
-                <form\r
-                  className="box stack"\r
-                  onSubmit={(e) => {\r
-                    e.preventDefault()\r
-                    if (state.name?.trim())\r
-                      setState((s) => ({\r
-                        ...s,\r
-                        added: [...(s.added || []), s.name.trim()],\r
-                        selected: data.length,\r
-                        dialog: false,\r
-                        name: '',\r
-                        query: '',\r
-                        tab: 0,\r
-                      }))\r
-                  }}\r
-                >\r
-                  <h2>New task</h2>\r
-                  <input\r
-                    autoFocus\r
-                    aria-label="Name"\r
-                    placeholder="Name"\r
-                    required\r
-                    value={state.name || ''}\r
-                    onChange={(e) => put('name', e.target.value)}\r
-                  />\r
-                  <div className="between">\r
-                    <button type="button" onClick={() => put('dialog', false)}>\r
-                      Cancel\r
-                    </button>\r
-                    <button className="primary">Create</button>\r
-                  </div>\r
-                </form>\r
-              </div>\r
-            )}\r
-          </div>\r
-          <div\r
-            className={state.list ? 'stack' : 'grid'}\r
-            style={{ '--unit': '145px', minHeight: '88%' }}\r
-          >\r
-            {columns.map((c, k) =>\r
-              (tab === 1 && k === columns.length - 1) ||\r
-              (tab === 2 && k !== columns.length - 1) ? null : (\r
-                <div\r
-                  className="box stack"\r
-                  style={{ padding: 8 }}\r
-                  key={c}\r
-                  onDragOver={(e) => e.preventDefault()}\r
-                  onDrop={(e) => {\r
-                    e.preventDefault()\r
-                    put(e.dataTransfer.getData('text/plain'), k)\r
-                  }}\r
-                >\r
-                  <div className="bar">\r
-                    <b>{c}</b>\r
-                    {data.filter((x, j) => col(x, j) === k).length}\r
-                  </div>\r
-                  {data.map(\r
-                    (x, j) =>\r
-                      col(x, j) === k && (\r
-                        <div\r
-                          className="stack box soft"\r
-                          key={j}\r
-                          draggable\r
-                          onDragStart={(e) =>\r
-                            e.dataTransfer.setData('text/plain', x)\r
-                          }\r
-                        >\r
-                          <button\r
-                            className="item"\r
-                            style={{ padding: 0 }}\r
-                            onClick={() => put('selected', j)}\r
-                          >\r
-                            {x}\r
-                          </button>\r
-                          <small>{notes[j] || 'New task for review'}</small>\r
-                          <div className="between">\r
-                            <button\r
-                              className="ghost"\r
-                              onClick={() => put(x, (k + 1) % columns.length)}\r
-                            >\r
-                              {k === columns.length - 1 ? 'Reopen' : 'Move →'}\r
-                            </button>\r
-                            {pill('#' + (482 + j), k)}\r
-                          </div>\r
-                        </div>\r
-                      ),\r
-                  )}\r
-                </div>\r
-              ),\r
-            )}\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <div className="row">\r
-            {mark(current, selected)}\r
-            <b>{current}</b>\r
-          </div>\r
-          <p>{notes[selected]}</p>\r
-          <div className="row">\r
-            <button className="primary" onClick={() => put(current, 2)}>\r
-              Approve\r
-            </button>\r
-            <button onClick={() => put(current, 1)}>Retry</button>\r
-          </div>\r
-          <p>Status · {columns[col(current, selected)]}</p>\r
-          <p>Agent · Builder</p>\r
-          <h3>Steps</h3>\r
-          {[\r
-            'Draft the exact schema',\r
-            'Load test at 20k a minute',\r
-            'Pick a queue',\r
-            'Deploy to staging',\r
-          ].map((x, i) => (\r
-            <div className="row" key={x}>\r
-              {i < 2 || state[current] === 'Approved' ? (\r
-                <Check size={13} color="var(--blue)" />\r
-              ) : (\r
-                <Circle size={12} />\r
-              )}{' '}\r
-              {x}\r
-            </div>\r
-          ))}\r
-          <h3>Artifacts</h3>\r
-          <div className="row wrap">\r
-            {pill('ingest-design.md')} {pill('load-test-results.csv', 2)}{' '}\r
-            {pill('events.json', 3)}\r
-          </div>\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Fieldwork ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Inbox</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-} from 'lucide-react'\r
-\r
-export default function AgentInvestigationScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function meter(value, i = 0) {\r
-    return (\r
-      <div className="rail">\r
-        <span\r
-          style={{ width: value + '%', background: colors[i % colors.length] }}\r
-        />\r
-      </div>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Incident lead|Fix writer|Error tracker|Code reader|Database|Deploy'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  return (\r
-    <div className="workspace-agent-investigation">\r
-      <style>{\`.workspace-agent-investigation{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-& .details{order:-1;width:26%}& .side{order:-2}}[data-theme=light] .workspace-agent-investigation{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Northwind ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Overview|Agents|Executions|Workflows|Runs|Workload|Guardrails|Releases'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'Investigation') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'Investigation' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body dots stack">\r
-          <div className="between">\r
-            <b>Latency spike</b>\r
-            <div className="row">\r
-              <button\r
-                aria-label="Zoom out"\r
-                onClick={() =>\r
-                  put('zoom', Math.max(65, (state.zoom || 100) - 10))\r
-                }\r
-              >\r
-                −\r
-              </button>\r
-              <button\r
-                aria-label="Zoom in"\r
-                onClick={() =>\r
-                  put('zoom', Math.min(120, (state.zoom || 100) + 10))\r
-                }\r
-              >\r
-                +\r
-              </button>\r
-              <button\r
-                className="primary"\r
-                onClick={() => {\r
-                  put('running', true)\r
-                  put('done', false)\r
-                  setTimeout(() => {\r
-                    put('running', false)\r
-                    put('done', true)\r
-                  }, 1800)\r
-                }}\r
-                disabled={state.running}\r
-              >\r
-                {state.running ? 'Running…' : 'Run'}\r
-              </button>\r
-            </div>\r
-          </div>\r
-          <div\r
-            style={{\r
-              margin: 'auto',\r
-              width: '95%',\r
-              padding: '30px 0',\r
-              transform: 'scale(' + (state.zoom || 100) / 100 + ')',\r
-            }}\r
-          >\r
-            <button\r
-              className="box stack"\r
-              style={{ margin: '0 auto' }}\r
-              onClick={() => put('selected', 0)}\r
-            >\r
-              <b>{data[0]}</b>\r
-              {pill(\r
-                state.running ? 'Running' : state.done ? 'Completed' : 'Ready',\r
-                state.done ? 2 : 0,\r
-              )}\r
-            </button>\r
-            <div\r
-              style={{\r
-                width: '50%',\r
-                height: 27,\r
-                borderRight: '1px solid var(--line)',\r
-              }}\r
-            />\r
-            <div\r
-              className="grid"\r
-              style={{\r
-                '--unit': '140px',\r
-                borderTop: '1px solid var(--line)',\r
-                paddingTop: 13,\r
-              }}\r
-            >\r
-              {data.slice(1).map((x, j) => (\r
-                <button\r
-                  className="box stack"\r
-                  key={j}\r
-                  style={{\r
-                    alignItems: 'start',\r
-                    border:\r
-                      '1px solid ' +\r
-                      (selected === j + 1 ? 'var(--blue)' : 'var(--line)'),\r
-                  }}\r
-                  onClick={() => put('selected', j + 1)}\r
-                >\r
-                  <div className="row">\r
-                    {mark(x, j)}\r
-                    <b>{x}</b>\r
-                  </div>\r
-                  <small>\r
-                    {state[x] ||\r
-                      [\r
-                        'Read source data',\r
-                        'Check the input',\r
-                        'Prepare a summary',\r
-                        'Review results',\r
-                      ][j % 4]}\r
-                  </small>\r
-                  {pill(\r
-                    state.done\r
-                      ? 'Done'\r
-                      : state.running\r
-                        ? 'Running'\r
-                        : j === 0\r
-                          ? 'Needs you'\r
-                          : 'Queued',\r
-                    state.done ? 2 : j === 0 ? 3 : 0,\r
-                  )}\r
-                </button>\r
-              ))}\r
-            </div>\r
-          </div>\r
-          <div className="box stack">\r
-            <div className="between">\r
-              <b>{current}</b>\r
-              {pill(state.done ? 'Completed' : 'Trace', 2)}\r
-            </div>\r
-            <div className="row">\r
-              <input\r
-                className="fill"\r
-                placeholder="Step instructions"\r
-                value={state[current] || ''}\r
-                onChange={(e) => put(current, e.target.value)}\r
-              />\r
-              <button onClick={() => put('fixed' + current, true)}>\r
-                {state['fixed' + current] ? 'Approved' : 'Approve'}\r
-              </button>\r
-            </div>\r
-            {data.slice(0, 5).map((x, j) => (\r
-              <button\r
-                className="item"\r
-                style={{ padding: 3 }}\r
-                key={x}\r
-                onClick={() => put('selected', j)}\r
-              >\r
-                <span className="fill">{x}</span>\r
-                <div className="fill">{meter(92 - j * 15, j)}</div>\r
-                <small>{j + 1}s</small>\r
-              </button>\r
-            ))}\r
-          </div>\r
-        </section>\r
-\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Northwind ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>\r
-                Return to Investigation\r
-              </button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  FileText,\r
-} from 'lucide-react'\r
-\r
-export default function AgentMemoryScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function search(label = 'Search…') {\r
-    return (\r
-      <input\r
-        type="search"\r
-        style={{ width: 175 }}\r
-        placeholder={label}\r
-        aria-label={label}\r
-        value={state.query || ''}\r
-        onChange={(e) => put('query', e.target.value)}\r
-      />\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Lead with the decision, then the reasons|Works from Vienna, CET|Nothing goes out to clients on Friday afternoon|Prices in euros with the sign after the number|Priya signs off on Northwind launches|Order events use JSON|Prepare the dashboard by 8:30|Deploy only on Tuesdays|Clients call API v1|Scores to one decimal'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  return (\r
-    <div className="workspace-agent-memory">\r
-      <style>{\`.workspace-agent-memory{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agent-memory{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Thread|Inbox|Tasks|Memory|Agents|Skills|#Workspace|Schedules|Activity|Usage|Permissions|Settings'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={(state.nav || 'Memory') === x ? 'active' : 'ghost'}\r
-                  onClick={() => put('nav', x === 'Memory' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="bar">\r
-            <b>Memory</b>\r
-            {tabs('Saved|To review')}\r
-            {search('Search memory…')}\r
-            <button className="primary" onClick={() => put('dialog', true)}>\r
-              <Plus size={13} />\r
-              Remember\r
-            </button>\r
-            {state.dialog && (\r
-              <div className="pop">\r
-                <form\r
-                  className="box stack"\r
-                  onSubmit={(e) => {\r
-                    e.preventDefault()\r
-                    if (state.name?.trim())\r
-                      setState((s) => ({\r
-                        ...s,\r
-                        added: [...(s.added || []), s.name.trim()],\r
-                        selected: data.length,\r
-                        dialog: false,\r
-                        name: '',\r
-                        query: '',\r
-                        tab: 0,\r
-                      }))\r
-                  }}\r
-                >\r
-                  <h2>Remember</h2>\r
-                  <input\r
-                    autoFocus\r
-                    aria-label="Name"\r
-                    placeholder="Name"\r
-                    required\r
-                    value={state.name || ''}\r
-                    onChange={(e) => put('name', e.target.value)}\r
-                  />\r
-                  <div className="between">\r
-                    <button type="button" onClick={() => put('dialog', false)}>\r
-                      Cancel\r
-                    </button>\r
-                    <button className="primary">Create</button>\r
-                  </div>\r
-                </form>\r
-              </div>\r
-            )}\r
-          </div>\r
-          {data.map((x, j) =>\r
-            state[x] === 'Removed' ||\r
-            !matches(x) ||\r
-            (Number(j === 2 || j === 6) && !state[x] && !tab) ||\r
-            (tab && (![2, 6].includes(j) || state[x])) ? null : (\r
-              <React.Fragment key={j}>\r
-                {[0, 4, 7, 9].includes(j) && (\r
-                  <div className="soft" style={{ padding: 9 }}>\r
-                    {\r
-                      ['About you', 'Northwind', 'Platform', 'Evals'][\r
-                        [0, 4, 7, 9].indexOf(j)\r
-                      ]\r
-                    }\r
-                  </div>\r
-                )}\r
-                <button\r
-                  className={'item ' + (selected === j ? 'active' : '')}\r
-                  onClick={() => put('selected', j)}\r
-                >\r
-                  <FileText size={13} />\r
-                  <span className="fill">{x}</span>\r
-                  <small>\r
-                    {j % 2 ? 'Decision' : 'Thread'} · {j + 1}h\r
-                  </small>\r
-                </button>\r
-              </React.Fragment>\r
-            ),\r
-          )}\r
-        </section>\r
-        <aside className="details stack">\r
-          <div className="row">\r
-            {mark(current, selected)}\r
-            <b>{current}</b>\r
-          </div>\r
-          <p>Applies to · Everyone</p>\r
-          <p>From a decision · {selected + 1}h ago</p>\r
-          <h3>How it came up</h3>\r
-          <div className="box soft">{current}</div>\r
-          <h3>Where it was used</h3>\r
-          <p>Weekly update</p>\r
-          <p>Client dashboard</p>\r
-          <button onClick={() => put(current, 'Saved')}>Keep memory</button>\r
-          <button onClick={() => put(current, 'Removed')}>Forget</button>\r
-          {state[current]}\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Fieldwork ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Memory</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
 import React, { useState } from 'react'\r
 import {\r
   Plus,\r
@@ -2389,7 +1305,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
     </div>\r
   )\r
 }\r
-`},Symbol.toStringTag,{value:"Module"}))),r("i",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+`},Symbol.toStringTag,{value:"Module"}))),e("i",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
 import React, { useState } from 'react'\r
 import {\r
   Check,\r
@@ -2737,4 +1653,676 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
     </div>\r
   )\r
 }\r
+`},Symbol.toStringTag,{value:"Module"}))),e("t",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState, useId } from 'react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+function Grid({ children, n = 2 }) {
+  return (
+    <div className="g" style={{ '--cols': n }}>
+      {children}
+    </div>
+  )
+}
+function Tabs({ names, value, set }) {
+  return (
+    <div className="tabs">
+      {names.split('|').map((s, i) => (
+        <button key={s} aria-pressed={i === value} onClick={() => set(i)}>
+          {s}
+        </button>
+      ))}
+    </div>
+  )
+}
+function Tag({ children, color = '#64baff' }) {
+  return (
+    <span
+      style={{
+        fontSize: '0.86em',
+        borderRadius: 5,
+        padding: '3px 6px',
+        background: color + '20',
+        color,
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+function Spark({
+  values = [40, 28, 39, 61, 48, 66, 45, 32, 48, 70],
+  color = '#31a9ff',
+  h = 55,
+  bars = false,
+  fill = true,
+}) {
+  const id = useId().replaceAll(':', '')
+  const pts = values
+    .map((v, i) => [(i * 300) / (values.length - 1), 100 - v].join(','))
+    .join(' ')
+  return (
+    <svg
+      style={{ display: 'block', overflow: 'visible' }}
+      width="100%"
+      height={h}
+      viewBox="0 0 300 100"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <linearGradient id={id} x2="0" y2="1">
+          <stop stopColor={color} stopOpacity=".22" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {bars ? (
+        values.map((v, i) => (
+          <rect
+            key={i}
+            x={(i * 300) / values.length}
+            y={100 - v}
+            width={175 / values.length}
+            height={v}
+            rx="2"
+            fill={color}
+          />
+        ))
+      ) : (
+        <>
+          {fill && (
+            <polygon
+              points={'0,100 ' + pts + ' 300,100'}
+              fill={'url(#' + id + ')'}
+            />
+          )}
+          <polyline
+            points={pts}
+            strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke"
+            stroke={color}
+            fill="none"
+          />
+        </>
+      )}
+    </svg>
+  )
+}
+function Plot({
+  series,
+  colors = ['#46b5ff', '#e453ac', '#9750ea', '#16b997', '#888'],
+  bars = false,
+  fill = true,
+  labels = ['Mar 3', 'Mar 6', 'Mar 9'],
+  height = 180,
+  unit = '$',
+}) {
+  const [at, focus] = useState(null)
+  return (
+    <div>
+      <div
+        tabIndex={0}
+        role="group"
+        aria-label="Chart. Arrow keys inspect values."
+        onKeyDown={(e) => {
+          if (e.key.startsWith('Arrow'))
+            focus(
+              Math.max(
+                0,
+                Math.min(
+                  series[0].length - 1,
+                  (at ?? 0) + (e.key === 'ArrowRight' ? 1 : -1),
+                ),
+              ),
+            )
+        }}
+        onBlur={() => focus(null)}
+        onPointerMove={(e) => {
+          let b = e.currentTarget.getBoundingClientRect()
+          focus(
+            Math.max(
+              0,
+              Math.min(
+                series[0].length - 1,
+                Math.floor(((e.clientX - b.left) * series[0].length) / b.width),
+              ),
+            ),
+          )
+        }}
+        onPointerLeave={() => focus(null)}
+        style={{
+          position: 'relative',
+          height,
+          background:
+            'repeating-linear-gradient(to top,#8883 0px 1px,transparent 1px 25%)',
+        }}
+      >
+        {series.map((line, i) => (
+          <div style={{ position: 'absolute', inset: 0 }} key={i}>
+            <Spark
+              h={height}
+              color={colors[i % colors.length]}
+              values={line}
+              bars={bars}
+              fill={fill && i === 0}
+            />
+          </div>
+        ))}
+        {at !== null && (
+          <div
+            style={{
+              position: 'absolute',
+              left: ((at + 0.3) / series[0].length) * 100 + '%',
+              top: 0,
+              bottom: 0,
+              borderLeft: '1px dashed #999',
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              className="box"
+              style={{
+                transform: at > series[0].length / 2 ? 'translateX(-100%)' : '',
+                minWidth: 70,
+              }}
+            >
+              {series.map((l, i) => (
+                <div key={i} style={{ color: colors[i % colors.length] }}>
+                  {unit}
+                  {l[at]}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <Row style={{ justifyContent: 'space-between' }}>
+        {labels.map((x) => (
+          <small key={x}>{x}</small>
+        ))}
+      </Row>
+    </div>
+  )
+}
+export default function TrendChart({ onAction }) {
+  const [period, P] = useState(0),
+    [metric, M] = useState(0),
+    [kind, K] = useState(1)
+  const values = [
+    ['$2.7k', '257.7M', '1.18s', '0.35%'],
+    ['$10.8k', '1.1B', '1.04s', '0.22%'],
+    ['$34.5k', '3.5B', '0.98s', '0.18%'],
+  ][period]
+  const line = (n = 0, len = period ? 24 : 8) =>
+    Array.from({ length: len }, (_, i) =>
+      Math.round(
+        45 +
+          Math.sin((i + n) * 1.34) * 12 +
+          Math.cos(i * 0.4 + n * 5) * 17 +
+          14 * Math.sin(i * 4.7 + n) +
+          i / 4,
+      ),
+    )
+  const stats = ['Spend', 'Tokens', 'Avg. latency', 'Error rate']
+  return (
+    <div className="ex-trend-chart" style={{ width: '100%', maxWidth: 680 }}>
+      <style>{\`.ex-trend-chart{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-trend-chart *{box-sizing:border-box;min-width:0}
+.ex-trend-chart :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-trend-chart :is(button,select,summary){cursor:pointer}
+.ex-trend-chart button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-trend-chart button:hover,.ex-trend-chart button[aria-pressed=true]{background:#8883}
+.ex-trend-chart button:disabled{opacity:.4;cursor:default}
+.ex-trend-chart .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-trend-chart .primary:hover{opacity:.84}
+.ex-trend-chart .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-trend-chart .r+.r{margin-top:9px}
+.ex-trend-chart .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-trend-chart .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-trend-chart .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-trend-chart .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-trend-chart .tabs button[aria-pressed=true],.ex-trend-chart .tabs button:hover{color:inherit;background:#8883}
+.ex-trend-chart small,.ex-trend-chart .quiet{color:var(--dim);font-weight:430}
+.ex-trend-chart small{font-size:11.5px}
+.ex-trend-chart .push{margin-left:auto}
+.ex-trend-chart .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-trend-chart hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-trend-chart progress{accent-color:var(--blue)}
+.ex-trend-chart :is(h2,h3,p){margin:0}
+.ex-trend-chart button svg{flex:none}
+.ex-trend-chart option{background:var(--plate)}
+@container(max-width:620px){.ex-trend-chart .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-trend-chart .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-trend-chart *{animation:none!important;transition:none!important}}
+\`}</style>
+      <div className="box">
+        <Row>
+          <b>AI {stats[metric].toLowerCase()}</b>
+          <div className="push">
+            <Tabs names="Line|Area|Bar" value={kind} set={K} />
+          </div>
+          <Tabs names="7D|30D" value={period} set={P} />
+        </Row>
+        <Row>
+          <span className="big">{values[metric]}</span>
+          <Tag color="#43bb82">↑ 16.5%</Tag>
+        </Row>
+        <br />
+        <Plot
+          series={
+            kind === 2 ? [line(metric)] : [line(metric), line(metric + 1)]
+          }
+          colors={['#299dff', '#838386']}
+          fill={kind === 1}
+          bars={kind === 2}
+          unit={metric ? '' : '$'}
+        />
+        <hr />
+        <Grid n={3}>
+          {stats.map(
+            (t, i) =>
+              i !== metric && (
+                <button
+                  key={t}
+                  style={{ display: 'block', textAlign: 'left' }}
+                  onClick={() => M(i)}
+                >
+                  <small>{t}</small>
+                  <h3>{values[i]}</h3>
+                  <Spark values={line(i)} h={48} />
+                </button>
+              ),
+          )}
+        </Grid>
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("u",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState, useId } from 'react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+function Grid({ children, n = 2 }) {
+  return (
+    <div className="g" style={{ '--cols': n }}>
+      {children}
+    </div>
+  )
+}
+function Tabs({ names, value, set }) {
+  return (
+    <div className="tabs">
+      {names.split('|').map((s, i) => (
+        <button key={s} aria-pressed={i === value} onClick={() => set(i)}>
+          {s}
+        </button>
+      ))}
+    </div>
+  )
+}
+function Meter({ v, color = '#46aaff' }) {
+  return (
+    <div
+      style={{
+        height: 5,
+        borderRadius: 10,
+        background: '#8883',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          background: color,
+          width: v + '%',
+          height: '100%',
+          transition: 'width .3s',
+        }}
+      />
+    </div>
+  )
+}
+function Spark({
+  values = [40, 28, 39, 61, 48, 66, 45, 32, 48, 70],
+  color = '#31a9ff',
+  h = 55,
+  bars = false,
+  fill = true,
+}) {
+  const id = useId().replaceAll(':', '')
+  const pts = values
+    .map((v, i) => [(i * 300) / (values.length - 1), 100 - v].join(','))
+    .join(' ')
+  return (
+    <svg
+      style={{ display: 'block', overflow: 'visible' }}
+      width="100%"
+      height={h}
+      viewBox="0 0 300 100"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <linearGradient id={id} x2="0" y2="1">
+          <stop stopColor={color} stopOpacity=".22" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {bars ? (
+        values.map((v, i) => (
+          <rect
+            key={i}
+            x={(i * 300) / values.length}
+            y={100 - v}
+            width={175 / values.length}
+            height={v}
+            rx="2"
+            fill={color}
+          />
+        ))
+      ) : (
+        <>
+          {fill && (
+            <polygon
+              points={'0,100 ' + pts + ' 300,100'}
+              fill={'url(#' + id + ')'}
+            />
+          )}
+          <polyline
+            points={pts}
+            strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke"
+            stroke={color}
+            fill="none"
+          />
+        </>
+      )}
+    </svg>
+  )
+}
+export default function UsageMeter({ onAction }) {
+  const [range, R] = useState(0),
+    [focus, F] = useState(null)
+  const labels = ['Chat', 'Search', 'API']
+  const amounts = [1280, 540, 320].map((n) =>
+    Math.round(n * [1, 0.8, 0.36][range]),
+  )
+  const total = amounts.reduce((a, b) => a + b)
+  const colors = ['#4cbcff', '#2666bb', '#224279', '#3a4764', '#79808a']
+  return (
+    <div className="ex-usage-meter" style={{ width: '100%', maxWidth: 368 }}>
+      <style>{\`.ex-usage-meter{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-usage-meter *{box-sizing:border-box;min-width:0}
+.ex-usage-meter :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-usage-meter :is(button,select,summary){cursor:pointer}
+.ex-usage-meter button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-usage-meter button:hover,.ex-usage-meter button[aria-pressed=true]{background:#8883}
+.ex-usage-meter button:disabled{opacity:.4;cursor:default}
+.ex-usage-meter .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-usage-meter .primary:hover{opacity:.84}
+.ex-usage-meter .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-usage-meter .r+.r{margin-top:9px}
+.ex-usage-meter .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-usage-meter .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-usage-meter .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-usage-meter .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-usage-meter .tabs button[aria-pressed=true],.ex-usage-meter .tabs button:hover{color:inherit;background:#8883}
+.ex-usage-meter small,.ex-usage-meter .quiet{color:var(--dim);font-weight:430}
+.ex-usage-meter small{font-size:11.5px}
+.ex-usage-meter .push{margin-left:auto}
+.ex-usage-meter .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-usage-meter hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-usage-meter progress{accent-color:var(--blue)}
+.ex-usage-meter :is(h2,h3,p){margin:0}
+.ex-usage-meter button svg{flex:none}
+.ex-usage-meter option{background:var(--plate)}
+@container(max-width:620px){.ex-usage-meter .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-usage-meter .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-usage-meter *{animation:none!important;transition:none!important}}
+\`}</style>
+      <div className="box">
+        <Row>
+          <b>Acme AI</b>
+          <div className="push">
+            <Tabs names="This mo|Last mo|7 days" value={range} set={R} />
+          </div>
+        </Row>
+        <br />
+        <Row>
+          <strong className="big">{total.toLocaleString()}</strong>
+          <small>of 10,000 credits</small>
+        </Row>
+        <div
+          style={{
+            display: 'flex',
+            margin: '14px 0',
+            borderRadius: 5,
+            overflow: 'hidden',
+            background: '#8882',
+          }}
+        >
+          {amounts.map((v, i) => (
+            <span
+              key={i}
+              style={{
+                background: colors[i],
+                height: focus === i ? 9 : 6,
+                width: (v / 10000) * 100 + '%',
+              }}
+            />
+          ))}
+        </div>
+        {labels.map((t, i) => (
+          <button
+            key={t}
+            className="r"
+            style={{
+              width: '100%',
+              background: focus === i ? '#8882' : 'transparent',
+              border: 0,
+            }}
+            onClick={() => F(i)}
+            onPointerEnter={() => F(i)}
+          >
+            <span style={{ color: colors[i] }}>■</span>
+            {t}
+            <b className="push">{amounts[i].toLocaleString()}</b>
+            <small>{Math.round((amounts[i] * 100) / total)}%</small>
+          </button>
+        ))}
+        <hr />
+        <Spark
+          bars
+          values={[40, 55, 60, 32, 57, 38, 18].map((v) => v / (range + 1))}
+        />
+        <hr />
+        <Grid n={3}>
+          {[25, 68, 43].map((v, i) => (
+            <div key={i}>
+              <small>
+                {['Seats', 'Storage', 'Projects'][i]} {v}%
+              </small>
+              <Meter v={v} />
+            </div>
+          ))}
+        </Grid>
+        <hr />
+        <small>{10000 - total} credits left</small>
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("v",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { Grid3X3, SlidersHorizontal } from 'lucide-react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+function Meter({ v, color = '#46aaff' }) {
+  return (
+    <div
+      style={{
+        height: 5,
+        borderRadius: 10,
+        background: '#8883',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          background: color,
+          width: v + '%',
+          height: '100%',
+          transition: 'width .3s',
+        }}
+      />
+    </div>
+  )
+}
+function Tag({ children, color = '#64baff' }) {
+  return (
+    <span
+      style={{
+        fontSize: '0.86em',
+        borderRadius: 5,
+        padding: '3px 6px',
+        background: color + '20',
+        color,
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+export default function VoiceSession({ onAction }) {
+  const colors = [
+    '#519bff',
+    '#9765ef',
+    '#ed5095',
+    '#ed9b32',
+    '#18c6b0',
+    '#929195',
+  ]
+  const [at, A] = useState(-1)
+  const pick = (i) => {
+    A(i === at ? -1 : i)
+    onAction?.(i)
+  }
+  const [play, P] = useState(true)
+  const [speed, S] = useState(1)
+  return (
+    <div className="ex-voice-session" style={{ width: '100%', maxWidth: 510 }}>
+      <style>{\`.ex-voice-session{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-voice-session *{box-sizing:border-box;min-width:0}
+.ex-voice-session :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-voice-session :is(button,select,summary){cursor:pointer}
+.ex-voice-session button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-voice-session button:hover,.ex-voice-session button[aria-pressed=true]{background:#8883}
+.ex-voice-session button:disabled{opacity:.4;cursor:default}
+.ex-voice-session .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-voice-session .primary:hover{opacity:.84}
+.ex-voice-session .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-voice-session .r+.r{margin-top:9px}
+.ex-voice-session .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-voice-session .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-voice-session .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-voice-session .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-voice-session .tabs button[aria-pressed=true],.ex-voice-session .tabs button:hover{color:inherit;background:#8883}
+.ex-voice-session small,.ex-voice-session .quiet{color:var(--dim);font-weight:430}
+.ex-voice-session small{font-size:11.5px}
+.ex-voice-session .push{margin-left:auto}
+.ex-voice-session .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-voice-session hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-voice-session progress{accent-color:var(--blue)}
+.ex-voice-session :is(h2,h3,p){margin:0}
+.ex-voice-session button svg{flex:none}
+.ex-voice-session option{background:var(--plate)}
+@container(max-width:620px){.ex-voice-session .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-voice-session .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-voice-session *{animation:none!important;transition:none!important}}
+.ex-voice-session .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-voice-session .line+.line{border-top:1px solid var(--line)}.ex-voice-session button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-voice-session .strip{overflow:auto}.ex-voice-session .dot{width:7px;height:7px;border-radius:2px;flex:none}.ex-voice-session p{margin:13px 0}@keyframes voice-session-wave{to{transform:scaleY(.35)}}\`}</style>
+      <div className="box">
+        <Row>
+          <Grid3X3 size={14} color="#389bf8" />
+          <b>Atlas</b>
+          <small>Billing support</small>
+          <button
+            className="push"
+            aria-label="Session settings"
+            onClick={() => pick(0)}
+          >
+            <SlidersHorizontal size={15} />
+          </button>
+        </Row>
+        <hr />
+        {at === 0 && (
+          <label>
+            Speed{' '}
+            <select value={speed} onChange={(e) => S(Number(e.target.value))}>
+              <option>1</option>
+              <option>2</option>
+            </select>
+          </label>
+        )}
+        <Row>
+          Turn 6 <Tag>{play ? 'Thinking' : 'Paused'}</Tag>
+        </Row>
+        <p>
+          Atlas　The renewal ran before the switch was applied. I’ll fix that.
+        </p>
+        <p>Maya　Thanks. I think April was charged twice too.</p>
+        {['Maya', 'Atlas'].map((s, i) => (
+          <Row key={s}>
+            <small>{s}</small>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                flex: 1,
+                height: 52,
+                gap: 2,
+              }}
+            >
+              {Array.from({ length: 70 }, (_, j) => (
+                <div
+                  key={j}
+                  style={{
+                    flex: 1,
+                    height: (i ? j > 40 : j < 32)
+                      ? 4 + Math.abs(Math.sin(j * 4) * Math.sin(j / 6)) * 28
+                      : 2,
+                    background: i ? colors[0] : '#888',
+                    animation:
+                      'KEY-wave ' +
+                      0.8 / speed +
+                      's ease-in-out -' +
+                      j * 0.09 +
+                      's infinite alternate',
+                    animationPlayState: play ? 'running' : 'paused',
+                  }}
+                />
+              ))}
+            </div>
+          </Row>
+        ))}
+        <hr />
+        <Row>
+          <b className="big">3,055</b> ms <small>voice to voice</small>
+          <button className="push" onClick={() => P(!play)}>
+            {play ? 'Pause' : 'Resume'}
+          </button>
+        </Row>
+        <Meter v={72} />
+      </div>
+    </div>
+  )
+}
 `},Symbol.toStringTag,{value:"Module"})))})}}));

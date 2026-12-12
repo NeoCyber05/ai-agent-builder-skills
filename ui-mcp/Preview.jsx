@@ -26,7 +26,9 @@ export const source = async (i, style) => {
       code
     )
   return (
-    '// Independent demo by Agent UI. Uses React and lucide-react.' +
+    (i.tier === 'Original'
+      ? '// Agent UI original, MIT. Uses React and lucide-react.'
+      : '// Independent demo by Agent UI. Uses React and lucide-react.') +
     (i.id === 'chat-composer' ? ' Requires @iconify-json/logos.' : '') +
     '\n' +
     code
@@ -597,11 +599,16 @@ export function Preview({ item, style, mini = false }) {
           : content.offsetWidth
       const height = content.offsetHeight || children[0]?.offsetHeight
       if (!width || !height) return
-      const scale = Math.min(
-        width < 140 ? 1.85 : 1.35,
-        (target.clientWidth * 0.89) / width,
-        (target.clientHeight * 0.81) / height,
-      )
+      // Screens zoom past the card edge and crop from the top left so text stays
+      // legible; blocks fill the width and crop at the bottom; the rest fit whole.
+      const zoom = { screens: 1.25, blocks: 0.96 }[item.section]
+      const scale = zoom
+        ? Math.min(1, (target.clientWidth * zoom) / width)
+        : Math.min(
+            width < 140 ? 2 : 1.6,
+            (target.clientWidth * 0.94) / width,
+            (target.clientHeight * 0.9) / height,
+          )
       target.style.setProperty('--scale', scale)
     }
     const observer = new ResizeObserver(fit)
@@ -627,7 +634,7 @@ export function Preview({ item, style, mini = false }) {
               'sample ' +
               (item.id === 'thinking-loader'
                 ? 'loader'
-                : item.tier === 'Pro'
+                : item.tier !== 'Free'
                   ? 'custom'
                   : item.section)
             }

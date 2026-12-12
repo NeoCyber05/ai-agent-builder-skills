@@ -15,6 +15,8 @@ import {
   Eye,
   Columns2,
   Columns3,
+  Columns4,
+  MessageSquareCode,
   Copy,
   Check,
   Download,
@@ -28,7 +30,7 @@ import {
 } from 'lucide-react'
 import items from 'virtual:library-items'
 import { Preview, source } from './Preview'
-import { sections, search, fileOf } from './catalog'
+import { sections, search, fileOf, topics } from './catalog'
 import styles from './library.css?inline'
 
 const groupNames = [
@@ -72,6 +74,11 @@ const labels = {
     style: 'Kiểu',
     retry: 'Thử lại',
     notices: 'Giấy phép',
+    topics: 'Chủ đề',
+    isNew: 'Mới',
+    prompt: 'Sao chép prompt',
+    promptHint: 'Prompt kèm mã nguồn cho coding agent, không cần MCP',
+    promptDone: 'Đã chép prompt',
   },
   en: {
     library: 'UI library',
@@ -104,6 +111,11 @@ const labels = {
     style: 'Style',
     retry: 'Retry',
     notices: 'Licenses',
+    topics: 'Topics',
+    isNew: 'New',
+    prompt: 'Copy prompt',
+    promptHint: 'A prompt with the source for a coding agent, no MCP needed',
+    promptDone: 'Prompt copied',
   },
 }
 
@@ -177,29 +189,26 @@ function Gallery(props) {
   const { params, t, saved } = props
   const section = params.get('section') || ''
   const category = params.get('category')
-  const [columns, setColumns] = useState(() => {
-    const saved = Number(localStorage.getItem('patterns-ui-columns'))
-    return [2, 3].includes(saved) ? saved : 0
-  })
-  const [wide, setWide] = useState(false)
-  const gallery = useRef(null)
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) =>
-      setWide(entry.contentRect.width >= 1300),
-    )
-    observer.observe(gallery.current)
-    return () => observer.disconnect()
-  }, [])
-  const count = columns || (wide ? 3 : 2)
+  // Three columns by default; narrow containers drop columns in CSS.
+  const [count, setColumns] = useState(() =>
+    localStorage.getItem('patterns-ui-columns') === '4' ? 4 : 3,
+  )
   const bookmarked = params.has('saved')
-  const matches = search(items, {
-    query: params.get('q') || '',
-    section,
-  }).filter(
+  const topic = topics[params.get('set')] ? params.get('set') : ''
+  const base = search(items, { query: params.get('q') || '', section }).filter(
     (i) =>
       (!category || i.category === category) &&
       (!bookmarked || saved.includes(i.id)),
   )
+  let matches = topic
+    ? base.filter((i) => topics[topic].ids.includes(i.id))
+    : base
+  // A topic reads in its curated order unless a query ranks it.
+  if (topic && !params.get('q'))
+    matches = matches.sort(
+      (a, b) =>
+        topics[topic].ids.indexOf(a.id) - topics[topic].ids.indexOf(b.id),
+    )
   const pages = Math.ceil(matches.length / size)
   const page = Math.max(
     1,
@@ -251,8 +260,8 @@ function Gallery(props) {
             {matches.length} {t.count}
           </span>
           <div className="density">
-            {[Columns2, Columns3].map((Icon, index) => {
-              const value = index + 2
+            {[Columns3, Columns4].map((Icon, index) => {
+              const value = index + 3
               const label = value + ' ' + t.columns
               return (
                 <button
@@ -273,22 +282,44 @@ function Gallery(props) {
           </div>
         </div>
       </div>
-      <div ref={gallery} className="cards" style={{ '--cols': count }}>
+      <nav className="topics" aria-label={t.topics}>
+        <span className="topics-label">{t.topics}</span>
+        {['', ...Object.keys(topics)].map((key) => (
+          <a
+            key={key}
+            href={change({ set: key || null })}
+            aria-current={key === topic ? 'true' : undefined}
+          >
+            {key ? topics[key][props.lang] : t.all}
+            <b>
+              {key
+                ? base.filter((i) => topics[key].ids.includes(i.id)).length
+                : base.length}
+            </b>
+          </a>
+        ))}
+      </nav>
+      <div className="cards" data-cols={count} style={{ '--cols': count }}>
         {matches.slice((page - 1) * size, page * size).map((item) => (
           <article className="tile" key={item.id}>
             <div className="thumb">
               <Preview item={item} style="clean" mini />
             </div>
-            <BookmarkButton {...props} item={item} />
             <div className="caption">
               <div>
                 <a href={href(params, {}, item.id)}>{item.name}</a>
                 <small>
+                  {item.tier === 'Original' && (
+                    <span className="new">{t.isNew}</span>
+                  )}
                   {groupNames[sections.indexOf(item.section)]} <span>·</span>{' '}
                   {item.category}
                 </small>
               </div>
-              <CardCopy item={item} t={t} params={params} />
+              <div className="card-actions">
+                <BookmarkButton {...props} item={item} />
+                <CardCopy item={item} t={t} params={params} />
+              </div>
             </div>
           </article>
         ))}
@@ -460,6 +491,25 @@ function Detail(props) {
       if (url) URL.revokeObjectURL(url)
     }
   }, [text])
+  // Works without the MCP server: the prompt carries the full source.
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(
+        'Implement ' +
+          item.name +
+          ' in my project. ' +
+          item.description +
+          '.\n\nBelow is a working React reference (React and lucide-react). Adapt it to this project: reuse our components, styling and data, keep the layout, interactions, keyboard support and reduced-motion handling, replace the sample data with real props, and tell me what you had to infer.\n\n```' +
+          (name.endsWith('.tsx') ? 'tsx' : 'jsx') +
+          '\n' +
+          text +
+          '\n```\n',
+      )
+      notify(t.promptDone)
+    } catch {
+      notify(t.fail)
+    }
+  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(text)
@@ -552,6 +602,15 @@ function Detail(props) {
                 {full ? <Shrink /> : <Expand />}
               </button>
             )}
+            <button
+              className="control"
+              disabled={!text}
+              onClick={copyPrompt}
+              title={t.promptHint}
+            >
+              {status === t.promptDone ? <Check /> : <MessageSquareCode />}
+              {status === t.promptDone ? t.promptDone : t.prompt}
+            </button>
             <button className="control primary" disabled={!text} onClick={copy}>
               {status === t.copied ? <Check /> : <Copy />}
               {status === t.copied ? t.copied : t.copy}
@@ -640,7 +699,7 @@ function Library({ id, params, lang }) {
     save(next)
     localStorage.setItem('patterns-saved-ui', JSON.stringify(next))
   }
-  const props = { t, params, item, saved, toggle }
+  const props = { t, lang, params, item, saved, toggle }
   return (
     <div className="library">
       {item ? (

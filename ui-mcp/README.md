@@ -42,7 +42,7 @@ codex mcp add agent-ui -- node (Resolve-Path .\server.js).Path
 
 | Tool | Example input | Returns |
 | --- | --- | --- |
-| `search_ui` | `{"query":"chat","localOnly":true,"limit":10}` | Ranked English matches, slugs and source availability. Supports section, tier and offset. |
+| `search_ui` | `{"query":"chat","localOnly":true,"limit":10}` | Ranked English matches, slugs and source availability. Supports section, tier and offset. `topic` filters by `chat`, `hitl`, `runs`, `multi`, `tools`, `context`, `cost` or `quality` (defined in [catalog.js](catalog.js)). |
 | `get_ui` | `{"id":"chat-composer"}` | Upstream guidance, usage, props and link. |
 | `get_preview` | `{"id":"agent-inbox"}` | PNG image content for a visual reference when `hasPreview` is true. |
 | `get_source` | `{"id":"badge","style":"clean"}` | React code with the MIT notice. Use `classic` for the base style. |
@@ -50,6 +50,7 @@ codex mcp add agent-ui -- node (Resolve-Path .\server.js).Path
 ## Coverage and rights
 
 - **MIT** covers 75 items in 128 files, including 53 with two styles. Local previews use our own sample data. Retain the [MIT notice](https://github.com/flohoeller/affectui/blob/main/LICENSE) when reusing the code.
+- **Original** covers 4 examples this repository adds: Tool Confirm (allow once, always allow, or decline with instructions), Input Request (a typed form in the shape of MCP elicitation), Browser Session (watch a computer-use agent, take over, approve a payment) and Artifact Panel (chat beside a versioned preview and code). They are listed in [originals.js](originals.js), which also gives upstream screens plain names such as Inbox Board instead of Agent / Inbox Board, live in [examples](examples) and use the repository's MIT license. Run `npm run sync` after editing `originals.js`; it reuses the cached upstream documents.
 - **Demo** covers all 225 Pro references with independent React implementations in [examples](examples). Each JSX file exports a standalone component. For example, `get_source` with `{"id":"task-board"}` returns the local task board immediately. Use React, lucide-react and, for Chat Composer, @iconify-json/logos. Map outlines use [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) public domain data.
 - The examples approximate layouts and interactions using sample data. They have no live integrations. Agent Inbox supports an optional `onAction` callback and Chat Composer supports `onSend`. Upstream docs describe the original API, which can differ from the demos.
 - **Pro** refers to the upstream tier. All original Pro source stays out of the web app, cache and repository. To read one licensed item privately, pass your personal `AFFECTUI_TOKEN` to the MCP process via the client's secret settings and explicitly call `get_source` with `{"id":"chat-composer","source":"upstream"}`. This requests the default registry file and returns it to the client. Do not share tokens or redistribute Pro source. See [license](https://www.affectui.com/license) and [terms](https://www.affectui.com/terms).

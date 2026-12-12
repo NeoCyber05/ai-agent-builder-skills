@@ -1,4 +1,1186 @@
-System.register([],(function(n,e){"use strict";return{execute:(function(){n("t",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+System.register([],(function(n,e){"use strict";return{execute:(function(){n("l",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+/*
+ * Logo Marquee (clean) – the endless "Trusted by" strip for landing pages, in a single self-contained file.
+ * A calm white section: smaller marks in a quiet gray, generous even spacing instead of any lines, and long, soft
+ * edge fades. Every row repeats its logos as often as the width needs and slides by a measured set width, so the
+ * wrap has no gap and no jump. Speed is in px per second, the same on a phone and on a wide screen. One
+ * requestAnimationFrame loop owns a velocity per row: hovering or focusing the strip eases it down to a stop,
+ * leaving speeds it back up, and dragging or swiping scrubs it with inertia before it settles back into its own
+ * pace. Only the logo under the pointer lifts to its brand colour. It only runs while on screen, and
+ * prefers-reduced-motion shows a static, wrapping row instead. The styles are injected below.
+ */
+
+export type MarqueeLogo = {
+  /** Brand name – the accessible name, and the visible label when \`labels\` is on */
+  name: string;
+  /** The mark, ideally an <svg> with fill="currentColor" so it follows the muted colour */
+  svg?: ReactNode;
+  /** An image instead of \`svg\` (shown grayscale until hovered when \`grayscale\` is on) */
+  src?: string;
+  /** Brand colour the mark lifts to on hover, e.g. "#635BFF" – leave out for black marks like Vercel or GitHub */
+  color?: string;
+  /** Optical size correction, e.g. 0.9 for a heavy round mark – 1 by default */
+  scale?: number;
+  /** Turns the logo into a link */
+  href?: string;
+};
+
+export type LogoMarqueeProps = {
+  logos: MarqueeLogo[];
+  /** Pixels per second, independent of the strip's width */
+  speed?: number;
+  /** Which way the first row runs; a second row runs the other way */
+  direction?: "left" | "right";
+  /** 1, or 2 for a second row in the opposite direction (the logos are split between the rows) */
+  rows?: 1 | 2;
+  /** Space between logos in px (smaller on narrow containers) */
+  gap?: number;
+  /** Ease to a stop while the pointer is over the strip or it has keyboard focus */
+  pauseOnHover?: boolean;
+  /** Muted, colourless logos that lift to full colour on hover */
+  grayscale?: boolean;
+  /** Show the brand name under each mark or beside it, like a wordmark */
+  labels?: "none" | "below" | "beside";
+  /** Accessible name of the strip */
+  label?: string;
+  className?: string;
+};
+
+type Row = {
+  logos: MarqueeLogo[];
+  /** Run direction: 1 = content moves left, -1 = right */
+  dir: 1 | -1;
+};
+
+/** Motion state of one row, kept outside React so the loop never re-renders */
+type RowState = {
+  x: number;
+  v: number;
+  /** Width of one set, including its trailing gap – the wrap distance */
+  w: number;
+  drag: null | { id: number; lastX: number; lastT: number; moved: number; captured: boolean };
+  /** Pending nudge (px) to bring a focused logo into view */
+  seek: number;
+};
+
+/** First letter of a name as a whole grapheme, so "🦊 Fox" gives 🦊 and "Ølafur" gives Ø */
+function initial(name: string) {
+  const text = name.trim();
+  if (!text) return "?";
+  const first =
+    typeof Intl !== "undefined" && "Segmenter" in Intl
+      ? new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)[Symbol.iterator]().next().value?.segment
+      : Array.from(text)[0];
+  return (first ?? "?").toLocaleUpperCase();
+}
+
+/**
+ * The mark: the svg, else the image, else – when there is no visible name next to it – a letter tile, so a logo
+ * without artwork (or with an image that fails to load) never leaves an empty gap in the strip.
+ */
+function Mark({ logo, named }: { logo: MarqueeLogo; named: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const mark = logo.svg ?? (logo.src && !failed ? <img src={logo.src} alt="" draggable={false} onError={() => setFailed(true)} /> : null);
+  if (!mark && named) return null;
+  return (
+    <span className="ui-lmc__mark" aria-hidden="true">
+      {mark ?? <span className="ui-lmc__tile">{initial(logo.name)}</span>}
+    </span>
+  );
+}
+
+const mod = (n: number, m: number) => (m > 0 ? ((n % m) + m) % m : 0);
+const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+
+export function LogoMarquee({
+  logos,
+  speed = 40,
+  direction = "left",
+  rows = 1,
+  gap = 56,
+  pauseOnHover = true,
+  grayscale = true,
+  labels = "none",
+  label = "Logos of companies using the product",
+  className,
+}: LogoMarqueeProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const tracks = useRef<(HTMLDivElement | null)[]>([]);
+  const sets = useRef<(HTMLUListElement | null)[]>([]);
+  const views = useRef<(HTMLDivElement | null)[]>([]);
+  const state = useRef<RowState[]>([]);
+  const hover = useRef(false);
+  const focus = useRef(false);
+  const [copies, setCopies] = useState<number[]>([]);
+  const [reduced, setReduced] = useState(false);
+
+  // Two rows split the logos alternately, so each row shows different brands
+  const split: Row[] =
+    rows === 2 && logos.length > 1
+      ? [
+          { logos: logos.filter((_, i) => i % 2 === 0), dir: direction === "left" ? 1 : -1 },
+          { logos: logos.filter((_, i) => i % 2 === 1), dir: direction === "left" ? -1 : 1 },
+        ]
+      : [{ logos, dir: direction === "left" ? 1 : -1 }];
+
+  // Latest props for the loop without restarting it
+  const live = useRef({ speed, pauseOnHover, split });
+  live.current = { speed, pauseOnHover, split };
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  // Measure every row: one set's width and how many copies cover the viewport plus one wrap
+  useEffect(() => {
+    if (reduced) return;
+    const measure = () => {
+      const next = split.map((_, i) => {
+        const set = sets.current[i];
+        const view = views.current[i];
+        if (!set || !view) return 2;
+        const w = set.getBoundingClientRect().width;
+        const s = (state.current[i] ??= { x: i * w * 0.5, v: 0, w, drag: null, seek: 0 });
+        // Keep the same spot within the set when the width changes (container query, font load)
+        if (s.w > 0 && w > 0 && s.w !== w) s.x = (s.x / s.w) * w;
+        s.w = w;
+        return w > 0 ? Math.ceil(view.clientWidth / w) + 1 : 2;
+      });
+      setCopies((prev) => (prev.length === next.length && prev.every((c, i) => c === next[i]) ? prev : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const el of [...sets.current, ...views.current]) if (el) ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced, split.length, logos, gap, labels]);
+
+  // The loop: one velocity per row that eases toward its target, so stops and starts are never abrupt
+  useEffect(() => {
+    const el = root.current;
+    if (reduced || !el) return;
+    let raf = 0;
+    let last = 0;
+    let visible = false;
+
+    const frame = (now: number) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      const { speed, pauseOnHover, split } = live.current;
+      const stopped = pauseOnHover && (hover.current || focus.current);
+      split.forEach((row, i) => {
+        const s = state.current[i];
+        const track = tracks.current[i];
+        if (!s || !track || s.w <= 0) return;
+        if (!s.drag) {
+          const target = stopped ? 0 : speed * row.dir;
+          // A fling coasts out; slowing down for hover is a little quicker than winding back up
+          const fling = Math.abs(s.v - target) > Math.max(120, speed * 2);
+          const tau = fling ? 0.55 : stopped ? 0.32 : 0.7;
+          s.v += (target - s.v) * (1 - Math.exp(-dt / tau));
+          s.x += s.v * dt;
+          if (s.seek) {
+            const step = s.seek * (1 - Math.exp(-dt / 0.12));
+            s.x += step;
+            s.seek = Math.abs(s.seek - step) < 0.5 ? 0 : s.seek - step;
+          }
+        }
+        s.x = mod(s.x, s.w);
+        track.style.transform = \`translate3d(\${-s.x}px, 0, 0)\`;
+      });
+      raf = visible ? requestAnimationFrame(frame) : 0;
+    };
+
+    // Runs only while on screen
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !raf) {
+        last = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [reduced]);
+
+  /* ---------- Drag / swipe ---------- */
+
+  const onPointerDown = (i: number) => (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = state.current[i];
+    if (!s || (e.pointerType === "mouse" && e.button !== 0)) return;
+    s.drag = { id: e.pointerId, lastX: e.clientX, lastT: e.timeStamp, moved: 0, captured: false };
+    s.v = 0;
+  };
+
+  const onPointerMove = (i: number) => (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = state.current[i];
+    const d = s?.drag;
+    if (!s || !d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.lastX;
+    const dt = Math.max(1, e.timeStamp - d.lastT) / 1000;
+    d.moved += Math.abs(dx);
+    // Capture only once it is clearly a drag, so plain clicks on links still work
+    if (!d.captured && d.moved > 4) {
+      d.captured = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      e.currentTarget.setAttribute("data-dragging", "");
+    }
+    s.x -= dx;
+    // Smoothed release velocity in px/s
+    s.v = s.v * 0.6 + (-dx / dt) * 0.4;
+    d.lastX = e.clientX;
+    d.lastT = e.timeStamp;
+  };
+
+  const onPointerUp = (i: number) => (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = state.current[i];
+    const d = s?.drag;
+    if (!s || !d || d.id !== e.pointerId) return;
+    // A pause before letting go means no fling
+    if (e.timeStamp - d.lastT > 80) s.v = 0;
+    s.v = clamp(s.v, -2400, 2400);
+    s.drag = null;
+    e.currentTarget.removeAttribute("data-dragging");
+    if (d.captured) {
+      // Swallow the click that ends a drag, so a link under the pointer doesn't open
+      const view = e.currentTarget;
+      const stop = (ev: MouseEvent) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      view.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => view.removeEventListener("click", stop, { capture: true }), 0);
+    }
+  };
+
+  /* ---------- Keyboard: a focused logo is nudged into view ---------- */
+
+  const onFocusItem = (i: number) => (e: React.FocusEvent<HTMLElement>) => {
+    const s = state.current[i];
+    const view = views.current[i];
+    if (reduced || !s || !view) return;
+    const v = view.getBoundingClientRect();
+    const r = e.currentTarget.getBoundingClientRect();
+    const pad = Math.min(96, v.width * 0.15);
+    if (r.left < v.left + pad) s.seek = r.left - (v.left + pad);
+    else if (r.right > v.right - pad) s.seek = r.right - (v.right - pad);
+  };
+
+  const item = (logo: MarqueeLogo, i: number, interactive: boolean, index: number) => {
+    const body = (
+      <>
+        <Mark logo={logo} named={labels !== "none"} />
+        {labels !== "none" ? (
+          <span className="ui-lmc__name" title={logo.name}>
+            {logo.name}
+          </span>
+        ) : (
+          <span className="ui-lmc__sr">{logo.name}</span>
+        )}
+      </>
+    );
+    return (
+      <li
+        // Index in the key too – two logos may share a name
+        key={\`\${index}-\${logo.name}\`}
+        className="ui-lmc__item"
+        style={{ "--ui-lmc-brand": logo.color, "--ui-lmc-scale": logo.scale } as CSSProperties}
+      >
+        {logo.href ? (
+          <a
+            className="ui-lmc__link"
+            href={logo.href}
+            draggable={false}
+            tabIndex={interactive ? undefined : -1}
+            onFocus={interactive ? onFocusItem(i) : undefined}
+          >
+            {body}
+          </a>
+        ) : (
+          <span className="ui-lmc__link">{body}</span>
+        )}
+      </li>
+    );
+  };
+
+  /* ---------- Keyboard: arrows step between linked logos, or scrub a strip without links ---------- */
+
+  const hasLinks = logos.some((l) => l.href);
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const back = e.key === "ArrowLeft";
+    if (e.target instanceof HTMLAnchorElement) {
+      const list = Array.from(e.target.closest("ul")?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? []);
+      const next = list[list.indexOf(e.target) + (back ? -1 : 1)];
+      if (next) {
+        e.preventDefault();
+        next.focus();
+      }
+      return;
+    }
+    if (reduced || e.target !== e.currentTarget) return;
+    e.preventDefault();
+    for (const s of state.current) if (s) s.seek += back ? -160 : 160;
+  };
+
+  // Nothing to show – no empty, labelled region
+  if (logos.length === 0) return null;
+
+  const vars = { "--ui-lmc-gap": \`\${gap}px\` } as CSSProperties;
+  const cls = ["ui-lmc", className].filter(Boolean).join(" ");
+
+  return (
+    <>
+      <style href="ui-logo-marquee-clean" precedence="default">
+        {css}
+      </style>
+      <div
+        ref={root}
+        className={cls}
+        style={vars}
+        role="region"
+        aria-label={label}
+        // Without links the strip itself is one tab stop: focus pauses it and the arrows scrub it
+        tabIndex={!hasLinks && !reduced ? 0 : undefined}
+        onKeyDown={onKeyDown}
+        data-labels={labels}
+        data-grayscale={grayscale || undefined}
+        data-static={reduced || undefined}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "touch") hover.current = true;
+        }}
+        onPointerLeave={() => (hover.current = false)}
+        // Keyboard focus stops the strip; a mouse click that focuses a link does not
+        onFocus={(e) => (focus.current = e.target.matches(":focus-visible"))}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focus.current = false;
+        }}
+      >
+        {reduced ? (
+          // Reduced motion: one calm, wrapping row – nothing moves
+          <ul className="ui-lmc__wrap">{logos.map((l, k) => item(l, 0, true, k))}</ul>
+        ) : (
+          split.map((row, i) => (
+            <div
+              key={i}
+              ref={(n) => {
+                views.current[i] = n;
+              }}
+              className="ui-lmc__row"
+              onPointerDown={onPointerDown(i)}
+              onPointerMove={onPointerMove(i)}
+              onPointerUp={onPointerUp(i)}
+              onPointerCancel={onPointerUp(i)}
+            >
+              <div
+                ref={(n) => {
+                  tracks.current[i] = n;
+                }}
+                className="ui-lmc__track"
+              >
+                {Array.from({ length: Math.max(2, copies[i] ?? 2) }, (_, c) => (
+                  <ul
+                    key={c}
+                    ref={
+                      c === 0
+                        ? (n) => {
+                            sets.current[i] = n;
+                          }
+                        : undefined
+                    }
+                    className="ui-lmc__set"
+                    // Only the first set is read out and reachable by Tab; the copies are decoration
+                    aria-hidden={c > 0 || undefined}
+                    inert={c > 0 || undefined}
+                  >
+                    {row.logos.map((l, k) => item(l, i, c === 0, k))}
+                  </ul>
+                ))}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </>
+  );
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+.ui-lmc {
+  --ui-lmc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-lmc-h: 24px;
+  --ui-lmc-g: var(--ui-lmc-gap, 56px);
+  --ui-lmc-row-gap: 24px;
+  --ui-lmc-fade: min(20%, 168px);
+  --ui-lmc-muted: rgba(0, 0, 0, 0.36);
+  --ui-lmc-ink: rgba(0, 0, 0, 0.88);
+  --ui-lmc-label: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-lmc-dim: 0.6;
+  --ui-lmc-accent: var(--aui-info, #0070d6);
+  --ui-lmc-tile: #fff;
+  --ui-lmc-tile-ink: rgba(0, 0, 0, 0.61);
+  --ui-lmc-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --ui-lmc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  container-type: inline-size;
+  display: grid;
+  gap: var(--ui-lmc-row-gap);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+.ui-lmc *, .ui-lmc *::before, .ui-lmc *::after { box-sizing: border-box; }
+/* Narrow containers (phones): smaller logos, tighter gaps */
+@container (max-width: 520px) {
+  .ui-lmc__row, .ui-lmc__wrap { --ui-lmc-h: 20px; --ui-lmc-g: calc(var(--ui-lmc-gap, 56px) * 0.62); }
+  .ui-lmc { --ui-lmc-row-gap: 20px; }
+}
+
+.ui-lmc__row {
+  overflow: hidden;
+  /* Vertical page scroll stays native; horizontal swipes scrub the strip */
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  /* A long, eased fade – the marks dissolve into the white instead of hitting an edge */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.35) calc(var(--ui-lmc-fade) * 0.4), #000 var(--ui-lmc-fade), #000 calc(100% - var(--ui-lmc-fade)), rgba(0, 0, 0, 0.35) calc(100% - var(--ui-lmc-fade) * 0.4), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.35) calc(var(--ui-lmc-fade) * 0.4), #000 var(--ui-lmc-fade), #000 calc(100% - var(--ui-lmc-fade)), rgba(0, 0, 0, 0.35) calc(100% - var(--ui-lmc-fade) * 0.4), transparent 100%);
+  /* Room for focus rings so they aren't clipped */
+  padding-block: 8px;
+}
+.ui-lmc__row[data-dragging] { cursor: grabbing; }
+.ui-lmc__track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.ui-lmc__set,
+.ui-lmc__wrap {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-lmc__set { flex: none; }
+/* Every logo carries its gap on the right, so one set's width is exactly the wrap distance */
+.ui-lmc__item { flex: none; margin-inline-end: var(--ui-lmc-g); }
+
+.ui-lmc__link {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ui-lmc-h) * 0.36);
+  border-radius: 6px;
+  color: var(--ui-lmc-muted);
+  text-decoration: none;
+  transition: color 240ms var(--ui-lmc-ease), opacity 240ms var(--ui-lmc-ease);
+  -webkit-user-drag: none;
+}
+.ui-lmc[data-labels="below"] .ui-lmc__link { flex-direction: column; gap: 8px; }
+.ui-lmc:focus-visible { outline: 2px solid var(--ui-lmc-focus); outline-offset: -2px; }
+.ui-lmc__link:focus-visible { outline: 2px solid var(--ui-lmc-focus); outline-offset: 2px; }
+
+/* Consistent optical height: every mark fills the same box, nudged by its own scale */
+.ui-lmc__mark {
+  display: grid;
+  place-items: center;
+  height: var(--ui-lmc-h);
+  transition: color 240ms var(--ui-lmc-ease);
+}
+.ui-lmc__mark > svg,
+.ui-lmc__mark > img {
+  display: block;
+  height: calc(var(--ui-lmc-h) * var(--ui-lmc-scale, 1));
+  width: auto;
+  max-width: calc(var(--ui-lmc-h) * 5);
+  pointer-events: none;
+}
+.ui-lmc__name {
+  /* A long company name ends in an ellipsis; the full name is in the title */
+  max-width: calc(var(--ui-lmc-h) * 9);
+  overflow: hidden;
+  font-size: calc(var(--ui-lmc-h) * 0.66);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* A logo without artwork: a small white tile with a hairline shadow and its first letter */
+.ui-lmc__tile {
+  display: grid;
+  place-items: center;
+  width: var(--ui-lmc-h);
+  height: var(--ui-lmc-h);
+  border-radius: 6px;
+  background: var(--ui-lmc-tile);
+  box-shadow: var(--ui-lmc-shadow);
+  color: var(--ui-lmc-tile-ink);
+  font-size: calc(var(--ui-lmc-h) * 0.5);
+  font-weight: 500;
+  line-height: 1;
+}
+.ui-lmc[data-labels="below"] .ui-lmc__name {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0;
+  color: var(--ui-lmc-label);
+}
+.ui-lmc__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Grayscale: quiet gray marks, images without colour – the hovered logo lifts to its brand colour */
+.ui-lmc[data-grayscale] .ui-lmc__mark > img { filter: grayscale(1); opacity: 0.5; transition: filter 240ms var(--ui-lmc-ease), opacity 240ms var(--ui-lmc-ease); }
+.ui-lmc:not([data-grayscale]) .ui-lmc__mark { color: var(--ui-lmc-brand, var(--ui-lmc-ink)); }
+.ui-lmc:not([data-grayscale]) .ui-lmc__link { color: var(--ui-lmc-ink); }
+@media (hover: hover) {
+  .ui-lmc__link:hover,
+  .ui-lmc__link:focus-visible { color: var(--ui-lmc-ink); }
+  .ui-lmc[data-grayscale] .ui-lmc__link:hover .ui-lmc__mark,
+  .ui-lmc[data-grayscale] .ui-lmc__link:focus-visible .ui-lmc__mark { color: var(--ui-lmc-brand, var(--ui-lmc-ink)); }
+  .ui-lmc[data-grayscale] .ui-lmc__link:hover img { filter: none; opacity: 1; }
+  /* Full colour: the others step back while one is hovered */
+  .ui-lmc:not([data-grayscale]) .ui-lmc__set:has(.ui-lmc__link:hover) .ui-lmc__link:not(:hover) { opacity: var(--ui-lmc-dim); }
+  /* No colour flicker under the pointer while scrubbing */
+  .ui-lmc[data-grayscale] .ui-lmc__row[data-dragging] .ui-lmc__link { color: var(--ui-lmc-muted); }
+  .ui-lmc[data-grayscale] .ui-lmc__row[data-dragging] .ui-lmc__mark { color: inherit; }
+}
+
+/* Reduced motion: a static, centred, wrapping row */
+.ui-lmc__wrap {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: calc(var(--ui-lmc-g) * 0.5);
+  padding: 8px 16px;
+}
+.ui-lmc__wrap .ui-lmc__item { margin-inline: calc(var(--ui-lmc-g) * 0.5); }
+
+@media (pointer: coarse) {
+  /* Bigger touch targets for linked logos */
+  a.ui-lmc__link { min-height: 44px; padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-lmc__link, .ui-lmc__mark, .ui-lmc__mark > img { transition: none; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-lmc {
+  --ui-lmc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+  --ui-lmc-muted: rgba(255, 255, 255, 0.4);
+  --ui-lmc-ink: rgba(255, 255, 255, 0.88);
+  --ui-lmc-label: var(--aui-muted, rgba(255, 255, 255, 0.45));
+  --ui-lmc-accent: var(--aui-info, #4fb0fe);
+  --ui-lmc-tile: #1c1c1e;
+  --ui-lmc-tile-ink: rgba(255, 255, 255, 0.61);
+  --ui-lmc-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("a",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+/*
+ * Logo Marquee – the endless "Trusted by" strip for landing pages, in a single self-contained file.
+ * Every row repeats its logos as often as the width needs and slides by a measured set width, so the wrap has no
+ * gap and no jump. Speed is in px per second, the same on a phone and on a wide screen. One requestAnimationFrame
+ * loop owns a velocity per row: hovering or focusing the strip eases it down to a stop, leaving speeds it back up,
+ * and dragging or swiping scrubs it with inertia before it settles back into its own pace. Logos sit muted and
+ * monochrome; the one under the pointer lifts to full colour. It only runs while on screen, and
+ * prefers-reduced-motion shows a static, wrapping row instead. The styles are injected below.
+ */
+
+export type MarqueeLogo = {
+  /** Brand name – the accessible name, and the visible label when \`labels\` is on */
+  name: string;
+  /** The mark, ideally an <svg> with fill="currentColor" so it follows the muted colour */
+  svg?: ReactNode;
+  /** An image instead of \`svg\` (shown grayscale until hovered when \`grayscale\` is on) */
+  src?: string;
+  /** Brand colour the mark lifts to on hover, e.g. "#635BFF" – leave out for black marks like Vercel or GitHub */
+  color?: string;
+  /** Optical size correction, e.g. 0.9 for a heavy round mark – 1 by default */
+  scale?: number;
+  /** Turns the logo into a link */
+  href?: string;
+};
+
+export type LogoMarqueeProps = {
+  logos: MarqueeLogo[];
+  /** Pixels per second, independent of the strip's width */
+  speed?: number;
+  /** Which way the first row runs; a second row runs the other way */
+  direction?: "left" | "right";
+  /** 1, or 2 for a second row in the opposite direction (the logos are split between the rows) */
+  rows?: 1 | 2;
+  /** Space between logos in px (smaller on narrow containers) */
+  gap?: number;
+  /** Ease to a stop while the pointer is over the strip or it has keyboard focus */
+  pauseOnHover?: boolean;
+  /** Muted, colourless logos that lift to full colour on hover */
+  grayscale?: boolean;
+  /** Show the brand name under each mark or beside it, like a wordmark */
+  labels?: "none" | "below" | "beside";
+  /** Accessible name of the strip */
+  label?: string;
+  className?: string;
+};
+
+type Row = {
+  logos: MarqueeLogo[];
+  /** Run direction: 1 = content moves left, -1 = right */
+  dir: 1 | -1;
+};
+
+/** Motion state of one row, kept outside React so the loop never re-renders */
+type RowState = {
+  x: number;
+  v: number;
+  /** Width of one set, including its trailing gap – the wrap distance */
+  w: number;
+  drag: null | { id: number; lastX: number; lastT: number; moved: number; captured: boolean };
+  /** Pending nudge (px) to bring a focused logo into view */
+  seek: number;
+};
+
+/** First letter of a name as a whole grapheme, so "🦊 Fox" gives 🦊 and "Ølafur" gives Ø */
+function initial(name: string) {
+  const text = name.trim();
+  if (!text) return "?";
+  const first =
+    typeof Intl !== "undefined" && "Segmenter" in Intl
+      ? new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)[Symbol.iterator]().next().value?.segment
+      : Array.from(text)[0];
+  return (first ?? "?").toLocaleUpperCase();
+}
+
+/**
+ * The mark: the svg, else the image, else – when there is no visible name next to it – a letter tile, so a logo
+ * without artwork (or with an image that fails to load) never leaves an empty gap in the strip.
+ */
+function Mark({ logo, named }: { logo: MarqueeLogo; named: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const mark = logo.svg ?? (logo.src && !failed ? <img src={logo.src} alt="" draggable={false} onError={() => setFailed(true)} /> : null);
+  if (!mark && named) return null;
+  return (
+    <span className="ui-lm__mark" aria-hidden="true">
+      {mark ?? <span className="ui-lm__tile">{initial(logo.name)}</span>}
+    </span>
+  );
+}
+
+const mod = (n: number, m: number) => (m > 0 ? ((n % m) + m) % m : 0);
+const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+
+export function LogoMarquee({
+  logos,
+  speed = 40,
+  direction = "left",
+  rows = 1,
+  gap = 56,
+  pauseOnHover = true,
+  grayscale = true,
+  labels = "none",
+  label = "Logos of companies using the product",
+  className,
+}: LogoMarqueeProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const tracks = useRef<(HTMLDivElement | null)[]>([]);
+  const sets = useRef<(HTMLUListElement | null)[]>([]);
+  const views = useRef<(HTMLDivElement | null)[]>([]);
+  const state = useRef<RowState[]>([]);
+  const hover = useRef(false);
+  const focus = useRef(false);
+  const [copies, setCopies] = useState<number[]>([]);
+  const [reduced, setReduced] = useState(false);
+
+  // Two rows split the logos alternately, so each row shows different brands
+  const split: Row[] =
+    rows === 2 && logos.length > 1
+      ? [
+          { logos: logos.filter((_, i) => i % 2 === 0), dir: direction === "left" ? 1 : -1 },
+          { logos: logos.filter((_, i) => i % 2 === 1), dir: direction === "left" ? -1 : 1 },
+        ]
+      : [{ logos, dir: direction === "left" ? 1 : -1 }];
+
+  // Latest props for the loop without restarting it
+  const live = useRef({ speed, pauseOnHover, split });
+  live.current = { speed, pauseOnHover, split };
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  // Measure every row: one set's width and how many copies cover the viewport plus one wrap
+  useEffect(() => {
+    if (reduced) return;
+    const measure = () => {
+      const next = split.map((_, i) => {
+        const set = sets.current[i];
+        const view = views.current[i];
+        if (!set || !view) return 2;
+        const w = set.getBoundingClientRect().width;
+        const s = (state.current[i] ??= { x: i * w * 0.5, v: 0, w, drag: null, seek: 0 });
+        // Keep the same spot within the set when the width changes (container query, font load)
+        if (s.w > 0 && w > 0 && s.w !== w) s.x = (s.x / s.w) * w;
+        s.w = w;
+        return w > 0 ? Math.ceil(view.clientWidth / w) + 1 : 2;
+      });
+      setCopies((prev) => (prev.length === next.length && prev.every((c, i) => c === next[i]) ? prev : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const el of [...sets.current, ...views.current]) if (el) ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced, split.length, logos, gap, labels]);
+
+  // The loop: one velocity per row that eases toward its target, so stops and starts are never abrupt
+  useEffect(() => {
+    const el = root.current;
+    if (reduced || !el) return;
+    let raf = 0;
+    let last = 0;
+    let visible = false;
+
+    const frame = (now: number) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      const { speed, pauseOnHover, split } = live.current;
+      const stopped = pauseOnHover && (hover.current || focus.current);
+      split.forEach((row, i) => {
+        const s = state.current[i];
+        const track = tracks.current[i];
+        if (!s || !track || s.w <= 0) return;
+        if (!s.drag) {
+          const target = stopped ? 0 : speed * row.dir;
+          // A fling coasts out; slowing down for hover is a little quicker than winding back up
+          const fling = Math.abs(s.v - target) > Math.max(120, speed * 2);
+          const tau = fling ? 0.55 : stopped ? 0.32 : 0.7;
+          s.v += (target - s.v) * (1 - Math.exp(-dt / tau));
+          s.x += s.v * dt;
+          if (s.seek) {
+            const step = s.seek * (1 - Math.exp(-dt / 0.12));
+            s.x += step;
+            s.seek = Math.abs(s.seek - step) < 0.5 ? 0 : s.seek - step;
+          }
+        }
+        s.x = mod(s.x, s.w);
+        track.style.transform = \`translate3d(\${-s.x}px, 0, 0)\`;
+      });
+      raf = visible ? requestAnimationFrame(frame) : 0;
+    };
+
+    // Runs only while on screen
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !raf) {
+        last = 0;
+        raf = requestAnimationFrame(frame);
+      }
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [reduced]);
+
+  /* ---------- Drag / swipe ---------- */
+
+  const onPointerDown = (i: number) => (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = state.current[i];
+    if (!s || (e.pointerType === "mouse" && e.button !== 0)) return;
+    s.drag = { id: e.pointerId, lastX: e.clientX, lastT: e.timeStamp, moved: 0, captured: false };
+    s.v = 0;
+  };
+
+  const onPointerMove = (i: number) => (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = state.current[i];
+    const d = s?.drag;
+    if (!s || !d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.lastX;
+    const dt = Math.max(1, e.timeStamp - d.lastT) / 1000;
+    d.moved += Math.abs(dx);
+    // Capture only once it is clearly a drag, so plain clicks on links still work
+    if (!d.captured && d.moved > 4) {
+      d.captured = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      e.currentTarget.setAttribute("data-dragging", "");
+    }
+    s.x -= dx;
+    // Smoothed release velocity in px/s
+    s.v = s.v * 0.6 + (-dx / dt) * 0.4;
+    d.lastX = e.clientX;
+    d.lastT = e.timeStamp;
+  };
+
+  const onPointerUp = (i: number) => (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = state.current[i];
+    const d = s?.drag;
+    if (!s || !d || d.id !== e.pointerId) return;
+    // A pause before letting go means no fling
+    if (e.timeStamp - d.lastT > 80) s.v = 0;
+    s.v = clamp(s.v, -2400, 2400);
+    s.drag = null;
+    e.currentTarget.removeAttribute("data-dragging");
+    if (d.captured) {
+      // Swallow the click that ends a drag, so a link under the pointer doesn't open
+      const view = e.currentTarget;
+      const stop = (ev: MouseEvent) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      view.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(() => view.removeEventListener("click", stop, { capture: true }), 0);
+    }
+  };
+
+  /* ---------- Keyboard: a focused logo is nudged into view ---------- */
+
+  const onFocusItem = (i: number) => (e: React.FocusEvent<HTMLElement>) => {
+    const s = state.current[i];
+    const view = views.current[i];
+    if (reduced || !s || !view) return;
+    const v = view.getBoundingClientRect();
+    const r = e.currentTarget.getBoundingClientRect();
+    const pad = Math.min(96, v.width * 0.15);
+    if (r.left < v.left + pad) s.seek = r.left - (v.left + pad);
+    else if (r.right > v.right - pad) s.seek = r.right - (v.right - pad);
+  };
+
+  const item = (logo: MarqueeLogo, i: number, interactive: boolean, index: number) => {
+    const body = (
+      <>
+        <Mark logo={logo} named={labels !== "none"} />
+        {labels !== "none" ? (
+          <span className="ui-lm__name" title={logo.name}>
+            {logo.name}
+          </span>
+        ) : (
+          <span className="ui-lm__sr">{logo.name}</span>
+        )}
+      </>
+    );
+    return (
+      <li
+        // Index in the key too – two logos may share a name
+        key={\`\${index}-\${logo.name}\`}
+        className="ui-lm__item"
+        style={{ "--ui-lm-brand": logo.color, "--ui-lm-scale": logo.scale } as CSSProperties}
+      >
+        {logo.href ? (
+          <a
+            className="ui-lm__link"
+            href={logo.href}
+            draggable={false}
+            tabIndex={interactive ? undefined : -1}
+            onFocus={interactive ? onFocusItem(i) : undefined}
+          >
+            {body}
+          </a>
+        ) : (
+          <span className="ui-lm__link">{body}</span>
+        )}
+      </li>
+    );
+  };
+
+  /* ---------- Keyboard: arrows step between linked logos, or scrub a strip without links ---------- */
+
+  const hasLinks = logos.some((l) => l.href);
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const back = e.key === "ArrowLeft";
+    if (e.target instanceof HTMLAnchorElement) {
+      const list = Array.from(e.target.closest("ul")?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? []);
+      const next = list[list.indexOf(e.target) + (back ? -1 : 1)];
+      if (next) {
+        e.preventDefault();
+        next.focus();
+      }
+      return;
+    }
+    if (reduced || e.target !== e.currentTarget) return;
+    e.preventDefault();
+    for (const s of state.current) if (s) s.seek += back ? -160 : 160;
+  };
+
+  // Nothing to show – no empty, labelled region
+  if (logos.length === 0) return null;
+
+  const vars = { "--ui-lm-gap": \`\${gap}px\` } as CSSProperties;
+  const cls = ["ui-lm", className].filter(Boolean).join(" ");
+
+  return (
+    <>
+      <style href="ui-logo-marquee" precedence="default">
+        {css}
+      </style>
+      <div
+        ref={root}
+        className={cls}
+        style={vars}
+        role="region"
+        aria-label={label}
+        // Without links the strip itself is one tab stop: focus pauses it and the arrows scrub it
+        tabIndex={!hasLinks && !reduced ? 0 : undefined}
+        onKeyDown={onKeyDown}
+        data-labels={labels}
+        data-grayscale={grayscale || undefined}
+        data-static={reduced || undefined}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== "touch") hover.current = true;
+        }}
+        onPointerLeave={() => (hover.current = false)}
+        // Keyboard focus stops the strip; a mouse click that focuses a link does not
+        onFocus={(e) => (focus.current = e.target.matches(":focus-visible"))}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focus.current = false;
+        }}
+      >
+        {reduced ? (
+          // Reduced motion: one calm, wrapping row – nothing moves
+          <ul className="ui-lm__wrap">{logos.map((l, k) => item(l, 0, true, k))}</ul>
+        ) : (
+          split.map((row, i) => (
+            <div
+              key={i}
+              ref={(n) => {
+                views.current[i] = n;
+              }}
+              className="ui-lm__row"
+              onPointerDown={onPointerDown(i)}
+              onPointerMove={onPointerMove(i)}
+              onPointerUp={onPointerUp(i)}
+              onPointerCancel={onPointerUp(i)}
+            >
+              <div
+                ref={(n) => {
+                  tracks.current[i] = n;
+                }}
+                className="ui-lm__track"
+              >
+                {Array.from({ length: Math.max(2, copies[i] ?? 2) }, (_, c) => (
+                  <ul
+                    key={c}
+                    ref={
+                      c === 0
+                        ? (n) => {
+                            sets.current[i] = n;
+                          }
+                        : undefined
+                    }
+                    className="ui-lm__set"
+                    // Only the first set is read out and reachable by Tab; the copies are decoration
+                    aria-hidden={c > 0 || undefined}
+                    inert={c > 0 || undefined}
+                  >
+                    {row.logos.map((l, k) => item(l, i, c === 0, k))}
+                  </ul>
+                ))}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </>
+  );
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+.ui-lm {
+  --ui-lm-h: 28px;
+  --ui-lm-g: var(--ui-lm-gap, 56px);
+  --ui-lm-row-gap: 20px;
+  --ui-lm-fade: min(14%, 120px);
+  --ui-lm-muted: #9a9a9a;
+  --ui-lm-ink: #171717;
+  --ui-lm-label: var(--aui-muted, #8f8f8f);
+  --ui-lm-dim: 0.75;
+  --ui-lm-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-lm-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  container-type: inline-size;
+  display: grid;
+  gap: var(--ui-lm-row-gap);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+/* Narrow containers (phones): smaller logos, tighter gaps */
+@container (max-width: 520px) {
+  .ui-lm__row, .ui-lm__wrap { --ui-lm-h: 22px; --ui-lm-g: calc(var(--ui-lm-gap, 56px) * 0.62); }
+}
+
+.ui-lm__row {
+  overflow: hidden;
+  /* Vertical page scroll stays native; horizontal swipes scrub the strip */
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--ui-lm-fade), #000 calc(100% - var(--ui-lm-fade)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--ui-lm-fade), #000 calc(100% - var(--ui-lm-fade)), transparent);
+  /* Room for focus rings so they aren't clipped */
+  padding-block: 6px;
+}
+.ui-lm__row[data-dragging] { cursor: grabbing; }
+.ui-lm__track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.ui-lm__set,
+.ui-lm__wrap {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-lm__set { flex: none; }
+/* Every logo carries its gap on the right, so one set's width is exactly the wrap distance */
+.ui-lm__item { flex: none; margin-inline-end: var(--ui-lm-g); }
+
+.ui-lm__link {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ui-lm-h) * 0.32);
+  border-radius: 8px;
+  color: var(--ui-lm-muted);
+  text-decoration: none;
+  transition: color 260ms var(--ui-lm-ease), opacity 260ms var(--ui-lm-ease), filter 260ms var(--ui-lm-ease);
+  -webkit-user-drag: none;
+}
+.ui-lm[data-labels="below"] .ui-lm__link { flex-direction: column; gap: 8px; }
+.ui-lm:focus-visible { outline: 2px solid var(--ui-lm-focus); outline-offset: -2px; }
+.ui-lm__link:focus-visible { outline: 2px solid var(--ui-lm-focus); outline-offset: 2px; }
+
+/* Consistent optical height: every mark fills the same box, nudged by its own scale */
+.ui-lm__mark {
+  display: grid;
+  place-items: center;
+  height: var(--ui-lm-h);
+  transition: color 260ms var(--ui-lm-ease);
+}
+.ui-lm__mark > svg,
+.ui-lm__mark > img {
+  display: block;
+  height: calc(var(--ui-lm-h) * var(--ui-lm-scale, 1));
+  width: auto;
+  max-width: calc(var(--ui-lm-h) * 5);
+  pointer-events: none;
+}
+.ui-lm__name {
+  /* A long company name ends in an ellipsis; the full name is in the title */
+  max-width: calc(var(--ui-lm-h) * 9);
+  overflow: hidden;
+  font-size: calc(var(--ui-lm-h) * 0.68);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ui-lm__tile {
+  display: grid;
+  place-items: center;
+  width: var(--ui-lm-h);
+  height: var(--ui-lm-h);
+  border-radius: calc(var(--ui-lm-h) * 0.26);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: calc(var(--ui-lm-h) * 0.5);
+  font-weight: 600;
+  line-height: 1;
+}
+.ui-lm[data-labels="below"] .ui-lm__name {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ui-lm-label);
+}
+.ui-lm__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Grayscale: muted marks, images without colour – the hovered logo lifts to its brand colour */
+.ui-lm[data-grayscale] .ui-lm__mark > img { filter: grayscale(1); opacity: 0.6; transition: filter 260ms var(--ui-lm-ease), opacity 260ms var(--ui-lm-ease); }
+.ui-lm:not([data-grayscale]) .ui-lm__mark { color: var(--ui-lm-brand, var(--ui-lm-ink)); }
+.ui-lm:not([data-grayscale]) .ui-lm__link { color: var(--ui-lm-ink); }
+@media (hover: hover) {
+  .ui-lm__link:hover,
+  .ui-lm__link:focus-visible { color: var(--ui-lm-ink); }
+  .ui-lm[data-grayscale] .ui-lm__link:hover .ui-lm__mark,
+  .ui-lm[data-grayscale] .ui-lm__link:focus-visible .ui-lm__mark { color: var(--ui-lm-brand, var(--ui-lm-ink)); }
+  .ui-lm[data-grayscale] .ui-lm__link:hover img { filter: none; opacity: 1; }
+  /* Full colour: the others step back a little while one is hovered */
+  .ui-lm:not([data-grayscale]) .ui-lm__set:has(.ui-lm__link:hover) .ui-lm__link:not(:hover) { opacity: var(--ui-lm-dim); }
+  /* No colour flicker under the pointer while scrubbing */
+  .ui-lm[data-grayscale] .ui-lm__row[data-dragging] .ui-lm__link { color: var(--ui-lm-muted); }
+  .ui-lm[data-grayscale] .ui-lm__row[data-dragging] .ui-lm__mark { color: inherit; }
+}
+
+/* Reduced motion: a static, centred, wrapping row */
+.ui-lm__wrap {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: calc(var(--ui-lm-g) * 0.5);
+  padding-inline: 8px;
+}
+.ui-lm__wrap .ui-lm__item { margin-inline: calc(var(--ui-lm-g) * 0.5); }
+
+@media (hover: none) and (pointer: coarse) {
+  /* Bigger touch targets for linked logos */
+  a.ui-lm__link { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-lm__link, .ui-lm__mark, .ui-lm__mark > img { transition: none; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-lm {
+  --ui-lm-muted: #7a7a82;
+  --ui-lm-ink: #ededed;
+  --ui-lm-label: var(--aui-muted, #8b8b92);
+  --ui-lm-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("t",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
@@ -678,7 +1860,7 @@ const css = /* css */ \`
   --ui-twc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("a",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("b",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
@@ -1342,7 +2524,3718 @@ const css = /* css */ \`
 }
 :where(.dark, [data-theme="dark"]) .ui-tw__avatar { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06); }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("b",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("c",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+
+/*
+ * Tool Call Card (Clean) – one tool call of an AI agent, in a single self-contained file.
+ * Clean style: one white card with hairline shadows, no tile and no tray. The header row holds the
+ * tool's icon, its name in mono, a short summary and the status: a blue spinner with a live timer,
+ * a blue check with the duration, or a red "Failed". Click it open to see the arguments and the
+ * result as highlighted JSON on a faint panel, each with a small white copy button; long blocks are
+ * capped with a fade and "Show all". Errors show the message and a white Retry button.
+ * ToolCallGroup folds several cards into one quiet line: "Used 3 tools · 2.4s".
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type ToolCallStatus = "running" | "success" | "error";
+
+export type ToolCallCardProps = {
+  /** Tool name as the agent calls it, shown in mono – e.g. "search_web" */
+  name: string;
+  /** Short human summary – e.g. "Searched the web for 'CRM pricing 2026'" */
+  summary?: ReactNode;
+  /** Icon in the tile on the left – defaults to a wrench */
+  icon?: ReactNode;
+  status: ToolCallStatus;
+  /** Arguments the tool was called with – objects are pretty-printed, JSON strings parsed */
+  args?: unknown;
+  /** What the tool returned – objects are pretty-printed, JSON strings parsed, other text shown as is */
+  result?: unknown;
+  /** Error message, shown when status is "error" */
+  error?: string;
+  /** When the call started (ms since epoch, e.g. Date.now()) – the live timer counts from here */
+  startedAt?: number;
+  /** Final duration in ms – otherwise measured while the card shows "running" */
+  duration?: number;
+  /** Start expanded (uncontrolled) */
+  defaultOpen?: boolean;
+  /** Expanded state (controlled) */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Opens the card when the call fails and closes it again on the next run, unless someone toggled it */
+  openOnError?: boolean;
+  /** Shows a Retry button next to the error */
+  onRetry?: () => void;
+  /** Height in px after which arguments and result are capped with a fade and "Show all" */
+  maxCodeHeight?: number;
+  className?: string;
+};
+
+export type ToolCallGroupProps = {
+  /** ToolCallCard elements – the group reads their name, icon, status and duration */
+  children: ReactNode;
+  /** Label once all calls are done – defaults to "Used 3 tools" */
+  label?: string;
+  /** Label while any call is running */
+  runningLabel?: string;
+  /** Total duration in ms – otherwise the sum of the cards' durations, or the time measured while running */
+  duration?: number;
+  defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  className?: string;
+};
+
+/* ---------- Card ---------- */
+
+export function ToolCallCard({
+  name,
+  summary,
+  icon,
+  status,
+  args,
+  result,
+  error,
+  startedAt,
+  duration,
+  defaultOpen = false,
+  open: openProp,
+  onOpenChange,
+  openOnError = true,
+  onRetry,
+  maxCodeHeight = 220,
+  className,
+}: ToolCallCardProps) {
+  const id = useId();
+  const [openState, setOpenState] = useState(defaultOpen);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setOpenState(next);
+    onOpenChange?.(next);
+  };
+
+  // Open on failure, close again on the next run – only while nobody has toggled it by hand
+  const [prevStatus, setPrevStatus] = useState(status);
+  const [autoOpened, setAutoOpened] = useState(false);
+  if (status !== prevStatus) {
+    setPrevStatus(status);
+    if (openProp === undefined && openOnError) {
+      if (status === "error" && !openState) {
+        setOpenState(true);
+        setAutoOpened(true);
+      } else if (prevStatus === "error" && autoOpened) {
+        setOpenState(false);
+        setAutoOpened(false);
+      }
+    }
+  }
+
+  const measured = useStopwatch(status === "running", startedAt, false);
+  const ms = status === "running" ? (measured ?? 0) : (duration ?? measured);
+
+  const announce =
+    status === "running" ? \`\${name} running\` : status === "success" ? \`\${name} finished\` : \`\${name} failed\${error ? \`: \${error}\` : ""}\`;
+
+  return (
+    <div
+      className={["ui-tclc", className].filter(Boolean).join(" ")}
+      data-status={status}
+      data-open={open || undefined}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many cards render */}
+      <style href="ui-tool-call-clean" precedence="default">
+        {css}
+      </style>
+      <span className="ui-tclc-sr" role="status" aria-live="polite">
+        {announce}
+      </span>
+
+      <button
+        type="button"
+        className="ui-tclc__head"
+        aria-expanded={open}
+        aria-controls={\`\${id}-body\`}
+        onClick={() => {
+          setAutoOpened(false);
+          setOpen(!open);
+        }}
+      >
+        <span className="ui-tclc__icon" aria-hidden="true">
+          {icon ?? <WrenchIcon />}
+        </span>
+        <span className="ui-tclc__main">
+          <code className="ui-tclc__name" title={name}>
+            {name}
+          </code>
+          {summary != null && (
+            <span className="ui-tclc__summary" dir="auto" title={typeof summary === "string" ? summary : undefined}>
+              {summary}
+            </span>
+          )}
+        </span>
+        <span className="ui-tclc__status" key={status}>
+          {status === "running" && <Spinner />}
+          {status === "success" && (
+            <svg className="ui-tclc__ok" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="7" />
+              <path d="M5.1 8.2 7.1 10.1 10.9 6" pathLength={1} />
+            </svg>
+          )}
+          {status === "error" && <ErrorIcon />}
+          <span className="ui-tclc__time">
+            {status === "error" ? "Failed" : ms != null ? formatMs(ms, status === "running") : null}
+          </span>
+        </span>
+        <Chevron />
+      </button>
+
+      <div className="ui-tclc__body" id={\`\${id}-body\`} inert={!open}>
+        <div className="ui-tclc__clip">
+          <div className="ui-tclc__sections">
+            {status === "error" && (
+              <div className="ui-tclc__error">
+                <ErrorIcon />
+                <p className="ui-tclc__error-text" dir="auto">{error ?? "The tool call failed."}</p>
+                {onRetry && (
+                  <button type="button" className="ui-tclc__retry" onClick={onRetry}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.77" />
+                      <path d="M2.5 2.5v2.75h2.75" />
+                    </svg>
+                    Retry
+                  </button>
+                )}
+              </div>
+            )}
+            {args !== undefined && <CodeSection label="Arguments" value={args} cap={maxCodeHeight} />}
+            {result !== undefined ? (
+              <CodeSection label="Result" value={result} cap={maxCodeHeight} />
+            ) : status === "running" ? (
+              <div className="ui-tclc__section">
+                <div className="ui-tclc__section-head">
+                  <span className="ui-tclc__label">Result</span>
+                </div>
+                <p className="ui-tclc__pending">Waiting for result…</p>
+              </div>
+            ) : null}
+            {args === undefined && result === undefined && status === "success" && (
+              <p className="ui-tclc__pending">No arguments or result.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Group ---------- */
+
+export function ToolCallGroup({
+  children,
+  label,
+  runningLabel = "Using tools…",
+  duration,
+  defaultOpen = false,
+  open: openProp,
+  onOpenChange,
+  className,
+}: ToolCallGroupProps) {
+  const id = useId();
+  const [openState, setOpenState] = useState(defaultOpen);
+  const open = openProp ?? openState;
+
+  // Read the cards' props to summarise them in the header
+  const calls = Children.toArray(children)
+    .filter(isValidElement)
+    .map((c) => (c as ReactElement<Partial<ToolCallCardProps>>).props);
+  const running = calls.some((c) => c.status === "running");
+  const failed = calls.filter((c) => c.status === "error").length;
+
+  // Time spent with tools running, added up across stretches (e.g. a pause before a retry)
+  // Counts from the earliest running card that knows when it started, so the group never shows less than its cards
+  const since = calls.reduce<number | undefined>(
+    (min, c) => (c.status === "running" && c.startedAt != null && (min == null || c.startedAt < min) ? c.startedAt : min),
+    undefined,
+  );
+  const measured = useStopwatch(running, since, true);
+  const sum = calls.length && calls.every((c) => c.duration != null) ? calls.reduce((t, c) => t + (c.duration ?? 0), 0) : null;
+  const ms = running ? measured : (duration ?? sum ?? measured);
+
+  const count = \`Used \${calls.length.toLocaleString("en-US")} \${calls.length === 1 ? "tool" : "tools"}\`;
+  const title = running ? runningLabel : (label ?? count);
+  const icons = calls.slice(-3);
+
+  return (
+    <div
+      className={["ui-tclc-group", className].filter(Boolean).join(" ")}
+      data-running={running || undefined}
+      data-open={open || undefined}
+    >
+      <style href="ui-tool-call-clean" precedence="default">
+        {css}
+      </style>
+      <span className="ui-tclc-sr" role="status" aria-live="polite">
+        {running ? runningLabel : \`\${count}\${failed ? \`, \${failed} failed\` : ""}\`}
+      </span>
+
+      <button
+        type="button"
+        className="ui-tclc-group__head"
+        aria-expanded={open}
+        aria-controls={\`\${id}-list\`}
+        onClick={() => {
+          if (openProp === undefined) setOpenState(!open);
+          onOpenChange?.(!open);
+        }}
+      >
+        <span className="ui-tclc-group__stack" aria-hidden="true">
+          {icons.map((c, i) => (
+            <span className="ui-tclc__icon" key={calls.length - icons.length + i}>
+              {c.icon ?? <WrenchIcon />}
+            </span>
+          ))}
+        </span>
+        <span className="ui-tclc-group__title" key={running ? "busy" : "done"}>
+          <span className={running ? "ui-tclc-group__label ui-tclc__shine" : "ui-tclc-group__label"} data-text={title}>
+            {title}
+          </span>
+          {!running && failed > 0 && <span className="ui-tclc-group__failed">· {failed} failed</span>}
+          {ms != null && <span className="ui-tclc-group__time">· {formatMs(ms, running)}</span>}
+        </span>
+        <Chevron />
+      </button>
+
+      <div className="ui-tclc__body" id={\`\${id}-list\`} inert={!open}>
+        <div className="ui-tclc__clip">
+          <div className="ui-tclc-group__list">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Pieces ---------- */
+
+const OPEN_MAX = 640;
+
+function CodeSection({ label, value, cap }: { label: string; value: unknown; cap: number }) {
+  const { text, json } = toText(value);
+  const pre = useRef<HTMLPreElement>(null);
+  const [full, setFull] = useState(false);
+  const [height, setHeight] = useState(0);
+
+  // Natural height of the block – decides whether it needs the cap and how far "Show all" opens
+  useLayoutEffect(() => {
+    const el = pre.current;
+    const inner = el?.firstElementChild;
+    if (!el || !inner) return;
+    const measure = () => setHeight(el.scrollHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [text]);
+
+  const capped = height > cap + 24;
+
+  return (
+    <div className="ui-tclc__section">
+      <div className="ui-tclc__section-head">
+        <span className="ui-tclc__label">{label}</span>
+        <CopyButton text={text} label={label.toLowerCase()} />
+      </div>
+      <pre
+        ref={pre}
+        className="ui-tclc__code"
+        data-capped={(capped && !full) || undefined}
+        data-scroll={(capped && full && height > OPEN_MAX) || undefined}
+        // Open, a very long block stops at a few screens and scrolls inside – no 200,000px card
+        style={capped ? { maxHeight: full ? Math.min(height, OPEN_MAX) : cap } : undefined}
+      >
+        <code>{json ? highlight(text) : text}</code>
+      </pre>
+      {capped && (
+        <button type="button" className="ui-tclc__more" aria-expanded={full} onClick={() => setFull(!full)}>
+          {full ? "Show less" : "Show all"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 1400);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+
+  return (
+    <button
+      type="button"
+      className="ui-tclc__copy"
+      data-copied={copied || undefined}
+      aria-label={copied ? "Copied" : \`Copy \${label}\`}
+      title={copied ? "Copied" : \`Copy \${label}\`}
+      onClick={() => copyText(text).then((ok) => ok && setCopied(true))}
+    >
+      <svg className="ui-tclc__copy-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="2" />
+        <path d="M10.5 3.75v-.25A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h.25" />
+      </svg>
+      <svg className="ui-tclc__copy-done" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3.5 8.4 6.6 11.3 12.5 4.9" pathLength={1} />
+      </svg>
+    </button>
+  );
+}
+
+function Spinner() {
+  return (
+    <svg className="ui-tclc__spinner" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 2a6 6 0 0 1 6 6" />
+    </svg>
+  );
+}
+
+function ErrorIcon() {
+  return (
+    <svg className="ui-tclc__err" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="7" />
+      <path d="M8 4.9v3.5M8 10.9v.1" />
+    </svg>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg className="ui-tclc__chevron" viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M3.5 5.25 6 7.75l2.5-2.5" />
+    </svg>
+  );
+}
+
+function WrenchIcon() {
+  return (
+    <svg viewBox="0 0 16 16">
+      <path d="M10.2 2.4a3.5 3.5 0 0 0-4.3 4.6L2.6 10.3a1.4 1.4 0 0 0 2 2L7.9 9a3.5 3.5 0 0 0 4.6-4.3l-2 2-1.6-.4-.4-1.6 1.7-2.3Z" />
+    </svg>
+  );
+}
+
+/* ---------- Helpers ---------- */
+
+/** Live ms while running, the final value after. accumulate = add up several running stretches. */
+function useStopwatch(running: boolean, startedAt: number | undefined, accumulate: boolean) {
+  const start = useRef<number | null>(null);
+  const base = useRef(0);
+  const [ms, setMs] = useState<number | null>(null);
+  useEffect(() => {
+    if (!running) {
+      if (start.current !== null) {
+        base.current += Date.now() - start.current;
+        start.current = null;
+        setMs(base.current);
+      }
+      return;
+    }
+    if (!accumulate) base.current = 0;
+    start.current = startedAt ?? Date.now();
+    const tick = () => setMs(base.current + Date.now() - (start.current ?? Date.now()));
+    tick();
+    const t = window.setInterval(tick, 100);
+    return () => window.clearInterval(t);
+  }, [running, startedAt, accumulate]);
+  return ms;
+}
+
+/** 0.4s, 12.3s, 2m 05s, 3h 12m, 2d 4h – the live timer always shows tenths below a minute */
+function formatMs(ms: number, live: boolean) {
+  if (!live && ms < 1000) return \`\${Math.max(1, Math.round(ms))}ms\`;
+  if (ms < 60_000) return \`\${(Math.floor(ms / 100) / 10).toFixed(1)}s\`;
+  const s = Math.floor(ms / 1000);
+  if (s < 3600) return \`\${Math.floor(s / 60)}m \${String(s % 60).padStart(2, "0")}s\`;
+  const h = Math.floor(s / 3600);
+  if (h < 24) return \`\${h}h \${String(Math.floor(s / 60) % 60).padStart(2, "0")}m\`;
+  return \`\${Math.floor(h / 24)}d \${h % 24}h\`;
+}
+
+function toText(value: unknown): { text: string; json: boolean } {
+  if (typeof value === "string") {
+    const t = value.trim();
+    if (t.startsWith("{") || t.startsWith("[")) {
+      try {
+        return { text: JSON.stringify(JSON.parse(t), null, 2), json: true };
+      } catch {
+        /* not JSON – shown as plain text */
+      }
+    }
+    return { text: value, json: false };
+  }
+  try {
+    const s = JSON.stringify(value, null, 2);
+    return s === undefined ? { text: String(value), json: false } : { text: s, json: true };
+  } catch {
+    return { text: String(value), json: false };
+  }
+}
+
+// Strings (keys when followed by a colon), literals and numbers – everything else stays punctuation
+const TOKEN = /("(?:[^"\\\\]|\\\\.)*")(\\s*:)?|\\b(?:true|false|null)\\b|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?/g;
+
+function highlight(text: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const re = new RegExp(TOKEN.source, "g");
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[1] && m[2]) {
+      out.push(
+        <span key={m.index} className="ui-tclc__t-key">
+          {m[1]}
+        </span>,
+        m[2],
+      );
+    } else {
+      const kind = m[1] ? "str" : /^[tfn]/.test(m[0]) ? "lit" : "num";
+      out.push(
+        <span key={m.index} className={\`ui-tclc__t-\${kind}\`}>
+          {m[0]}
+        </span>,
+      );
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers and non-secure contexts
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
+}
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-tclc / .ui-tclc-group */
+.ui-tclc,
+.ui-tclc-group {
+  --ui-tclc-card: #ffffff;
+  --ui-tclc-strong: var(--aui-ink, #000000);
+  --ui-tclc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-tclc-text: var(--aui-muted, rgba(0, 0, 0, 0.61));
+  --ui-tclc-muted: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-tclc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
+  --ui-tclc-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
+  --ui-tclc-line: var(--aui-border, rgba(0, 0, 0, 0.06));
+  --ui-tclc-wash: var(--aui-subtle, rgba(0, 0, 0, 0.03));
+  --ui-tclc-wash-big: var(--aui-subtle, rgba(0, 0, 0, 0.015));
+  /* The code panel: a 2% black frame, kept opaque so the fade of capped blocks can end on it */
+  --ui-tclc-code: #fafafa;
+  --ui-tclc-accent: rgba(0, 96, 226, 0.765);
+  --ui-tclc-red: var(--aui-red, #f04438);
+  --ui-tclc-red-bg: color-mix(in srgb, var(--aui-red, #f04438) 4%, transparent);
+  --ui-tclc-red-line: color-mix(in srgb, var(--aui-red, #f04438) 14%, transparent);
+  --ui-tclc-key: rgba(0, 0, 0, 0.88);
+  --ui-tclc-str: color-mix(in srgb, var(--aui-cyan, #14b3f0) 90%, transparent);
+  --ui-tclc-num: var(--aui-warning, #b25e00);
+  --ui-tclc-lit: var(--aui-purple, #a651f0);
+  --ui-tclc-shine: rgba(255, 255, 255, 0.82);
+  /* Strokes are shadows: a 0.5px hairline plus a soft lift */
+  --ui-tclc-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --ui-tclc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-tclc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-tclc-mono: var(--aui-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  box-sizing: border-box;
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--ui-tclc-ink);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+.ui-tclc *,
+.ui-tclc-group * { box-sizing: border-box; }
+
+.ui-tclc {
+  position: relative;
+  border-radius: var(--aui-radius-lg, 10px);
+  background: var(--aui-surface, var(--ui-tclc-card));
+  box-shadow: var(--aui-shadow-card, var(--ui-tclc-shadow));
+}
+.ui-tclc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Header row: icon, name + summary, status, chevron – everything truncates before it overflows */
+.ui-tclc__head {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--aui-radius-lg, 10px);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-radius 0ms linear 380ms;
+}
+.ui-tclc[data-open] .ui-tclc__head {
+  border-radius: var(--aui-radius-lg, 10px) var(--aui-radius-lg, 10px) 0 0;
+  transition: background-color 160ms ease;
+}
+.ui-tclc__head:focus-visible,
+.ui-tclc-group__head:focus-visible,
+.ui-tclc__copy:focus-visible,
+.ui-tclc__more:focus-visible,
+.ui-tclc__retry:focus-visible {
+  outline: 2px solid var(--ui-tclc-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .ui-tclc__head:hover { background: var(--ui-tclc-wash-big); }
+  .ui-tclc__head:hover .ui-tclc__chevron { stroke: var(--ui-tclc-ink); }
+  .ui-tclc-group__head:hover { background: var(--ui-tclc-wash); color: var(--ui-tclc-ink); }
+  .ui-tclc__copy:hover { background: var(--ui-tclc-wash-big); color: var(--ui-tclc-ink); }
+  .ui-tclc__more:hover { color: var(--ui-tclc-ink); }
+  .ui-tclc__retry:hover { background: var(--ui-tclc-wash-big); }
+}
+
+/* The tool's icon: a plain 16px glyph, no tile */
+.ui-tclc__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ui-tclc-icon);
+}
+.ui-tclc__icon > svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.ui-tclc__main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.ui-tclc__name {
+  flex: 0 1 auto;
+  max-width: 55%;
+  overflow: hidden;
+  color: var(--ui-tclc-strong);
+  font-family: var(--ui-tclc-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-tclc__summary {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-tclc-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-tclc__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: var(--ui-tclc-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: ui-tclc-in 360ms var(--ui-tclc-ease) backwards;
+}
+.ui-tclc[data-status="error"] .ui-tclc__status { color: var(--ui-tclc-red); font-weight: 500; }
+.ui-tclc__status > svg { width: 14px; height: 14px; flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ui-tclc__spinner circle { stroke: var(--ui-tclc-line); stroke-width: 1.6; }
+.ui-tclc__spinner path { stroke: var(--ui-tclc-accent); stroke-width: 1.6; }
+.ui-tclc__spinner { animation: ui-tclc-spin 800ms linear infinite; }
+/* Done: a solid blue dot whose white check draws itself */
+.ui-tclc__ok { animation: ui-tclc-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.ui-tclc__ok circle { fill: var(--ui-tclc-accent); }
+.ui-tclc__ok path { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ui-tclc-draw 360ms var(--ui-tclc-ease) 160ms forwards; }
+.ui-tclc__err circle { fill: var(--ui-tclc-red); }
+.ui-tclc__err path { stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
+
+.ui-tclc__chevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--ui-tclc-icon);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 360ms var(--ui-tclc-ease), stroke 160ms ease;
+}
+.ui-tclc[data-open] > .ui-tclc__head .ui-tclc__chevron,
+.ui-tclc-group[data-open] > .ui-tclc-group__head .ui-tclc__chevron { transform: rotate(180deg); }
+
+/* Body: grows from 0fr to 1fr, so the height animates without measuring */
+.ui-tclc__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 380ms var(--ui-tclc-ease), opacity 240ms ease;
+}
+.ui-tclc[data-open] > .ui-tclc__body,
+.ui-tclc-group[data-open] > .ui-tclc__body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.ui-tclc__clip { min-height: 0; overflow: hidden; }
+.ui-tclc__sections {
+  display: grid;
+  gap: 14px;
+  padding: 12px 14px 14px;
+  border-top: 0.5px solid var(--ui-tclc-line);
+}
+
+.ui-tclc__section { display: grid; gap: 6px; min-width: 0; }
+.ui-tclc__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+/* Tiny uppercase labels: "ARGUMENTS", "RESULT" */
+.ui-tclc__label {
+  color: var(--ui-tclc-muted);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.ui-tclc__pending { margin: 0; color: var(--ui-tclc-muted); font-size: 12px; line-height: 16px; }
+
+/* Copy: a small white icon button with the card's hairline */
+.ui-tclc__copy {
+  all: unset;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  background: var(--aui-surface, var(--ui-tclc-card));
+  box-shadow: var(--ui-tclc-shadow);
+  color: var(--ui-tclc-icon);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-tclc__copy svg {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 200ms ease, transform 320ms var(--ui-tclc-ease), filter 200ms ease;
+}
+.ui-tclc__copy-icon rect { fill: currentColor; stroke: none; }
+.ui-tclc__copy-done { opacity: 0; transform: scale(0.6); filter: blur(2px); stroke-width: 1.7; }
+.ui-tclc__copy[data-copied] { color: var(--ui-tclc-accent); }
+.ui-tclc__copy[data-copied] .ui-tclc__copy-icon { opacity: 0; transform: scale(0.6); filter: blur(2px); }
+.ui-tclc__copy[data-copied] .ui-tclc__copy-done { opacity: 1; transform: none; filter: none; }
+
+/* Code: a faint panel with a 0.5px frame; wraps instead of scrolling sideways, capped blocks fade out */
+.ui-tclc__code {
+  position: relative;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 3px);
+  background: var(--ui-tclc-code);
+  box-shadow: inset 0 0 0 0.5px var(--ui-tclc-line);
+  color: var(--ui-tclc-muted);
+  font-family: var(--ui-tclc-mono);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  transition: max-height 420ms var(--ui-tclc-ease);
+}
+.ui-tclc__code code { display: block; font: inherit; }
+.ui-tclc__code::after {
+  content: "";
+  position: absolute;
+  left: 0.5px;
+  right: 0.5px;
+  bottom: 0.5px;
+  height: 56px;
+  border-radius: 0 0 calc(var(--aui-radius-sm, 5px) + 2.5px) calc(var(--aui-radius-sm, 5px) + 2.5px);
+  background: linear-gradient(to bottom, transparent, var(--ui-tclc-code));
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+.ui-tclc__code[data-capped]::after { opacity: 1; }
+.ui-tclc__code[data-scroll] { overflow-y: auto; overscroll-behavior: contain; }
+.ui-tclc__t-key { color: var(--ui-tclc-key); }
+.ui-tclc__t-str { color: var(--ui-tclc-str); }
+.ui-tclc__t-num { color: var(--ui-tclc-num); }
+.ui-tclc__t-lit { color: var(--ui-tclc-lit); }
+
+.ui-tclc__more {
+  all: unset;
+  justify-self: start;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 6px;
+  color: var(--ui-tclc-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+/* Error: the message on a faint red panel and an optional white Retry button */
+.ui-tclc__error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 8px 8px 12px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 3px);
+  background: var(--ui-tclc-red-bg);
+  box-shadow: inset 0 0 0 0.5px var(--ui-tclc-red-line);
+}
+.ui-tclc__error > .ui-tclc__err { flex: none; align-self: flex-start; width: 16px; height: 16px; margin-top: 6px; }
+.ui-tclc__error-text {
+  flex: 1;
+  min-width: 0;
+  /* A stack trace stops at 10 lines and scrolls, so Retry and the arguments stay close */
+  max-height: 200px;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  white-space: pre-line;
+  color: var(--ui-tclc-red);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.ui-tclc__retry {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 28px;
+  padding: 0 10px 0 6px;
+  border-radius: calc(var(--aui-radius-sm, 5px) + 1px);
+  background: var(--aui-surface, var(--ui-tclc-card));
+  box-shadow: var(--ui-tclc-shadow);
+  color: var(--ui-tclc-strong);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.ui-tclc__retry svg { width: 16px; height: 16px; fill: none; stroke: var(--ui-tclc-icon); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ui-tclc__retry:active svg { transform: rotate(-60deg); transition: transform 200ms var(--ui-tclc-ease); }
+
+/* Group: one quiet line with the tool icons stacked on small white tiles, the cards below */
+.ui-tclc-group { display: grid; }
+.ui-tclc-group__head {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 32px;
+  margin-left: -6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: calc(var(--aui-radius, 7px) + 1px);
+  color: var(--ui-tclc-ink);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-tclc-group__stack { display: flex; flex: none; padding: 0.5px; }
+.ui-tclc-group__stack .ui-tclc__icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--ui-tclc-card);
+  box-shadow: var(--ui-tclc-shadow);
+  animation: ui-tclc-pop 420ms var(--ui-tclc-ease) both;
+}
+.ui-tclc-group__stack .ui-tclc__icon + .ui-tclc__icon { margin-left: -4px; }
+.ui-tclc-group__stack .ui-tclc__icon > svg { width: 12px; height: 12px; stroke-width: 1.5; }
+.ui-tclc-group__title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  animation: ui-tclc-in 360ms var(--ui-tclc-ease) backwards;
+}
+.ui-tclc-group__label {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+  font-weight: 500;
+}
+.ui-tclc-group__label.ui-tclc__shine { color: var(--ui-tclc-muted); }
+.ui-tclc-group__failed { flex: none; color: var(--ui-tclc-red); }
+.ui-tclc-group__time { flex: none; color: var(--ui-tclc-faint); font-variant-numeric: tabular-nums; }
+.ui-tclc-group__list { display: grid; gap: 8px; padding: 6px 0 2px; }
+
+/* A soft light sweeping over "Using tools…" */
+.ui-tclc__shine::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(90deg, transparent 38%, var(--ui-tclc-shine) 50%, transparent 62%) 100% 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ui-tclc-sweep 1.8s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes ui-tclc-in {
+  from { opacity: 0; transform: translateY(3px); filter: blur(2px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes ui-tclc-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ui-tclc-spin { to { transform: rotate(360deg); } }
+@keyframes ui-tclc-draw { to { stroke-dashoffset: 0; } }
+@keyframes ui-tclc-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+/* Narrow (phones): a little less padding, the summary gives way first */
+@container (max-width: 360px) {
+  .ui-tclc__head { gap: 8px; padding: 0 12px; }
+  .ui-tclc__sections { padding: 12px 12px 12px; }
+}
+/* Touch screens: bigger tap targets */
+@media (pointer: coarse) {
+  .ui-tclc__head { min-height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-tclc *,
+  .ui-tclc-group *,
+  .ui-tclc *::after,
+  .ui-tclc-group *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .ui-tclc__shine::after { display: none; }
+  .ui-tclc__ok path { stroke-dashoffset: 0; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-tclc,
+:where(.dark, [data-theme="dark"]) .ui-tclc-group {
+  --ui-tclc-card: #1c1c1e;
+  --ui-tclc-strong: var(--aui-ink, #ffffff);
+  --ui-tclc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-tclc-text: var(--aui-muted, rgba(255, 255, 255, 0.62));
+  --ui-tclc-muted: var(--aui-muted, rgba(255, 255, 255, 0.46));
+  --ui-tclc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.3));
+  --ui-tclc-icon: var(--aui-muted, rgba(255, 255, 255, 0.5));
+  --ui-tclc-line: var(--aui-border, rgba(255, 255, 255, 0.08));
+  --ui-tclc-wash: var(--aui-subtle, rgba(255, 255, 255, 0.04));
+  --ui-tclc-wash-big: var(--aui-subtle, rgba(255, 255, 255, 0.025));
+  --ui-tclc-code: #212123;
+  --ui-tclc-accent: var(--aui-blue, #4fb0fe);
+  --ui-tclc-red: var(--aui-danger, #ff8a7a);
+  --ui-tclc-red-bg: color-mix(in srgb, var(--aui-red, #ff6b5f) 7%, transparent);
+  --ui-tclc-red-line: color-mix(in srgb, var(--aui-red, #ff6b5f) 18%, transparent);
+  --ui-tclc-key: rgba(255, 255, 255, 0.9);
+  --ui-tclc-str: var(--aui-cyan, #5cc6ee);
+  --ui-tclc-num: var(--aui-orange, #f2a15c);
+  --ui-tclc-lit: #cfaff5;
+  --ui-tclc-shine: #ffffff;
+  --ui-tclc-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --ui-tclc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+
+/*
+ * Tool Call Card – one tool call of an AI agent, in a single self-contained file.
+ * A header with the tool's icon, its name in mono, a short summary and the status:
+ * a spinner with a live timer, a check with the duration, or "Failed". Click it open to
+ * see the arguments and the result as highlighted JSON, each with a copy button; long
+ * blocks are capped with a fade and "Show all". Errors show the message and a Retry button.
+ * ToolCallGroup folds several cards into one line: "Used 3 tools · 2.4s".
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type ToolCallStatus = "running" | "success" | "error";
+
+export type ToolCallCardProps = {
+  /** Tool name as the agent calls it, shown in mono – e.g. "search_web" */
+  name: string;
+  /** Short human summary – e.g. "Searched the web for 'CRM pricing 2026'" */
+  summary?: ReactNode;
+  /** Icon in the tile on the left – defaults to a wrench */
+  icon?: ReactNode;
+  status: ToolCallStatus;
+  /** Arguments the tool was called with – objects are pretty-printed, JSON strings parsed */
+  args?: unknown;
+  /** What the tool returned – objects are pretty-printed, JSON strings parsed, other text shown as is */
+  result?: unknown;
+  /** Error message, shown when status is "error" */
+  error?: string;
+  /** When the call started (ms since epoch, e.g. Date.now()) – the live timer counts from here */
+  startedAt?: number;
+  /** Final duration in ms – otherwise measured while the card shows "running" */
+  duration?: number;
+  /** Start expanded (uncontrolled) */
+  defaultOpen?: boolean;
+  /** Expanded state (controlled) */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Opens the card when the call fails and closes it again on the next run, unless someone toggled it */
+  openOnError?: boolean;
+  /** Shows a Retry button next to the error */
+  onRetry?: () => void;
+  /** Height in px after which arguments and result are capped with a fade and "Show all" */
+  maxCodeHeight?: number;
+  className?: string;
+};
+
+export type ToolCallGroupProps = {
+  /** ToolCallCard elements – the group reads their name, icon, status and duration */
+  children: ReactNode;
+  /** Label once all calls are done – defaults to "Used 3 tools" */
+  label?: string;
+  /** Label while any call is running */
+  runningLabel?: string;
+  /** Total duration in ms – otherwise the sum of the cards' durations, or the time measured while running */
+  duration?: number;
+  defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  className?: string;
+};
+
+/* ---------- Card ---------- */
+
+export function ToolCallCard({
+  name,
+  summary,
+  icon,
+  status,
+  args,
+  result,
+  error,
+  startedAt,
+  duration,
+  defaultOpen = false,
+  open: openProp,
+  onOpenChange,
+  openOnError = true,
+  onRetry,
+  maxCodeHeight = 220,
+  className,
+}: ToolCallCardProps) {
+  const id = useId();
+  const [openState, setOpenState] = useState(defaultOpen);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setOpenState(next);
+    onOpenChange?.(next);
+  };
+
+  // Open on failure, close again on the next run – only while nobody has toggled it by hand
+  const [prevStatus, setPrevStatus] = useState(status);
+  const [autoOpened, setAutoOpened] = useState(false);
+  if (status !== prevStatus) {
+    setPrevStatus(status);
+    if (openProp === undefined && openOnError) {
+      if (status === "error" && !openState) {
+        setOpenState(true);
+        setAutoOpened(true);
+      } else if (prevStatus === "error" && autoOpened) {
+        setOpenState(false);
+        setAutoOpened(false);
+      }
+    }
+  }
+
+  const measured = useStopwatch(status === "running", startedAt, false);
+  const ms = status === "running" ? (measured ?? 0) : (duration ?? measured);
+
+  const announce =
+    status === "running" ? \`\${name} running\` : status === "success" ? \`\${name} finished\` : \`\${name} failed\${error ? \`: \${error}\` : ""}\`;
+
+  return (
+    <div
+      className={["ui-tcl", className].filter(Boolean).join(" ")}
+      data-status={status}
+      data-open={open || undefined}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many cards render */}
+      <style href="ui-tool-call" precedence="default">
+        {css}
+      </style>
+      <span className="ui-tcl-sr" role="status" aria-live="polite">
+        {announce}
+      </span>
+
+      <button
+        type="button"
+        className="ui-tcl__head"
+        aria-expanded={open}
+        aria-controls={\`\${id}-body\`}
+        onClick={() => {
+          setAutoOpened(false);
+          setOpen(!open);
+        }}
+      >
+        <span className="ui-tcl__icon" aria-hidden="true">
+          {icon ?? <WrenchIcon />}
+        </span>
+        <span className="ui-tcl__main">
+          <code className="ui-tcl__name" title={name}>
+            {name}
+          </code>
+          {summary != null && (
+            <span className="ui-tcl__summary" dir="auto" title={typeof summary === "string" ? summary : undefined}>
+              {summary}
+            </span>
+          )}
+        </span>
+        <span className="ui-tcl__status" key={status}>
+          {status === "running" && <Spinner />}
+          {status === "success" && (
+            <svg className="ui-tcl__ok" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3.5 8.4 6.6 11.3 12.5 4.9" pathLength={1} />
+            </svg>
+          )}
+          {status === "error" && <ErrorIcon />}
+          <span className="ui-tcl__time">
+            {status === "error" ? "Failed" : ms != null ? formatMs(ms, status === "running") : null}
+          </span>
+        </span>
+        <Chevron />
+      </button>
+
+      <div className="ui-tcl__body" id={\`\${id}-body\`} inert={!open}>
+        <div className="ui-tcl__clip">
+          <div className="ui-tcl__sections">
+            {status === "error" && (
+              <div className="ui-tcl__error">
+                <ErrorIcon />
+                <p className="ui-tcl__error-text" dir="auto">{error ?? "The tool call failed."}</p>
+                {onRetry && (
+                  <button type="button" className="ui-tcl__retry" onClick={onRetry}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.77" />
+                      <path d="M2.5 2.5v2.75h2.75" />
+                    </svg>
+                    Retry
+                  </button>
+                )}
+              </div>
+            )}
+            {args !== undefined && <CodeSection label="Arguments" value={args} cap={maxCodeHeight} />}
+            {result !== undefined ? (
+              <CodeSection label="Result" value={result} cap={maxCodeHeight} />
+            ) : status === "running" ? (
+              <div className="ui-tcl__section">
+                <div className="ui-tcl__section-head">
+                  <span className="ui-tcl__label">Result</span>
+                </div>
+                <p className="ui-tcl__pending">Waiting for result…</p>
+              </div>
+            ) : null}
+            {args === undefined && result === undefined && status === "success" && (
+              <p className="ui-tcl__pending">No arguments or result.</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Group ---------- */
+
+export function ToolCallGroup({
+  children,
+  label,
+  runningLabel = "Using tools…",
+  duration,
+  defaultOpen = false,
+  open: openProp,
+  onOpenChange,
+  className,
+}: ToolCallGroupProps) {
+  const id = useId();
+  const [openState, setOpenState] = useState(defaultOpen);
+  const open = openProp ?? openState;
+
+  // Read the cards' props to summarise them in the header
+  const calls = Children.toArray(children)
+    .filter(isValidElement)
+    .map((c) => (c as ReactElement<Partial<ToolCallCardProps>>).props);
+  const running = calls.some((c) => c.status === "running");
+  const failed = calls.filter((c) => c.status === "error").length;
+
+  // Time spent with tools running, added up across stretches (e.g. a pause before a retry)
+  // Counts from the earliest running card that knows when it started, so the group never shows less than its cards
+  const since = calls.reduce<number | undefined>(
+    (min, c) => (c.status === "running" && c.startedAt != null && (min == null || c.startedAt < min) ? c.startedAt : min),
+    undefined,
+  );
+  const measured = useStopwatch(running, since, true);
+  const sum = calls.length && calls.every((c) => c.duration != null) ? calls.reduce((t, c) => t + (c.duration ?? 0), 0) : null;
+  const ms = running ? measured : (duration ?? sum ?? measured);
+
+  const count = \`Used \${calls.length.toLocaleString("en-US")} \${calls.length === 1 ? "tool" : "tools"}\`;
+  const title = running ? runningLabel : (label ?? count);
+  const icons = calls.slice(-3);
+
+  return (
+    <div
+      className={["ui-tcl-group", className].filter(Boolean).join(" ")}
+      data-running={running || undefined}
+      data-open={open || undefined}
+    >
+      <style href="ui-tool-call" precedence="default">
+        {css}
+      </style>
+      <span className="ui-tcl-sr" role="status" aria-live="polite">
+        {running ? runningLabel : \`\${count}\${failed ? \`, \${failed} failed\` : ""}\`}
+      </span>
+
+      <button
+        type="button"
+        className="ui-tcl-group__head"
+        aria-expanded={open}
+        aria-controls={\`\${id}-list\`}
+        onClick={() => {
+          if (openProp === undefined) setOpenState(!open);
+          onOpenChange?.(!open);
+        }}
+      >
+        <span className="ui-tcl-group__stack" aria-hidden="true">
+          {icons.map((c, i) => (
+            <span className="ui-tcl__icon" key={calls.length - icons.length + i}>
+              {c.icon ?? <WrenchIcon />}
+            </span>
+          ))}
+        </span>
+        <span className="ui-tcl-group__title" key={running ? "busy" : "done"}>
+          <span className={running ? "ui-tcl-group__label ui-tcl__shine" : "ui-tcl-group__label"} data-text={title}>
+            {title}
+          </span>
+          {!running && failed > 0 && <span className="ui-tcl-group__failed">· {failed} failed</span>}
+          {ms != null && <span className="ui-tcl-group__time">· {formatMs(ms, running)}</span>}
+        </span>
+        <Chevron />
+      </button>
+
+      <div className="ui-tcl__body" id={\`\${id}-list\`} inert={!open}>
+        <div className="ui-tcl__clip">
+          <div className="ui-tcl-group__list">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Pieces ---------- */
+
+const OPEN_MAX = 640;
+
+function CodeSection({ label, value, cap }: { label: string; value: unknown; cap: number }) {
+  const { text, json } = toText(value);
+  const pre = useRef<HTMLPreElement>(null);
+  const [full, setFull] = useState(false);
+  const [height, setHeight] = useState(0);
+
+  // Natural height of the block – decides whether it needs the cap and how far "Show all" opens
+  useLayoutEffect(() => {
+    const el = pre.current;
+    const inner = el?.firstElementChild;
+    if (!el || !inner) return;
+    const measure = () => setHeight(el.scrollHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [text]);
+
+  const capped = height > cap + 24;
+
+  return (
+    <div className="ui-tcl__section">
+      <div className="ui-tcl__section-head">
+        <span className="ui-tcl__label">{label}</span>
+        <CopyButton text={text} label={label.toLowerCase()} />
+      </div>
+      <pre
+        ref={pre}
+        className="ui-tcl__code"
+        data-capped={(capped && !full) || undefined}
+        data-scroll={(capped && full && height > OPEN_MAX) || undefined}
+        // Open, a very long block stops at a few screens and scrolls inside – no 200,000px card
+        style={capped ? { maxHeight: full ? Math.min(height, OPEN_MAX) : cap } : undefined}
+      >
+        <code>{json ? highlight(text) : text}</code>
+      </pre>
+      {capped && (
+        <button type="button" className="ui-tcl__more" aria-expanded={full} onClick={() => setFull(!full)}>
+          {full ? "Show less" : "Show all"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = window.setTimeout(() => setCopied(false), 1400);
+    return () => window.clearTimeout(t);
+  }, [copied]);
+
+  return (
+    <button
+      type="button"
+      className="ui-tcl__copy"
+      data-copied={copied || undefined}
+      aria-label={copied ? "Copied" : \`Copy \${label}\`}
+      title={copied ? "Copied" : \`Copy \${label}\`}
+      onClick={() => copyText(text).then((ok) => ok && setCopied(true))}
+    >
+      <svg className="ui-tcl__copy-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="5.25" y="5.25" width="8" height="8" rx="2" />
+        <path d="M10.75 5.25v-1a1.5 1.5 0 0 0-1.5-1.5h-4.5a2 2 0 0 0-2 2v4.5a1.5 1.5 0 0 0 1.5 1.5h1" />
+      </svg>
+      <svg className="ui-tcl__copy-done" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3.5 8.4 6.6 11.3 12.5 4.9" pathLength={1} />
+      </svg>
+    </button>
+  );
+}
+
+function Spinner() {
+  return (
+    <svg className="ui-tcl__spinner" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.75" />
+      <path d="M8 2.25a5.75 5.75 0 0 1 5.75 5.75" />
+    </svg>
+  );
+}
+
+function ErrorIcon() {
+  return (
+    <svg className="ui-tcl__err" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 5v3.4M8 10.9v.1" />
+    </svg>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg className="ui-tcl__chevron" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4.5 6.25 8 9.75l3.5-3.5" />
+    </svg>
+  );
+}
+
+function WrenchIcon() {
+  return (
+    <svg viewBox="0 0 16 16">
+      <path d="M10.2 2.4a3.5 3.5 0 0 0-4.3 4.6L2.6 10.3a1.4 1.4 0 0 0 2 2L7.9 9a3.5 3.5 0 0 0 4.6-4.3l-2 2-1.6-.4-.4-1.6 1.7-2.3Z" />
+    </svg>
+  );
+}
+
+/* ---------- Helpers ---------- */
+
+/** Live ms while running, the final value after. accumulate = add up several running stretches. */
+function useStopwatch(running: boolean, startedAt: number | undefined, accumulate: boolean) {
+  const start = useRef<number | null>(null);
+  const base = useRef(0);
+  const [ms, setMs] = useState<number | null>(null);
+  useEffect(() => {
+    if (!running) {
+      if (start.current !== null) {
+        base.current += Date.now() - start.current;
+        start.current = null;
+        setMs(base.current);
+      }
+      return;
+    }
+    if (!accumulate) base.current = 0;
+    start.current = startedAt ?? Date.now();
+    const tick = () => setMs(base.current + Date.now() - (start.current ?? Date.now()));
+    tick();
+    const t = window.setInterval(tick, 100);
+    return () => window.clearInterval(t);
+  }, [running, startedAt, accumulate]);
+  return ms;
+}
+
+/** 0.4s, 12.3s, 2m 05s, 3h 12m, 2d 4h – the live timer always shows tenths below a minute */
+function formatMs(ms: number, live: boolean) {
+  if (!live && ms < 1000) return \`\${Math.max(1, Math.round(ms))}ms\`;
+  if (ms < 60_000) return \`\${(Math.floor(ms / 100) / 10).toFixed(1)}s\`;
+  const s = Math.floor(ms / 1000);
+  if (s < 3600) return \`\${Math.floor(s / 60)}m \${String(s % 60).padStart(2, "0")}s\`;
+  const h = Math.floor(s / 3600);
+  if (h < 24) return \`\${h}h \${String(Math.floor(s / 60) % 60).padStart(2, "0")}m\`;
+  return \`\${Math.floor(h / 24)}d \${h % 24}h\`;
+}
+
+function toText(value: unknown): { text: string; json: boolean } {
+  if (typeof value === "string") {
+    const t = value.trim();
+    if (t.startsWith("{") || t.startsWith("[")) {
+      try {
+        return { text: JSON.stringify(JSON.parse(t), null, 2), json: true };
+      } catch {
+        /* not JSON – shown as plain text */
+      }
+    }
+    return { text: value, json: false };
+  }
+  try {
+    const s = JSON.stringify(value, null, 2);
+    return s === undefined ? { text: String(value), json: false } : { text: s, json: true };
+  } catch {
+    return { text: String(value), json: false };
+  }
+}
+
+// Strings (keys when followed by a colon), literals and numbers – everything else stays punctuation
+const TOKEN = /("(?:[^"\\\\]|\\\\.)*")(\\s*:)?|\\b(?:true|false|null)\\b|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?/g;
+
+function highlight(text: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const re = new RegExp(TOKEN.source, "g");
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[1] && m[2]) {
+      out.push(
+        <span key={m.index} className="ui-tcl__t-key">
+          {m[1]}
+        </span>,
+        m[2],
+      );
+    } else {
+      const kind = m[1] ? "str" : /^[tfn]/.test(m[0]) ? "lit" : "num";
+      out.push(
+        <span key={m.index} className={\`ui-tcl__t-\${kind}\`}>
+          {m[0]}
+        </span>,
+      );
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers and non-secure contexts
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
+}
+
+const css = /* css */ \`
+.ui-tcl,
+.ui-tcl-group {
+  --ui-tcl-ink: var(--aui-ink, #171717);
+  --ui-tcl-text: var(--aui-muted, #6b6b6b);
+  --ui-tcl-muted: var(--aui-muted, #8a8a8a);
+  --ui-tcl-bg: var(--aui-surface, #ffffff);
+  --ui-tcl-line: var(--aui-border, #e7e7e7);
+  --ui-tcl-hover: var(--aui-subtle, #fafafa);
+  --ui-tcl-tile: #f5f5f5;
+  --ui-tcl-code: #fafafa;
+  --ui-tcl-ring: #ffffff;
+  --ui-tcl-red: var(--aui-danger, #c4320a);
+  --ui-tcl-red-bg: color-mix(in srgb, var(--aui-red, #f04438) 6%, transparent);
+  --ui-tcl-red-line: color-mix(in srgb, var(--aui-red, #f04438) 16%, transparent);
+  --ui-tcl-key: #171717;
+  --ui-tcl-str: #0b8576;
+  --ui-tcl-num: var(--aui-warning, #b25e00);
+  --ui-tcl-lit: #8a35d6;
+  --ui-tcl-shine: rgba(255, 255, 255, 0.82);
+  --ui-tcl-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-tcl-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  --ui-tcl-mono: var(--aui-font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  box-sizing: border-box;
+  min-width: 0;
+  color: var(--ui-tcl-text);
+  font-family: var(--aui-font, "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13.5px;
+  line-height: 1.4;
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+}
+.ui-tcl *,
+.ui-tcl-group * { box-sizing: border-box; }
+
+.ui-tcl {
+  position: relative;
+  border-radius: calc(var(--aui-radius-lg, 16px) - 4px);
+  background: var(--ui-tcl-bg);
+  box-shadow: var(--aui-shadow-card, inset 0 0 0 1px var(--ui-tcl-line), 0 1px 2px rgba(0, 0, 0, 0.04));
+}
+.ui-tcl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Header: icon, name + summary, status, chevron – everything truncates before it overflows */
+.ui-tcl__head {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px 8px 9px;
+  border-radius: calc(var(--aui-radius-lg, 16px) - 4px);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.ui-tcl[data-open] .ui-tcl__head { border-radius: calc(var(--aui-radius-lg, 16px) - 4px) calc(var(--aui-radius-lg, 16px) - 4px) 0 0; }
+.ui-tcl__head:focus-visible,
+.ui-tcl-group__head:focus-visible,
+.ui-tcl__copy:focus-visible,
+.ui-tcl__more:focus-visible,
+.ui-tcl__retry:focus-visible {
+  outline: 2px solid var(--ui-tcl-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .ui-tcl__head:hover { background: var(--ui-tcl-hover); }
+  .ui-tcl-group__head:hover { background: var(--ui-tcl-hover); color: var(--ui-tcl-ink); }
+  .ui-tcl__copy:hover { background: var(--ui-tcl-hover); color: var(--ui-tcl-ink); }
+  .ui-tcl__more:hover { color: var(--ui-tcl-ink); }
+  .ui-tcl__retry:hover { background: var(--ui-tcl-hover); }
+}
+
+.ui-tcl__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--ui-tcl-tile);
+  box-shadow: inset 0 0 0 1px var(--ui-tcl-line);
+  color: var(--ui-tcl-ink);
+}
+.ui-tcl__icon > svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.ui-tcl__main {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.ui-tcl__name {
+  flex: 0 1 auto;
+  max-width: 55%;
+  overflow: hidden;
+  color: var(--ui-tcl-ink);
+  font-family: var(--ui-tcl-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-tcl__summary {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-tcl-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-tcl__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  color: var(--ui-tcl-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: ui-tcl-in 360ms var(--ui-tcl-ease) backwards;
+}
+.ui-tcl[data-status="error"] .ui-tcl__status { color: var(--ui-tcl-red); }
+.ui-tcl__status > svg { width: 14px; height: 14px; flex: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ui-tcl__spinner circle { stroke: currentColor; stroke-width: 1.6; opacity: 0.22; }
+.ui-tcl__spinner path { stroke: var(--ui-tcl-ink); stroke-width: 1.6; }
+.ui-tcl__spinner { animation: ui-tcl-spin 800ms linear infinite; }
+.ui-tcl__ok { stroke: var(--ui-tcl-ink); stroke-width: 1.8; }
+.ui-tcl__ok path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ui-tcl-draw 360ms var(--ui-tcl-ease) 80ms forwards; }
+.ui-tcl__err { stroke: var(--ui-tcl-red); stroke-width: 1.5; }
+
+.ui-tcl__chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--ui-tcl-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 360ms var(--ui-tcl-ease);
+}
+.ui-tcl[data-open] > .ui-tcl__head .ui-tcl__chevron,
+.ui-tcl-group[data-open] > .ui-tcl-group__head .ui-tcl__chevron { transform: rotate(180deg); }
+
+/* Body: grows from 0fr to 1fr, so the height animates without measuring */
+.ui-tcl__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 380ms var(--ui-tcl-ease), opacity 240ms ease;
+}
+.ui-tcl[data-open] > .ui-tcl__body,
+.ui-tcl-group[data-open] > .ui-tcl__body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.ui-tcl__clip { min-height: 0; overflow: hidden; }
+.ui-tcl__sections {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--ui-tcl-line);
+}
+
+.ui-tcl__section { display: grid; gap: 6px; min-width: 0; }
+.ui-tcl__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+.ui-tcl__label { color: var(--ui-tcl-muted); font-size: 12px; font-weight: 500; }
+.ui-tcl__pending { margin: 0; color: var(--ui-tcl-muted); font-size: 12.5px; }
+
+.ui-tcl__copy {
+  all: unset;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: calc(var(--aui-radius-sm, 7px) - 1px);
+  color: var(--ui-tcl-muted);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-tcl__copy svg {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 200ms ease, transform 320ms var(--ui-tcl-ease), filter 200ms ease;
+}
+.ui-tcl__copy-done { opacity: 0; transform: scale(0.6); filter: blur(2px); stroke-width: 1.7; }
+.ui-tcl__copy[data-copied] { color: var(--ui-tcl-ink); }
+.ui-tcl__copy[data-copied] .ui-tcl__copy-icon { opacity: 0; transform: scale(0.6); filter: blur(2px); }
+.ui-tcl__copy[data-copied] .ui-tcl__copy-done { opacity: 1; transform: none; filter: none; }
+
+/* Code: wraps instead of scrolling sideways; capped blocks fade out at the bottom */
+.ui-tcl__code {
+  position: relative;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: var(--ui-tcl-code);
+  box-shadow: inset 0 0 0 1px var(--ui-tcl-line);
+  color: var(--ui-tcl-muted);
+  font-family: var(--ui-tcl-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  transition: max-height 420ms var(--ui-tcl-ease);
+}
+.ui-tcl__code code { display: block; font: inherit; }
+.ui-tcl__code::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
+  height: 56px;
+  border-radius: 0 0 var(--aui-radius-sm, 7px) var(--aui-radius-sm, 7px);
+  background: linear-gradient(to bottom, transparent, var(--ui-tcl-code));
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+.ui-tcl__code[data-capped]::after { opacity: 1; }
+.ui-tcl__code[data-scroll] { overflow-y: auto; overscroll-behavior: contain; }
+.ui-tcl__t-key { color: var(--ui-tcl-key); }
+.ui-tcl__t-str { color: var(--ui-tcl-str); }
+.ui-tcl__t-num { color: var(--ui-tcl-num); }
+.ui-tcl__t-lit { color: var(--ui-tcl-lit); }
+
+.ui-tcl__more {
+  all: unset;
+  justify-self: start;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 5px;
+  color: var(--ui-tcl-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+/* Error: the message and an optional retry */
+.ui-tcl__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 10px 9px 11px;
+  border-radius: calc(var(--aui-radius-sm, 7px) + 1px);
+  background: var(--ui-tcl-red-bg);
+  box-shadow: inset 0 0 0 1px var(--ui-tcl-red-line);
+}
+.ui-tcl__error > .ui-tcl__err { flex: none; width: 14px; height: 14px; margin-top: 2px; fill: none; stroke-linecap: round; }
+.ui-tcl__error-text {
+  flex: 1;
+  min-width: 0;
+  max-height: 200px;
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  white-space: pre-line;
+  color: var(--ui-tcl-red);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ui-tcl__retry {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 26px;
+  margin: -3px 0;
+  padding: 0 10px 0 8px;
+  border-radius: var(--aui-radius-sm, 7px);
+  background: var(--ui-tcl-bg);
+  box-shadow: inset 0 0 0 1px var(--ui-tcl-line), 0 1px 2px rgba(0, 0, 0, 0.04);
+  color: var(--ui-tcl-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.ui-tcl__retry svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ui-tcl__retry:active svg { transform: rotate(-60deg); transition: transform 200ms var(--ui-tcl-ease); }
+
+/* Group: one quiet line with the tool icons stacked, the cards below */
+.ui-tcl-group { display: grid; }
+.ui-tcl-group__head {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 10px 4px 5px;
+  border-radius: var(--aui-radius, 10px);
+  color: var(--ui-tcl-text);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.ui-tcl-group__stack { display: flex; flex: none; }
+.ui-tcl-group__stack .ui-tcl__icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--ui-tcl-line), 0 0 0 2px var(--ui-tcl-ring);
+  animation: ui-tcl-pop 420ms var(--ui-tcl-ease) both;
+}
+.ui-tcl-group__stack .ui-tcl__icon + .ui-tcl__icon { margin-left: -5px; }
+.ui-tcl-group__stack .ui-tcl__icon > svg { width: 13px; height: 13px; }
+.ui-tcl-group__title {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  animation: ui-tcl-in 360ms var(--ui-tcl-ease) backwards;
+}
+.ui-tcl-group__label {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+  font-weight: 500;
+}
+.ui-tcl-group__failed { flex: none; color: var(--ui-tcl-red); }
+.ui-tcl-group__time { flex: none; color: var(--ui-tcl-muted); font-variant-numeric: tabular-nums; }
+.ui-tcl-group__list { display: grid; gap: 8px; padding-top: 8px; }
+
+/* A soft light sweeping over "Using tools…" */
+.ui-tcl__shine::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(90deg, transparent 38%, var(--ui-tcl-shine) 50%, transparent 62%) 100% 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: ui-tcl-sweep 1.8s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes ui-tcl-in {
+  from { opacity: 0; transform: translateY(3px); filter: blur(2px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes ui-tcl-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ui-tcl-spin { to { transform: rotate(360deg); } }
+@keyframes ui-tcl-draw { to { stroke-dashoffset: 0; } }
+@keyframes ui-tcl-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-tcl *,
+  .ui-tcl-group *,
+  .ui-tcl *::after,
+  .ui-tcl-group *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .ui-tcl__shine::after { display: none; }
+  .ui-tcl__ok path { stroke-dashoffset: 0; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-tcl,
+:where(.dark, [data-theme="dark"]) .ui-tcl-group {
+  --ui-tcl-ink: var(--aui-ink, #ededed);
+  --ui-tcl-text: var(--aui-muted, #a1a1a1);
+  --ui-tcl-muted: var(--aui-muted, #7c7c7c);
+  --ui-tcl-bg: var(--aui-surface, #161618);
+  --ui-tcl-line: var(--aui-border, rgba(255, 255, 255, 0.1));
+  --ui-tcl-hover: var(--aui-subtle, rgba(255, 255, 255, 0.035));
+  --ui-tcl-tile: #1d1d20;
+  --ui-tcl-code: #1d1d20;
+  --ui-tcl-ring: #161618;
+  --ui-tcl-red: var(--aui-danger, #ff8a7a);
+  --ui-tcl-red-bg: color-mix(in srgb, var(--aui-red, #ff6b5f) 8%, transparent);
+  --ui-tcl-red-line: color-mix(in srgb, var(--aui-red, #ff6b5f) 20%, transparent);
+  --ui-tcl-key: #ededed;
+  --ui-tcl-str: var(--aui-teal, #4fc3b4);
+  --ui-tcl-num: var(--aui-orange, #f2a15c);
+  --ui-tcl-lit: #cfaef5;
+  --ui-tcl-shine: rgba(255, 255, 255, 0.95);
+  --ui-tcl-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+}
+:where(.dark, [data-theme="dark"]) .ui-tcl { box-shadow: var(--aui-shadow-card, inset 0 0 0 1px var(--ui-tcl-line)); }
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  type SyntheticEvent,
+  type PointerEvent as ReactPointerEvent,
+  type FocusEvent as ReactFocusEvent,
+} from "react";
+
+/*
+ * Tooltip – a single self-contained file, clean style.
+ * A small dark label for one control: it shows on hover after a short wait and at once under keyboard focus, and goes
+ * on Escape, when the pointer leaves, on blur and on a click. Once one is open, its neighbours show at once (the
+ * skip-delay window), so you can run along a toolbar and read every name. It lives in the top layer, so no card's
+ * overflow cuts it, and flips to stay on screen. An optional shortcut sits inside it (⌘K). Never interactive content.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type TooltipProps = {
+  /** The label – a few words; it wraps at about 240px. Empty or null: only the child is rendered */
+  content: ReactNode;
+  /** A keyboard shortcut shown after the label, e.g. "⌘K" */
+  shortcut?: string;
+  /** Exactly one element that takes a ref and focus – a button, a link, an Icon Button */
+  children: ReactElement;
+  /** Where it shows; it flips to the other side when there is no room */
+  side?: "top" | "bottom" | "left" | "right";
+  /** Which edges line up: start · center · end (start is the left, or the right in RTL) */
+  align?: "start" | "center" | "end";
+  /** Gap to the trigger in px */
+  offset?: number;
+  /** How long the pointer rests on the trigger before it shows, in ms – keyboard focus shows it at once */
+  delay?: number;
+  /** Never shows it, e.g. when a label is not cut off */
+  disabled?: boolean;
+  /** Controls it from outside (with onOpenChange); leave it out and it opens on its own */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** A class for the label */
+  className?: string;
+};
+
+/** A neighbour that opens within this many ms of the last one closing shows at once */
+const SKIP = 300;
+/** The pointer may cross the gap onto the label without it closing (so it can be read under a magnifier) */
+const GRACE = 120;
+
+/** Only one label at a time on the page – and the skip-delay window that makes neighbours show at once */
+const group: { current: { close: () => void } | null; warmUntil: number } = { current: null, warmUntil: 0 };
+
+export function Tooltip({
+  content,
+  shortcut,
+  children,
+  side = "top",
+  align = "center",
+  offset = 6,
+  delay = 500,
+  disabled,
+  open: openProp,
+  onOpenChange,
+  className,
+}: TooltipProps) {
+  const uid = useId();
+  const tipId = \`\${uid}-tip\`;
+  const keysId = \`\${uid}-keys\`;
+  const trigger = useRef<HTMLElement | null>(null);
+  const tip = useRef<HTMLSpanElement | null>(null);
+  const timer = useRef(0);
+  // After a click or Escape it stays closed until the pointer leaves or the focus goes
+  const blocked = useRef(false);
+  const [shown, setShown] = useState(false);
+  const [instant, setInstant] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  const empty = content == null || typeof content === "boolean" || content === "";
+  const open = !disabled && !empty && (openProp ?? shown);
+
+  const change = useRef<(v: boolean) => void>(() => {});
+  change.current = (v: boolean) => {
+    window.clearTimeout(timer.current);
+    if (openProp === undefined) setShown(v);
+    if (v !== open) onOpenChange?.(v);
+  };
+  const me = useRef({ close: () => change.current(false) });
+
+  const show = (now: boolean) => {
+    window.clearTimeout(timer.current);
+    const el = trigger.current;
+    if (disabled || empty || blocked.current || !el || el.getAttribute("aria-expanded") === "true") return;
+    // A neighbour is open, or one just closed: no wait and no fade
+    const warm = (group.current && group.current !== me.current) || Date.now() < group.warmUntil;
+    if (now || warm) {
+      setInstant(!!warm);
+      change.current(true);
+    } else {
+      timer.current = window.setTimeout(() => {
+        setInstant(false);
+        change.current(true);
+      }, Math.max(0, delay));
+    }
+  };
+  const hide = (later = false) => {
+    window.clearTimeout(timer.current);
+    if (later) timer.current = window.setTimeout(() => change.current(false), GRACE);
+    else change.current(false);
+  };
+
+  // One at a time: opening this one closes the other; closing opens the skip-delay window
+  useEffect(() => {
+    if (!open) return;
+    const self = me.current;
+    if (group.current && group.current !== self) group.current.close();
+    group.current = self;
+    // When the label just repeats the trigger's own name, screen readers only get the shortcut from it
+    const el = trigger.current;
+    const name = (el?.getAttribute("aria-label") || el?.textContent || "").trim();
+    setQuiet(typeof content === "string" && content.trim() === name);
+    return () => {
+      if (group.current === self) {
+        group.current = null;
+        group.warmUntil = Date.now() + SKIP;
+      }
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // Into the top layer next to the trigger before paint; it follows on scroll and resize
+  useLayoutEffect(() => {
+    const el = tip.current;
+    if (!open || !el) return;
+    showLayer(el);
+    const update = () => {
+      const a = trigger.current;
+      if (a) place(el, a, side, align, offset);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      ro?.disconnect();
+      hideLayer(el);
+    };
+  }, [open, side, align, offset]);
+
+  // Escape closes it first – caught early, so a dialog around it stays open
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      blocked.current = true;
+      change.current(false);
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [open]);
+
+  if (!isValidElement(children)) return <>{children}</>;
+  const own = children.props as Record<string, unknown> & { ref?: Ref<HTMLElement> };
+  const call = (name: string, e: SyntheticEvent) => (own[name] as ((e: SyntheticEvent) => void) | undefined)?.(e);
+  // The child's handler runs first; when it calls preventDefault, the tooltip leaves the event alone
+  const wrap =
+    <E extends SyntheticEvent>(name: string, mine: (e: E) => void) =>
+    (e: E) => {
+      call(name, e);
+      if (!e.defaultPrevented) mine(e);
+    };
+
+  const describedBy = [own["aria-describedby"], open && (quiet ? (shortcut ? keysId : null) : tipId)].filter(Boolean).join(" ") || undefined;
+
+  const trig = cloneElement(children as ReactElement<Record<string, unknown>>, {
+    ref: (el: HTMLElement | null) => {
+      trigger.current = el;
+      const r = own.ref;
+      if (typeof r === "function") r(el);
+      else if (r) (r as { current: HTMLElement | null }).current = el;
+    },
+    "aria-describedby": describedBy,
+    // Touch has no hover: a tap never opens it (the label must not live only in a tooltip)
+    onPointerEnter: wrap("onPointerEnter", (e: ReactPointerEvent) => {
+      if (e.pointerType !== "touch") show(false);
+    }),
+    onPointerLeave: wrap("onPointerLeave", (e: ReactPointerEvent) => {
+      blocked.current = false;
+      if (e.pointerType !== "touch") hide(true);
+    }),
+    onPointerDown: wrap("onPointerDown", () => {
+      blocked.current = true;
+      hide();
+    }),
+    onClick: wrap("onClick", () => {
+      blocked.current = true;
+      hide();
+    }),
+    // Keyboard focus shows it at once; a click's focus does not
+    onFocus: wrap("onFocus", (e: ReactFocusEvent) => {
+      let visible = true;
+      try {
+        visible = (e.currentTarget as HTMLElement).matches(":focus-visible");
+      } catch {}
+      if (visible) show(true);
+    }),
+    onBlur: wrap("onBlur", () => {
+      blocked.current = false;
+      hide();
+    }),
+  });
+
+  return (
+    <>
+      {trig}
+      {open && (
+        <span
+          ref={tip}
+          id={tipId}
+          role="tooltip"
+          className={["ui-tipc", className].filter(Boolean).join(" ")}
+          popover="manual"
+          data-side={side}
+          data-instant={instant || undefined}
+          // The pointer can rest on the label itself; leaving it closes it
+          onPointerEnter={() => window.clearTimeout(timer.current)}
+          onPointerLeave={() => hide(true)}
+        >
+          {/* React 19 hoists this into <head> once, no matter how many tooltips render */}
+          <style href="ui-tooltip-clean" precedence="default">
+            {css}
+          </style>
+          <span className="ui-tipc__text" dir="auto">
+            {content}
+          </span>
+          {shortcut && (
+            <kbd className="ui-tipc__keys" id={keysId}>
+              {shortcut}
+            </kbd>
+          )}
+        </span>
+      )}
+    </>
+  );
+}
+
+/* ---------- Helpers ---------- */
+
+/** The top layer, so no overflow cuts it and no z-index fights it */
+function showLayer(el: HTMLElement) {
+  if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
+}
+function hideLayer(el: HTMLElement) {
+  if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
+}
+
+/**
+ * Puts the fixed label next to the trigger: on the preferred side, or the other one when that has more room (beside it
+ * with no room either way: above or under it); the edge it lines up with switches when it would stick out, and it is
+ * pushed inside the window as a last resort
+ */
+function place(el: HTMLElement, trigger: HTMLElement, side: "top" | "bottom" | "left" | "right", align: "start" | "center" | "end", gap: number) {
+  const pad = 8;
+  const r = trigger.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad, right: vw - r.right - gap - pad, left: r.left - gap - pad };
+  const flip = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
+  let s: keyof typeof room = side;
+  if (room[s] < (s === "top" || s === "bottom" ? h : w) && room[flip[s]] > room[s]) s = flip[s];
+  if ((s === "left" || s === "right") && room[s] < w) s = room.top >= h || room.top >= room.bottom ? "top" : "bottom";
+  // start and end follow the reading direction above and below
+  const rtl = getComputedStyle(trigger).direction === "rtl";
+  const a = (s === "top" || s === "bottom") && rtl && align !== "center" ? (align === "start" ? "end" : "start") : align;
+  let top: number;
+  let left: number;
+  if (s === "top" || s === "bottom") {
+    top = s === "bottom" ? r.bottom + gap : r.top - gap - h;
+    left = a === "start" ? r.left : a === "end" ? r.right - w : r.left + r.width / 2 - w / 2;
+    left = Math.min(Math.max(pad, left), vw - pad - w);
+  } else {
+    left = s === "right" ? r.right + gap : r.left - gap - w;
+    top = a === "start" ? r.top : a === "end" ? r.bottom - h : r.top + r.height / 2 - h / 2;
+    top = Math.min(Math.max(pad, top), Math.max(pad, vh - pad - h));
+  }
+  el.style.top = \`\${Math.round(top)}px\`;
+  el.style.left = \`\${Math.round(left)}px\`;
+  el.dataset.side = s;
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-tipc (see Theming in the docs) */
+.ui-tipc {
+  --ui-tipc-bg: rgba(24, 24, 27, 0.92);
+  --ui-tipc-ink: #fcfcfc;
+  --ui-tipc-muted: rgba(255, 255, 255, 0.6);
+  --ui-tipc-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.24);
+  --ui-tipc-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+
+  /* A small dark label in the top layer – it fits its text and wraps at 240px */
+  position: fixed;
+  inset: auto;
+  z-index: 1001;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 16px));
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--aui-radius, 6px);
+  background: var(--ui-tipc-bg);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--ui-tipc-shadow);
+  color: var(--ui-tipc-ink);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  text-align: start;
+  white-space: normal;
+  overflow: visible;
+  -webkit-font-smoothing: antialiased;
+  animation: ui-tipc-in 140ms var(--ui-tipc-ease) both;
+}
+.ui-tipc::backdrop { display: none; }
+.ui-tipc__text { min-width: 0; overflow-wrap: anywhere; }
+/* The shortcut: quieter, never broken across lines */
+.ui-tipc__keys {
+  flex: none;
+  margin: 0;
+  font: inherit;
+  font-feature-settings: "tnum";
+  letter-spacing: 0.02em;
+  color: var(--ui-tipc-muted);
+  white-space: nowrap;
+}
+
+/* It drifts in 2px from the trigger's side; a neighbour in the skip-delay window shows at once */
+.ui-tipc[data-side="bottom"] { animation-name: ui-tipc-in-down; }
+.ui-tipc[data-side="left"] { animation-name: ui-tipc-in-left; }
+.ui-tipc[data-side="right"] { animation-name: ui-tipc-in-right; }
+.ui-tipc[data-instant] { animation: none; }
+@keyframes ui-tipc-in { from { opacity: 0; transform: translateY(2px); } }
+@keyframes ui-tipc-in-down { from { opacity: 0; transform: translateY(-2px); } }
+@keyframes ui-tipc-in-left { from { opacity: 0; transform: translateX(2px); } }
+@keyframes ui-tipc-in-right { from { opacity: 0; transform: translateX(-2px); } }
+
+/* Touch screens (a tablet with a mouse or pen): a little larger type */
+@media (pointer: coarse) {
+  .ui-tipc { padding: 5px 9px; font-size: 13px; line-height: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-tipc { animation: none; }
+}
+
+/* Dark mode: a light label – follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-tipc {
+  --ui-tipc-bg: rgba(250, 250, 250, 0.94);
+  --ui-tipc-ink: #111113;
+  --ui-tipc-muted: rgba(0, 0, 0, 0.5);
+  --ui-tipc-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  type SyntheticEvent,
+  type PointerEvent as ReactPointerEvent,
+  type FocusEvent as ReactFocusEvent,
+} from "react";
+
+/*
+ * Tooltip – a single self-contained file, classic style.
+ * A small dark label for one control: it shows on hover after a short wait and at once under keyboard focus, and goes
+ * on Escape, when the pointer leaves, on blur and on a click. Once one is open, its neighbours show at once (the
+ * skip-delay window), so you can run along a toolbar and read every name. It lives in the top layer, so no card's
+ * overflow cuts it, and flips to stay on screen. An optional shortcut sits inside it (⌘K). Never interactive content.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type TooltipProps = {
+  /** The label – a few words; it wraps at about 240px. Empty or null: only the child is rendered */
+  content: ReactNode;
+  /** A keyboard shortcut shown after the label, e.g. "⌘K" */
+  shortcut?: string;
+  /** Exactly one element that takes a ref and focus – a button, a link, an Icon Button */
+  children: ReactElement;
+  /** Where it shows; it flips to the other side when there is no room */
+  side?: "top" | "bottom" | "left" | "right";
+  /** Which edges line up: start · center · end (start is the left, or the right in RTL) */
+  align?: "start" | "center" | "end";
+  /** Gap to the trigger in px */
+  offset?: number;
+  /** How long the pointer rests on the trigger before it shows, in ms – keyboard focus shows it at once */
+  delay?: number;
+  /** Never shows it, e.g. when a label is not cut off */
+  disabled?: boolean;
+  /** Controls it from outside (with onOpenChange); leave it out and it opens on its own */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** A class for the label */
+  className?: string;
+};
+
+/** A neighbour that opens within this many ms of the last one closing shows at once */
+const SKIP = 300;
+/** The pointer may cross the gap onto the label without it closing (so it can be read under a magnifier) */
+const GRACE = 120;
+
+/** Only one label at a time on the page – and the skip-delay window that makes neighbours show at once */
+const group: { current: { close: () => void } | null; warmUntil: number } = { current: null, warmUntil: 0 };
+
+export function Tooltip({
+  content,
+  shortcut,
+  children,
+  side = "top",
+  align = "center",
+  offset = 6,
+  delay = 500,
+  disabled,
+  open: openProp,
+  onOpenChange,
+  className,
+}: TooltipProps) {
+  const uid = useId();
+  const tipId = \`\${uid}-tip\`;
+  const keysId = \`\${uid}-keys\`;
+  const trigger = useRef<HTMLElement | null>(null);
+  const tip = useRef<HTMLSpanElement | null>(null);
+  const timer = useRef(0);
+  // After a click or Escape it stays closed until the pointer leaves or the focus goes
+  const blocked = useRef(false);
+  const [shown, setShown] = useState(false);
+  const [instant, setInstant] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  const empty = content == null || typeof content === "boolean" || content === "";
+  const open = !disabled && !empty && (openProp ?? shown);
+
+  const change = useRef<(v: boolean) => void>(() => {});
+  change.current = (v: boolean) => {
+    window.clearTimeout(timer.current);
+    if (openProp === undefined) setShown(v);
+    if (v !== open) onOpenChange?.(v);
+  };
+  const me = useRef({ close: () => change.current(false) });
+
+  const show = (now: boolean) => {
+    window.clearTimeout(timer.current);
+    const el = trigger.current;
+    if (disabled || empty || blocked.current || !el || el.getAttribute("aria-expanded") === "true") return;
+    // A neighbour is open, or one just closed: no wait and no fade
+    const warm = (group.current && group.current !== me.current) || Date.now() < group.warmUntil;
+    if (now || warm) {
+      setInstant(!!warm);
+      change.current(true);
+    } else {
+      timer.current = window.setTimeout(() => {
+        setInstant(false);
+        change.current(true);
+      }, Math.max(0, delay));
+    }
+  };
+  const hide = (later = false) => {
+    window.clearTimeout(timer.current);
+    if (later) timer.current = window.setTimeout(() => change.current(false), GRACE);
+    else change.current(false);
+  };
+
+  // One at a time: opening this one closes the other; closing opens the skip-delay window
+  useEffect(() => {
+    if (!open) return;
+    const self = me.current;
+    if (group.current && group.current !== self) group.current.close();
+    group.current = self;
+    // When the label just repeats the trigger's own name, screen readers only get the shortcut from it
+    const el = trigger.current;
+    const name = (el?.getAttribute("aria-label") || el?.textContent || "").trim();
+    setQuiet(typeof content === "string" && content.trim() === name);
+    return () => {
+      if (group.current === self) {
+        group.current = null;
+        group.warmUntil = Date.now() + SKIP;
+      }
+    };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // Into the top layer next to the trigger before paint; it follows on scroll and resize
+  useLayoutEffect(() => {
+    const el = tip.current;
+    if (!open || !el) return;
+    showLayer(el);
+    const update = () => {
+      const a = trigger.current;
+      if (a) place(el, a, side, align, offset);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+      ro?.disconnect();
+      hideLayer(el);
+    };
+  }, [open, side, align, offset]);
+
+  // Escape closes it first – caught early, so a dialog around it stays open
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      e.stopPropagation();
+      blocked.current = true;
+      change.current(false);
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [open]);
+
+  if (!isValidElement(children)) return <>{children}</>;
+  const own = children.props as Record<string, unknown> & { ref?: Ref<HTMLElement> };
+  const call = (name: string, e: SyntheticEvent) => (own[name] as ((e: SyntheticEvent) => void) | undefined)?.(e);
+  // The child's handler runs first; when it calls preventDefault, the tooltip leaves the event alone
+  const wrap =
+    <E extends SyntheticEvent>(name: string, mine: (e: E) => void) =>
+    (e: E) => {
+      call(name, e);
+      if (!e.defaultPrevented) mine(e);
+    };
+
+  const describedBy = [own["aria-describedby"], open && (quiet ? (shortcut ? keysId : null) : tipId)].filter(Boolean).join(" ") || undefined;
+
+  const trig = cloneElement(children as ReactElement<Record<string, unknown>>, {
+    ref: (el: HTMLElement | null) => {
+      trigger.current = el;
+      const r = own.ref;
+      if (typeof r === "function") r(el);
+      else if (r) (r as { current: HTMLElement | null }).current = el;
+    },
+    "aria-describedby": describedBy,
+    // Touch has no hover: a tap never opens it (the label must not live only in a tooltip)
+    onPointerEnter: wrap("onPointerEnter", (e: ReactPointerEvent) => {
+      if (e.pointerType !== "touch") show(false);
+    }),
+    onPointerLeave: wrap("onPointerLeave", (e: ReactPointerEvent) => {
+      blocked.current = false;
+      if (e.pointerType !== "touch") hide(true);
+    }),
+    onPointerDown: wrap("onPointerDown", () => {
+      blocked.current = true;
+      hide();
+    }),
+    onClick: wrap("onClick", () => {
+      blocked.current = true;
+      hide();
+    }),
+    // Keyboard focus shows it at once; a click's focus does not
+    onFocus: wrap("onFocus", (e: ReactFocusEvent) => {
+      let visible = true;
+      try {
+        visible = (e.currentTarget as HTMLElement).matches(":focus-visible");
+      } catch {}
+      if (visible) show(true);
+    }),
+    onBlur: wrap("onBlur", () => {
+      blocked.current = false;
+      hide();
+    }),
+  });
+
+  return (
+    <>
+      {trig}
+      {open && (
+        <span
+          ref={tip}
+          id={tipId}
+          role="tooltip"
+          className={["ui-tip", className].filter(Boolean).join(" ")}
+          popover="manual"
+          data-side={side}
+          data-instant={instant || undefined}
+          // The pointer can rest on the label itself; leaving it closes it
+          onPointerEnter={() => window.clearTimeout(timer.current)}
+          onPointerLeave={() => hide(true)}
+        >
+          {/* React 19 hoists this into <head> once, no matter how many tooltips render */}
+          <style href="ui-tooltip" precedence="default">
+            {css}
+          </style>
+          <span className="ui-tip__text" dir="auto">
+            {content}
+          </span>
+          {shortcut && (
+            <kbd className="ui-tip__keys" id={keysId}>
+              {shortcut}
+            </kbd>
+          )}
+        </span>
+      )}
+    </>
+  );
+}
+
+/* ---------- Helpers ---------- */
+
+/** The top layer, so no overflow cuts it and no z-index fights it */
+function showLayer(el: HTMLElement) {
+  if ("showPopover" in el && !el.matches(":popover-open")) el.showPopover();
+}
+function hideLayer(el: HTMLElement) {
+  if ("hidePopover" in el && el.isConnected && el.matches(":popover-open")) el.hidePopover();
+}
+
+/**
+ * Puts the fixed label next to the trigger: on the preferred side, or the other one when that has more room (beside it
+ * with no room either way: above or under it); the edge it lines up with switches when it would stick out, and it is
+ * pushed inside the window as a last resort
+ */
+function place(el: HTMLElement, trigger: HTMLElement, side: "top" | "bottom" | "left" | "right", align: "start" | "center" | "end", gap: number) {
+  const pad = 8;
+  const r = trigger.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = window.innerHeight;
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const room = { bottom: vh - r.bottom - gap - pad, top: r.top - gap - pad, right: vw - r.right - gap - pad, left: r.left - gap - pad };
+  const flip = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
+  let s: keyof typeof room = side;
+  if (room[s] < (s === "top" || s === "bottom" ? h : w) && room[flip[s]] > room[s]) s = flip[s];
+  if ((s === "left" || s === "right") && room[s] < w) s = room.top >= h || room.top >= room.bottom ? "top" : "bottom";
+  // start and end follow the reading direction above and below
+  const rtl = getComputedStyle(trigger).direction === "rtl";
+  const a = (s === "top" || s === "bottom") && rtl && align !== "center" ? (align === "start" ? "end" : "start") : align;
+  let top: number;
+  let left: number;
+  if (s === "top" || s === "bottom") {
+    top = s === "bottom" ? r.bottom + gap : r.top - gap - h;
+    left = a === "start" ? r.left : a === "end" ? r.right - w : r.left + r.width / 2 - w / 2;
+    left = Math.min(Math.max(pad, left), vw - pad - w);
+  } else {
+    left = s === "right" ? r.right + gap : r.left - gap - w;
+    top = a === "start" ? r.top : a === "end" ? r.bottom - h : r.top + r.height / 2 - h / 2;
+    top = Math.min(Math.max(pad, top), Math.max(pad, vh - pad - h));
+  }
+  el.style.top = \`\${Math.round(top)}px\`;
+  el.style.left = \`\${Math.round(left)}px\`;
+  el.dataset.side = s;
+}
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-tip (see Theming in the docs) */
+.ui-tip {
+  --ui-tip-bg: #171717;
+  --ui-tip-ink: #ffffff;
+  --ui-tip-muted: rgba(255, 255, 255, 0.72);
+  --ui-tip-key: rgba(255, 255, 255, 0.14);
+  --ui-tip-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.32), 0 2px 6px -2px rgba(0, 0, 0, 0.12);
+  --ui-tip-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+
+  /* A small dark label in the top layer – it fits its text and wraps at 240px */
+  position: fixed;
+  inset: auto;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 16px));
+  margin: 0;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: var(--aui-radius-sm, 8px);
+  background: var(--ui-tip-bg);
+  box-shadow: var(--ui-tip-shadow);
+  color: var(--ui-tip-ink);
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-align: start;
+  white-space: normal;
+  overflow: visible;
+  -webkit-font-smoothing: antialiased;
+  animation: ui-tip-in 160ms var(--ui-tip-ease) both;
+}
+.ui-tip::backdrop { display: none; }
+.ui-tip__text { min-width: 0; overflow-wrap: anywhere; }
+/* The shortcut: a small key chip, never broken across lines */
+.ui-tip__keys {
+  flex: none;
+  align-self: center;
+  margin: 0 -3px 0 0;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--ui-tip-key);
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  font-feature-settings: "tnum";
+  letter-spacing: 0.02em;
+  color: var(--ui-tip-muted);
+  white-space: nowrap;
+}
+
+/* It drifts in 3px from the trigger's side; a neighbour in the skip-delay window shows at once */
+.ui-tip[data-side="bottom"] { animation-name: ui-tip-in-down; }
+.ui-tip[data-side="left"] { animation-name: ui-tip-in-left; }
+.ui-tip[data-side="right"] { animation-name: ui-tip-in-right; }
+.ui-tip[data-instant] { animation: none; }
+@keyframes ui-tip-in { from { opacity: 0; transform: translateY(3px); } }
+@keyframes ui-tip-in-down { from { opacity: 0; transform: translateY(-3px); } }
+@keyframes ui-tip-in-left { from { opacity: 0; transform: translateX(3px); } }
+@keyframes ui-tip-in-right { from { opacity: 0; transform: translateX(-3px); } }
+
+/* Touch screens (a tablet with a mouse or pen): a little larger type */
+@media (pointer: coarse) {
+  .ui-tip { padding: 6px 10px; font-size: 13.5px; line-height: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-tip { animation: none; }
+}
+
+/* Dark mode: a light label – follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-tip {
+  --ui-tip-bg: #fafafa;
+  --ui-tip-ink: #171717;
+  --ui-tip-muted: rgba(0, 0, 0, 0.6);
+  --ui-tip-key: rgba(0, 0, 0, 0.07);
+  --ui-tip-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  color-scheme: dark;
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+
+/*
+ * Tree View (Clean) – a nested list of folders and files, or any hierarchy, in a single self-contained file.
+ * A chevron opens and closes a branch, which grows and shrinks in height; thin guides show which level a row is on.
+ * One row can be selected (onSelect). Follows the WAI-ARIA tree pattern: one tab stop, ↑ ↓ move, → opens or goes to
+ * the first child, ← closes or goes to the parent, Home / End, * opens every sibling, and typing a name jumps to it.
+ * The open branches can be controlled (expanded + onExpandedChange) or left to the tree (defaultExpanded).
+ * Clean style: quiet 28px rows, gray glyphs, a light-gray fill for the selected row.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type TreeNode = {
+  /** Unique in the whole tree */
+  id: string;
+  /** The name – one line, long ones end in … with the full name on hover; also what typing jumps to */
+  label: string;
+  /** A glyph before the name, e.g. a folder or file icon (16px) */
+  icon?: ReactNode;
+  /** A glyph for while the branch is open, e.g. an open folder – falls back to icon */
+  openIcon?: ReactNode;
+  /** Quiet text at the end of the row, e.g. a count or a size */
+  meta?: ReactNode;
+  disabled?: boolean;
+  /** Its children – any list (even an empty one) makes it a branch that opens and closes */
+  children?: TreeNode[];
+};
+
+export type TreeViewProps = {
+  items: TreeNode[];
+  /** Controlled: the ids of the open branches */
+  expanded?: string[];
+  /** Uncontrolled: the branches open at the start */
+  defaultExpanded?: string[];
+  onExpandedChange?: (expanded: string[]) => void;
+  /** Controlled: the id of the selected row, or null for none */
+  selected?: string | null;
+  /** Uncontrolled: the row selected at the start */
+  defaultSelected?: string | null;
+  /** A row was picked – by a click, Enter or Space */
+  onSelect?: (id: string, node: TreeNode) => void;
+  /** Thin vertical lines that show each level – on by default */
+  guides?: boolean;
+  /** Shown inside an open branch without children */
+  emptyText?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  className?: string;
+};
+
+/** A node with what the tree works out about it once: its level, parent, place among its siblings */
+type Entry = { node: TreeNode; id: string; n: number; depth: number; parent: string | null; pos: number; size: number; kids: Entry[] | null };
+
+export function TreeView({
+  items,
+  expanded: expandedProp,
+  defaultExpanded,
+  onExpandedChange,
+  selected: selectedProp,
+  defaultSelected = null,
+  onSelect,
+  guides = true,
+  emptyText = "Empty",
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledby,
+  className,
+}: TreeViewProps) {
+  const uid = useId();
+  const root = useRef<HTMLUListElement>(null);
+  const els = useRef(new Map<string, HTMLLIElement>());
+
+  // Gaps and repeated ids drop out – one id, one row (and no endless loop if a node holds itself)
+  const { roots, byId } = useMemo(() => normalize(items), [items]);
+
+  const [innerOpen, setInnerOpen] = useState<string[]>(() => (Array.isArray(defaultExpanded) ? defaultExpanded : []));
+  const openList = expandedProp !== undefined ? (Array.isArray(expandedProp) ? expandedProp : []) : innerOpen;
+  const open = useMemo(() => new Set(openList.map(String)), [openList]);
+
+  const [innerSel, setInnerSel] = useState<string | null>(defaultSelected);
+  const selected = selectedProp !== undefined ? selectedProp : innerSel;
+
+  const [focused, setFocused] = useState<string | null>(null);
+  // Branches that were open once keep their rows, so closing (and opening again) can animate
+  const seen = useRef(new Set<string>());
+
+  // The rows you can see, top to bottom
+  const visible = useMemo(() => {
+    const out: Entry[] = [];
+    const walk = (list: Entry[]) => {
+      for (const e of list) {
+        out.push(e);
+        if (e.kids && open.has(e.id)) walk(e.kids);
+      }
+    };
+    walk(roots);
+    return out;
+  }, [roots, open]);
+  const nav = visible.filter((e) => !e.node.disabled);
+
+  const setOpen = (id: string, to: boolean) => {
+    if (open.has(id) === to) return;
+    const next = to ? [...openList, id] : openList.filter((x) => String(x) !== id);
+    if (expandedProp === undefined) setInnerOpen(next);
+    onExpandedChange?.(next);
+  };
+  const openMany = (ids: string[]) => {
+    const add = ids.filter((id) => !open.has(id));
+    if (!add.length) return;
+    const next = [...openList, ...add];
+    if (expandedProp === undefined) setInnerOpen(next);
+    onExpandedChange?.(next);
+  };
+  const select = (e: Entry) => {
+    if (e.node.disabled) return;
+    if (selectedProp === undefined) setInnerSel(e.id);
+    onSelect?.(e.id, e.node);
+  };
+  const focusId = (id: string | undefined) => {
+    if (id) els.current.get(id)?.focus();
+  };
+
+  // One tab stop: the row last focused, else the selected one, else the first
+  const stop = (nav.find((e) => e.id === focused) ?? nav.find((e) => e.id === selected) ?? nav[0])?.id;
+
+  // A branch closed around the focused row (e.g. from outside): the focus moves up to the nearest row still shown
+  useEffect(() => {
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !root.current?.contains(active) || active.getAttribute("role") !== "treeitem") return;
+    let id: string | null | undefined = active.dataset.id;
+    const shown = new Set(visible.map((e) => e.id));
+    if (id && shown.has(id)) return;
+    while (id && !shown.has(id)) id = byId.get(id)?.parent;
+    if (id) focusId(id);
+  }, [visible, byId]);
+
+  // Typing a name jumps to the next row that starts with it
+  const typed = useRef({ text: "", at: 0 });
+  const typeAhead = (key: string, from: number) => {
+    const now = Date.now();
+    const t = typed.current;
+    t.text = now - t.at > 700 ? key : t.text + key;
+    t.at = now;
+    const q = t.text.toLocaleLowerCase();
+    // The same letter again and again steps through the rows with that letter
+    const same = [...q].every((c) => c === q[0]);
+    const needle = same ? q[0] : q;
+    const start = same ? from + 1 : from;
+    for (let k = 0; k < nav.length; k++) {
+      const e = nav[(start + k + nav.length) % nav.length];
+      if (String(e.node.label ?? "").trimStart().toLocaleLowerCase().startsWith(needle)) return focusId(e.id);
+    }
+  };
+
+  const onKeyDown = (ev: KeyboardEvent<HTMLUListElement>) => {
+    const el = ev.target as HTMLElement;
+    if (el.getAttribute("role") !== "treeitem" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const e = byId.get(el.dataset.id ?? "");
+    if (!e) return;
+    const at = nav.indexOf(e);
+    // In right-to-left pages → closes and ← opens
+    const rtl = root.current ? getComputedStyle(root.current).direction === "rtl" : false;
+    const inward = rtl ? "ArrowLeft" : "ArrowRight";
+    const outward = rtl ? "ArrowRight" : "ArrowLeft";
+    const isOpen = e.kids !== null && open.has(e.id);
+    let done = true;
+    switch (ev.key) {
+      case "ArrowDown":
+        focusId(nav[at + 1]?.id);
+        break;
+      case "ArrowUp":
+        focusId(at > 0 ? nav[at - 1].id : undefined);
+        break;
+      case "Home":
+        focusId(nav[0]?.id);
+        break;
+      case "End":
+        focusId(nav[nav.length - 1]?.id);
+        break;
+      case inward:
+        if (e.kids && !e.node.disabled) {
+          if (!isOpen) setOpen(e.id, true);
+          else focusId(e.kids.find((k) => !k.node.disabled)?.id);
+        }
+        break;
+      case outward:
+        if (isOpen) setOpen(e.id, false);
+        else focusId(e.parent ?? undefined);
+        break;
+      case "Enter":
+        select(e);
+        if (e.kids && !e.node.disabled) setOpen(e.id, !isOpen);
+        break;
+      case " ":
+        select(e);
+        break;
+      case "*": {
+        const siblings = e.parent ? byId.get(e.parent)?.kids ?? [] : roots;
+        openMany(siblings.filter((s) => s.kids && !s.node.disabled).map((s) => s.id));
+        break;
+      }
+      default:
+        if (ev.key.length === 1 && /\\S/.test(ev.key)) typeAhead(ev.key, at);
+        else done = false;
+    }
+    if (done) ev.preventDefault();
+  };
+
+  const level = (list: Entry[]): ReactNode =>
+    list.map((e) => {
+      const branch = e.kids !== null;
+      const isOpen = branch && open.has(e.id);
+      if (isOpen) seen.current.add(e.id);
+      const disabled = !!e.node.disabled;
+      const labelId = \`\${uid}-l\${e.n}\`;
+      const metaId = \`\${uid}-m\${e.n}\`;
+      const icon = isOpen && e.node.openIcon != null ? e.node.openIcon : e.node.icon;
+      return (
+        <li
+          key={e.id}
+          ref={(el) => {
+            if (el) els.current.set(e.id, el);
+            else els.current.delete(e.id);
+          }}
+          role="treeitem"
+          className="ui-tvc__item"
+          data-id={e.id}
+          aria-level={e.depth + 1}
+          aria-posinset={e.pos}
+          aria-setsize={e.size}
+          aria-expanded={branch ? isOpen : undefined}
+          aria-selected={e.id === selected}
+          aria-disabled={disabled || undefined}
+          aria-labelledby={labelId}
+          aria-describedby={e.node.meta != null ? metaId : undefined}
+          tabIndex={e.id === stop ? 0 : -1}
+          onFocus={(ev) => {
+            if (ev.target === ev.currentTarget) setFocused(e.id);
+          }}
+        >
+          <div
+            className="ui-tvc__row"
+            style={{ ["--ui-tvc-d" as string]: e.depth }}
+            // A disabled row takes no focus from a press – the focus stays where it was
+            onMouseDown={disabled ? (ev) => ev.preventDefault() : undefined}
+            onClick={() => {
+              if (disabled) return;
+              select(e);
+              if (branch) setOpen(e.id, !isOpen);
+            }}
+          >
+            <span
+              className="ui-tvc__chev"
+              aria-hidden="true"
+              onClick={
+                branch
+                  ? (ev) => {
+                      // The chevron only opens and closes – it doesn't select
+                      ev.stopPropagation();
+                      if (!disabled) setOpen(e.id, !isOpen);
+                    }
+                  : undefined
+              }
+            >
+              {branch && <Chevron />}
+            </span>
+            {icon != null && (
+              <span className="ui-tvc__icon" aria-hidden="true">
+                {icon}
+              </span>
+            )}
+            <span className="ui-tvc__label" id={labelId} dir="auto" title={e.node.label}>
+              {e.node.label}
+            </span>
+            {e.node.meta != null && (
+              <span className="ui-tvc__meta" id={metaId} dir="auto">
+                {e.node.meta}
+              </span>
+            )}
+          </div>
+          {branch && (
+            <div className="ui-tvc__fold" data-open={isOpen || undefined}>
+              <ul role="group" className="ui-tvc__group" style={{ ["--ui-tvc-d" as string]: e.depth + 1 }}>
+                {(isOpen || seen.current.has(e.id)) &&
+                  (e.kids!.length ? (
+                    level(e.kids!)
+                  ) : (
+                    <li role="none" className="ui-tvc__empty" style={{ ["--ui-tvc-d" as string]: e.depth + 1 }}>
+                      {emptyText}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
+        </li>
+      );
+    });
+
+  return (
+    <ul
+      ref={root}
+      role="tree"
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledby}
+      className={["ui-tvc", className].filter(Boolean).join(" ")}
+      data-guides={guides || undefined}
+      onKeyDown={onKeyDown}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many trees render */}
+      <style href="ui-tree-view-clean" precedence="default">
+        {css}
+      </style>
+      {level(roots)}
+    </ul>
+  );
+}
+
+function normalize(items: TreeNode[]) {
+  const byId = new Map<string, Entry>();
+  let n = 0;
+  const walk = (list: unknown, depth: number, parent: string | null): Entry[] => {
+    const out: Entry[] = [];
+    for (const node of Array.isArray(list) ? (list as TreeNode[]) : []) {
+      if (!node || node.id == null) continue;
+      const id = String(node.id);
+      if (byId.has(id)) continue;
+      const e: Entry = { node, id, n: n++, depth, parent, pos: 0, size: 0, kids: null };
+      byId.set(id, e);
+      out.push(e);
+    }
+    out.forEach((e, i) => {
+      e.pos = i + 1;
+      e.size = out.length;
+      e.kids = Array.isArray(e.node.children) ? walk(e.node.children, depth + 1, e.id) : null;
+    });
+    return out;
+  };
+  return { roots: walk(items, 0, null), byId };
+}
+
+/* Chevron – Hugeicons Free (MIT, © Hugeicons, hugeicons.com), ArrowRight01 */
+const Chevron = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M9 6c0 0 6 4.42 6 6s-6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-tvc (see Theming in the docs) */
+.ui-tvc {
+  --ui-tvc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
+  --ui-tvc-icon: var(--aui-muted, rgba(0, 0, 0, 0.447));
+  --ui-tvc-meta: var(--aui-muted, rgba(0, 0, 0, 0.45));
+  --ui-tvc-faint: var(--aui-placeholder, rgba(0, 0, 0, 0.27));
+  --ui-tvc-wash: rgba(0, 0, 0, 0.03);
+  --ui-tvc-fill: rgba(0, 0, 0, 0.06);
+  --ui-tvc-guide: rgba(0, 0, 0, 0.07);
+  --ui-tvc-guide-on: rgba(0, 0, 0, 0.2);
+  --ui-tvc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-tvc-ease: var(--aui-ease, cubic-bezier(0.25, 0.9, 0.3, 1));
+  /* Sizes: 28px rows, 16px per level */
+  --ui-tvc-h: 28px;
+  --ui-tvc-pad: 6px;
+  --ui-tvc-indent: 16px;
+  --ui-tvc-chev: 16px;
+  --ui-tvc-r: var(--aui-radius, 6px);
+
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--ui-tvc-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-tvc *, .ui-tvc *::before, .ui-tvc *::after { box-sizing: border-box; }
+.ui-tvc__group { position: relative; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.ui-tvc__item { display: block; margin: 0; padding: 0; }
+
+/* A row: chevron, glyph, name, meta – one fixed height; deeper levels indent (at most to 45% of the width) */
+.ui-tvc__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--ui-tvc-h);
+  padding-inline: calc(var(--ui-tvc-pad) + min(var(--ui-tvc-d, 0) * var(--ui-tvc-indent), 45%)) var(--ui-tvc-pad);
+  overflow: hidden;
+  border-radius: var(--ui-tvc-r);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 90ms ease;
+}
+.ui-tvc__item[aria-selected="true"] > .ui-tvc__row { background: var(--ui-tvc-fill); }
+@media (hover: hover) {
+  .ui-tvc__item:not([aria-selected="true"]):not([aria-disabled="true"]) > .ui-tvc__row:hover { background: var(--ui-tvc-wash); }
+  .ui-tvc__row:hover .ui-tvc__chev { color: var(--ui-tvc-meta); }
+}
+.ui-tvc__item[aria-disabled="true"] > .ui-tvc__row { opacity: 0.4; cursor: not-allowed; }
+
+/* The ring sits on the row, inside it – never around the open branch below */
+.ui-tvc__item:focus { outline: none; }
+.ui-tvc__item:focus-visible > .ui-tvc__row { outline: 2px solid var(--ui-tvc-focus); outline-offset: -2px; }
+
+.ui-tvc__chev {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ui-tvc-chev);
+  height: var(--ui-tvc-chev);
+  color: var(--ui-tvc-faint);
+  transition: transform 200ms var(--ui-tvc-ease), color 90ms ease;
+}
+.ui-tvc__chev svg { display: block; }
+.ui-tvc__chev:dir(rtl) svg { transform: scaleX(-1); }
+.ui-tvc__item[aria-expanded="true"] > .ui-tvc__row > .ui-tvc__chev { transform: rotate(90deg); }
+.ui-tvc__item[aria-expanded="true"] > .ui-tvc__row > .ui-tvc__chev:dir(rtl) { transform: rotate(-90deg); }
+
+.ui-tvc__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; margin-inline-end: 4px; overflow: hidden; color: var(--ui-tvc-icon); }
+.ui-tvc__icon svg, .ui-tvc__icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ui-tvc__item[aria-selected="true"] > .ui-tvc__row .ui-tvc__icon { color: var(--ui-tvc-ink); }
+
+/* Long names end in … – the full name on hover */
+.ui-tvc__label { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-tvc__meta {
+  flex: none;
+  max-width: 45%;
+  margin-inline-start: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ui-tvc-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A branch grows and shrinks in height; closed, its rows are hidden from the keyboard and screen readers too */
+.ui-tvc__fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 220ms var(--ui-tvc-ease), visibility 0s linear 220ms;
+}
+.ui-tvc__fold[data-open] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 220ms var(--ui-tvc-ease), visibility 0s; }
+
+/* Guides: a thin line under each open branch's chevron – darker where the selected row is */
+.ui-tvc[data-guides] .ui-tvc__group::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  inset-inline-start: calc(var(--ui-tvc-pad) + min((var(--ui-tvc-d) - 1) * var(--ui-tvc-indent), 45%) + var(--ui-tvc-chev) / 2 - 0.5px);
+  width: 1px;
+  background: var(--ui-tvc-guide);
+  pointer-events: none;
+  transition: background-color 160ms ease;
+}
+.ui-tvc[data-guides] .ui-tvc__group:has(> .ui-tvc__item[aria-selected="true"])::before { background: var(--ui-tvc-guide-on); }
+
+.ui-tvc__empty {
+  display: flex;
+  align-items: center;
+  height: var(--ui-tvc-h);
+  padding-inline: calc(var(--ui-tvc-pad) + min(var(--ui-tvc-d, 0) * var(--ui-tvc-indent), 45%) + var(--ui-tvc-chev) + 4px) var(--ui-tvc-pad);
+  font-size: 12px;
+  color: var(--ui-tvc-faint);
+  white-space: nowrap;
+}
+
+/* Touch screens: rows at least 36px tall */
+@media (pointer: coarse) {
+  .ui-tvc { --ui-tvc-h: 36px; --ui-tvc-indent: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-tvc__row, .ui-tvc__chev, .ui-tvc__fold, .ui-tvc__fold[data-open], .ui-tvc[data-guides] .ui-tvc__group::before { transition: none; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-tvc {
+  --ui-tvc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
+  --ui-tvc-icon: var(--aui-muted, rgba(255, 255, 255, 0.46));
+  --ui-tvc-meta: var(--aui-muted, rgba(255, 255, 255, 0.45));
+  --ui-tvc-faint: var(--aui-placeholder, rgba(255, 255, 255, 0.28));
+  --ui-tvc-wash: rgba(255, 255, 255, 0.04);
+  --ui-tvc-fill: rgba(255, 255, 255, 0.08);
+  --ui-tvc-guide: rgba(255, 255, 255, 0.08);
+  --ui-tvc-guide-on: rgba(255, 255, 255, 0.24);
+  --ui-tvc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+
+/*
+ * Tree View – a nested list of folders and files, or any hierarchy, in a single self-contained file.
+ * A chevron opens and closes a branch, which grows and shrinks in height; thin guides show which level a row is on.
+ * One row can be selected (onSelect). Follows the WAI-ARIA tree pattern: one tab stop, ↑ ↓ move, → opens or goes to
+ * the first child, ← closes or goes to the parent, Home / End, * opens every sibling, and typing a name jumps to it.
+ * The open branches can be controlled (expanded + onExpandedChange) or left to the tree (defaultExpanded).
+ * 32px rows with soft gray glyphs; the selected row gets a gray fill and a firmer name.
+ * The styles are injected below, so no extra files are needed.
+ */
+
+export type TreeNode = {
+  /** Unique in the whole tree */
+  id: string;
+  /** The name – one line, long ones end in … with the full name on hover; also what typing jumps to */
+  label: string;
+  /** A glyph before the name, e.g. a folder or file icon (16px) */
+  icon?: ReactNode;
+  /** A glyph for while the branch is open, e.g. an open folder – falls back to icon */
+  openIcon?: ReactNode;
+  /** Quiet text at the end of the row, e.g. a count or a size */
+  meta?: ReactNode;
+  disabled?: boolean;
+  /** Its children – any list (even an empty one) makes it a branch that opens and closes */
+  children?: TreeNode[];
+};
+
+export type TreeViewProps = {
+  items: TreeNode[];
+  /** Controlled: the ids of the open branches */
+  expanded?: string[];
+  /** Uncontrolled: the branches open at the start */
+  defaultExpanded?: string[];
+  onExpandedChange?: (expanded: string[]) => void;
+  /** Controlled: the id of the selected row, or null for none */
+  selected?: string | null;
+  /** Uncontrolled: the row selected at the start */
+  defaultSelected?: string | null;
+  /** A row was picked – by a click, Enter or Space */
+  onSelect?: (id: string, node: TreeNode) => void;
+  /** Thin vertical lines that show each level – on by default */
+  guides?: boolean;
+  /** Shown inside an open branch without children */
+  emptyText?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  className?: string;
+};
+
+/** A node with what the tree works out about it once: its level, parent, place among its siblings */
+type Entry = { node: TreeNode; id: string; n: number; depth: number; parent: string | null; pos: number; size: number; kids: Entry[] | null };
+
+export function TreeView({
+  items,
+  expanded: expandedProp,
+  defaultExpanded,
+  onExpandedChange,
+  selected: selectedProp,
+  defaultSelected = null,
+  onSelect,
+  guides = true,
+  emptyText = "Empty",
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledby,
+  className,
+}: TreeViewProps) {
+  const uid = useId();
+  const root = useRef<HTMLUListElement>(null);
+  const els = useRef(new Map<string, HTMLLIElement>());
+
+  // Gaps and repeated ids drop out – one id, one row (and no endless loop if a node holds itself)
+  const { roots, byId } = useMemo(() => normalize(items), [items]);
+
+  const [innerOpen, setInnerOpen] = useState<string[]>(() => (Array.isArray(defaultExpanded) ? defaultExpanded : []));
+  const openList = expandedProp !== undefined ? (Array.isArray(expandedProp) ? expandedProp : []) : innerOpen;
+  const open = useMemo(() => new Set(openList.map(String)), [openList]);
+
+  const [innerSel, setInnerSel] = useState<string | null>(defaultSelected);
+  const selected = selectedProp !== undefined ? selectedProp : innerSel;
+
+  const [focused, setFocused] = useState<string | null>(null);
+  // Branches that were open once keep their rows, so closing (and opening again) can animate
+  const seen = useRef(new Set<string>());
+
+  // The rows you can see, top to bottom
+  const visible = useMemo(() => {
+    const out: Entry[] = [];
+    const walk = (list: Entry[]) => {
+      for (const e of list) {
+        out.push(e);
+        if (e.kids && open.has(e.id)) walk(e.kids);
+      }
+    };
+    walk(roots);
+    return out;
+  }, [roots, open]);
+  const nav = visible.filter((e) => !e.node.disabled);
+
+  const setOpen = (id: string, to: boolean) => {
+    if (open.has(id) === to) return;
+    const next = to ? [...openList, id] : openList.filter((x) => String(x) !== id);
+    if (expandedProp === undefined) setInnerOpen(next);
+    onExpandedChange?.(next);
+  };
+  const openMany = (ids: string[]) => {
+    const add = ids.filter((id) => !open.has(id));
+    if (!add.length) return;
+    const next = [...openList, ...add];
+    if (expandedProp === undefined) setInnerOpen(next);
+    onExpandedChange?.(next);
+  };
+  const select = (e: Entry) => {
+    if (e.node.disabled) return;
+    if (selectedProp === undefined) setInnerSel(e.id);
+    onSelect?.(e.id, e.node);
+  };
+  const focusId = (id: string | undefined) => {
+    if (id) els.current.get(id)?.focus();
+  };
+
+  // One tab stop: the row last focused, else the selected one, else the first
+  const stop = (nav.find((e) => e.id === focused) ?? nav.find((e) => e.id === selected) ?? nav[0])?.id;
+
+  // A branch closed around the focused row (e.g. from outside): the focus moves up to the nearest row still shown
+  useEffect(() => {
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !root.current?.contains(active) || active.getAttribute("role") !== "treeitem") return;
+    let id: string | null | undefined = active.dataset.id;
+    const shown = new Set(visible.map((e) => e.id));
+    if (id && shown.has(id)) return;
+    while (id && !shown.has(id)) id = byId.get(id)?.parent;
+    if (id) focusId(id);
+  }, [visible, byId]);
+
+  // Typing a name jumps to the next row that starts with it
+  const typed = useRef({ text: "", at: 0 });
+  const typeAhead = (key: string, from: number) => {
+    const now = Date.now();
+    const t = typed.current;
+    t.text = now - t.at > 700 ? key : t.text + key;
+    t.at = now;
+    const q = t.text.toLocaleLowerCase();
+    // The same letter again and again steps through the rows with that letter
+    const same = [...q].every((c) => c === q[0]);
+    const needle = same ? q[0] : q;
+    const start = same ? from + 1 : from;
+    for (let k = 0; k < nav.length; k++) {
+      const e = nav[(start + k + nav.length) % nav.length];
+      if (String(e.node.label ?? "").trimStart().toLocaleLowerCase().startsWith(needle)) return focusId(e.id);
+    }
+  };
+
+  const onKeyDown = (ev: KeyboardEvent<HTMLUListElement>) => {
+    const el = ev.target as HTMLElement;
+    if (el.getAttribute("role") !== "treeitem" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const e = byId.get(el.dataset.id ?? "");
+    if (!e) return;
+    const at = nav.indexOf(e);
+    // In right-to-left pages → closes and ← opens
+    const rtl = root.current ? getComputedStyle(root.current).direction === "rtl" : false;
+    const inward = rtl ? "ArrowLeft" : "ArrowRight";
+    const outward = rtl ? "ArrowRight" : "ArrowLeft";
+    const isOpen = e.kids !== null && open.has(e.id);
+    let done = true;
+    switch (ev.key) {
+      case "ArrowDown":
+        focusId(nav[at + 1]?.id);
+        break;
+      case "ArrowUp":
+        focusId(at > 0 ? nav[at - 1].id : undefined);
+        break;
+      case "Home":
+        focusId(nav[0]?.id);
+        break;
+      case "End":
+        focusId(nav[nav.length - 1]?.id);
+        break;
+      case inward:
+        if (e.kids && !e.node.disabled) {
+          if (!isOpen) setOpen(e.id, true);
+          else focusId(e.kids.find((k) => !k.node.disabled)?.id);
+        }
+        break;
+      case outward:
+        if (isOpen) setOpen(e.id, false);
+        else focusId(e.parent ?? undefined);
+        break;
+      case "Enter":
+        select(e);
+        if (e.kids && !e.node.disabled) setOpen(e.id, !isOpen);
+        break;
+      case " ":
+        select(e);
+        break;
+      case "*": {
+        const siblings = e.parent ? byId.get(e.parent)?.kids ?? [] : roots;
+        openMany(siblings.filter((s) => s.kids && !s.node.disabled).map((s) => s.id));
+        break;
+      }
+      default:
+        if (ev.key.length === 1 && /\\S/.test(ev.key)) typeAhead(ev.key, at);
+        else done = false;
+    }
+    if (done) ev.preventDefault();
+  };
+
+  const level = (list: Entry[]): ReactNode =>
+    list.map((e) => {
+      const branch = e.kids !== null;
+      const isOpen = branch && open.has(e.id);
+      if (isOpen) seen.current.add(e.id);
+      const disabled = !!e.node.disabled;
+      const labelId = \`\${uid}-l\${e.n}\`;
+      const metaId = \`\${uid}-m\${e.n}\`;
+      const icon = isOpen && e.node.openIcon != null ? e.node.openIcon : e.node.icon;
+      return (
+        <li
+          key={e.id}
+          ref={(el) => {
+            if (el) els.current.set(e.id, el);
+            else els.current.delete(e.id);
+          }}
+          role="treeitem"
+          className="ui-tv__item"
+          data-id={e.id}
+          aria-level={e.depth + 1}
+          aria-posinset={e.pos}
+          aria-setsize={e.size}
+          aria-expanded={branch ? isOpen : undefined}
+          aria-selected={e.id === selected}
+          aria-disabled={disabled || undefined}
+          aria-labelledby={labelId}
+          aria-describedby={e.node.meta != null ? metaId : undefined}
+          tabIndex={e.id === stop ? 0 : -1}
+          onFocus={(ev) => {
+            if (ev.target === ev.currentTarget) setFocused(e.id);
+          }}
+        >
+          <div
+            className="ui-tv__row"
+            style={{ ["--ui-tv-d" as string]: e.depth }}
+            // A disabled row takes no focus from a press – the focus stays where it was
+            onMouseDown={disabled ? (ev) => ev.preventDefault() : undefined}
+            onClick={() => {
+              if (disabled) return;
+              select(e);
+              if (branch) setOpen(e.id, !isOpen);
+            }}
+          >
+            <span
+              className="ui-tv__chev"
+              aria-hidden="true"
+              onClick={
+                branch
+                  ? (ev) => {
+                      // The chevron only opens and closes – it doesn't select
+                      ev.stopPropagation();
+                      if (!disabled) setOpen(e.id, !isOpen);
+                    }
+                  : undefined
+              }
+            >
+              {branch && <Chevron />}
+            </span>
+            {icon != null && (
+              <span className="ui-tv__icon" aria-hidden="true">
+                {icon}
+              </span>
+            )}
+            <span className="ui-tv__label" id={labelId} dir="auto" title={e.node.label}>
+              {e.node.label}
+            </span>
+            {e.node.meta != null && (
+              <span className="ui-tv__meta" id={metaId} dir="auto">
+                {e.node.meta}
+              </span>
+            )}
+          </div>
+          {branch && (
+            <div className="ui-tv__fold" data-open={isOpen || undefined}>
+              <ul role="group" className="ui-tv__group" style={{ ["--ui-tv-d" as string]: e.depth + 1 }}>
+                {(isOpen || seen.current.has(e.id)) &&
+                  (e.kids!.length ? (
+                    level(e.kids!)
+                  ) : (
+                    <li role="none" className="ui-tv__empty" style={{ ["--ui-tv-d" as string]: e.depth + 1 }}>
+                      {emptyText}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
+        </li>
+      );
+    });
+
+  return (
+    <ul
+      ref={root}
+      role="tree"
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledby}
+      className={["ui-tv", className].filter(Boolean).join(" ")}
+      data-guides={guides || undefined}
+      onKeyDown={onKeyDown}
+    >
+      {/* React 19 hoists this into <head> once, no matter how many trees render */}
+      <style href="ui-tree-view" precedence="default">
+        {css}
+      </style>
+      {level(roots)}
+    </ul>
+  );
+}
+
+function normalize(items: TreeNode[]) {
+  const byId = new Map<string, Entry>();
+  let n = 0;
+  const walk = (list: unknown, depth: number, parent: string | null): Entry[] => {
+    const out: Entry[] = [];
+    for (const node of Array.isArray(list) ? (list as TreeNode[]) : []) {
+      if (!node || node.id == null) continue;
+      const id = String(node.id);
+      if (byId.has(id)) continue;
+      const e: Entry = { node, id, n: n++, depth, parent, pos: 0, size: 0, kids: null };
+      byId.set(id, e);
+      out.push(e);
+    }
+    out.forEach((e, i) => {
+      e.pos = i + 1;
+      e.size = out.length;
+      e.kids = Array.isArray(e.node.children) ? walk(e.node.children, depth + 1, e.id) : null;
+    });
+    return out;
+  };
+  return { roots: walk(items, 0, null), byId };
+}
+
+/* Chevron – Hugeicons Free (MIT, © Hugeicons, hugeicons.com), ArrowRight01 */
+const Chevron = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M9 6c0 0 6 4.42 6 6s-6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/* ---------- Styles ---------- */
+
+const css = /* css */ \`
+/* Colors and motion as variables – override them on .ui-tv (see Theming in the docs) */
+.ui-tv {
+  --ui-tv-ink: var(--aui-ink, #171717);
+  --ui-tv-text: var(--aui-ink, #262626);
+  --ui-tv-icon: var(--aui-muted, #8f8f8f);
+  --ui-tv-meta: var(--aui-muted, #8f8f8f);
+  --ui-tv-faint: var(--aui-placeholder, #a3a3a3);
+  --ui-tv-wash: #f4f4f5;
+  --ui-tv-fill: #ededed;
+  --ui-tv-guide: var(--aui-border, #ececec);
+  --ui-tv-guide-on: #c8c8c8;
+  --ui-tv-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
+  --ui-tv-ease: var(--aui-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  /* Sizes: 32px rows, 18px per level */
+  --ui-tv-h: 32px;
+  --ui-tv-pad: 8px;
+  --ui-tv-indent: 18px;
+  --ui-tv-chev: 16px;
+  --ui-tv-r: calc(var(--aui-radius-sm, 5px) + 3px);
+
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--ui-tv-text);
+  -webkit-font-smoothing: antialiased;
+}
+.ui-tv *, .ui-tv *::before, .ui-tv *::after { box-sizing: border-box; }
+.ui-tv__group { position: relative; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.ui-tv__item { display: block; margin: 0; padding: 0; }
+
+/* A row: chevron, glyph, name, meta – one fixed height; deeper levels indent (at most to 45% of the width) */
+.ui-tv__row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--ui-tv-h);
+  padding-inline: calc(var(--ui-tv-pad) + min(var(--ui-tv-d, 0) * var(--ui-tv-indent), 45%)) var(--ui-tv-pad);
+  overflow: hidden;
+  border-radius: var(--ui-tv-r);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 90ms ease;
+}
+.ui-tv__item[aria-selected="true"] > .ui-tv__row { background: var(--ui-tv-fill); color: var(--ui-tv-ink); }
+.ui-tv__item[aria-selected="true"] > .ui-tv__row .ui-tv__label { font-weight: 500; }
+@media (hover: hover) {
+  .ui-tv__item:not([aria-selected="true"]):not([aria-disabled="true"]) > .ui-tv__row:hover { background: var(--ui-tv-wash); }
+  .ui-tv__row:hover .ui-tv__chev { color: var(--ui-tv-meta); }
+}
+.ui-tv__item[aria-disabled="true"] > .ui-tv__row { opacity: 0.4; cursor: not-allowed; }
+
+/* The ring sits on the row, inside it – never around the open branch below */
+.ui-tv__item:focus { outline: none; }
+.ui-tv__item:focus-visible > .ui-tv__row { outline: 2px solid var(--ui-tv-focus); outline-offset: -2px; }
+
+.ui-tv__chev {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ui-tv-chev);
+  height: var(--ui-tv-chev);
+  color: var(--ui-tv-faint);
+  transition: transform 200ms var(--ui-tv-ease), color 90ms ease;
+}
+.ui-tv__chev svg { display: block; width: 14px; height: 14px; }
+.ui-tv__chev:dir(rtl) svg { transform: scaleX(-1); }
+.ui-tv__item[aria-expanded="true"] > .ui-tv__row > .ui-tv__chev { transform: rotate(90deg); }
+.ui-tv__item[aria-expanded="true"] > .ui-tv__row > .ui-tv__chev:dir(rtl) { transform: rotate(-90deg); }
+
+.ui-tv__icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; margin-inline-end: 4px; overflow: hidden; color: var(--ui-tv-icon); }
+.ui-tv__icon svg, .ui-tv__icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ui-tv__item[aria-selected="true"] > .ui-tv__row .ui-tv__icon { color: var(--ui-tv-ink); }
+
+/* Long names end in … – the full name on hover */
+.ui-tv__label { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ui-tv__meta {
+  flex: none;
+  max-width: 45%;
+  margin-inline-start: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  line-height: 16px;
+  color: var(--ui-tv-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A branch grows and shrinks in height; closed, its rows are hidden from the keyboard and screen readers too */
+.ui-tv__fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 220ms var(--ui-tv-ease), visibility 0s linear 220ms;
+}
+.ui-tv__fold[data-open] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 220ms var(--ui-tv-ease), visibility 0s; }
+
+/* Guides: a thin line under each open branch's chevron – darker where the selected row is */
+.ui-tv[data-guides] .ui-tv__group::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  inset-inline-start: calc(var(--ui-tv-pad) + min((var(--ui-tv-d) - 1) * var(--ui-tv-indent), 45%) + var(--ui-tv-chev) / 2 - 0.5px);
+  width: 1px;
+  background: var(--ui-tv-guide);
+  pointer-events: none;
+  transition: background-color 160ms ease;
+}
+.ui-tv[data-guides] .ui-tv__group:has(> .ui-tv__item[aria-selected="true"])::before { background: var(--ui-tv-guide-on); }
+
+.ui-tv__empty {
+  display: flex;
+  align-items: center;
+  height: var(--ui-tv-h);
+  padding-inline: calc(var(--ui-tv-pad) + min(var(--ui-tv-d, 0) * var(--ui-tv-indent), 45%) + var(--ui-tv-chev) + 5px) var(--ui-tv-pad);
+  font-size: 12.5px;
+  color: var(--ui-tv-faint);
+  white-space: nowrap;
+}
+
+/* Touch screens: rows at least 40px tall */
+@media (pointer: coarse) {
+  .ui-tv { --ui-tv-h: 40px; --ui-tv-indent: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-tv__row, .ui-tv__chev, .ui-tv__fold, .ui-tv__fold[data-open], .ui-tv[data-guides] .ui-tv__group::before { transition: none; }
+}
+
+/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
+:where(.dark, [data-theme="dark"]) .ui-tv {
+  --ui-tv-ink: var(--aui-ink, #ededed);
+  --ui-tv-text: var(--aui-ink, #e4e4e7);
+  --ui-tv-icon: var(--aui-muted, #8b8b92);
+  --ui-tv-meta: var(--aui-muted, #8b8b92);
+  --ui-tv-faint: var(--aui-placeholder, #5c5c63);
+  --ui-tv-wash: rgba(255, 255, 255, 0.05);
+  --ui-tv-fill: #26262a;
+  --ui-tv-guide: var(--aui-border, #2a2a2e);
+  --ui-tv-guide-on: #4a4a50;
+  --ui-tv-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
+}
+\`;
+`},Symbol.toStringTag,{value:"Module"}))),n("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 
@@ -1782,7 +6675,7 @@ const css = /* css */ \`
 }
 :where(.dark, [data-theme="dark"]) .ui-atm-tool { background: #f4f4f5; }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("c",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),n("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   useCallback,
@@ -2521,1064 +7414,6 @@ const css = /* css */ \`
   --ui-cf-nav: #1d1d20;
   --ui-cf-nav-line: rgba(255, 255, 255, 0.1);
   --ui-cf-focus: rgba(255, 255, 255, 0.35);
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useId } from "react";
-
-/*
- * Empty Calendar – a small card illustration, in a single self-contained file.
- * Three stacked calendar cards with an "Empty" badge and a disabled "Join meeting" button.
- * Hover the front card to lift it, hover a back card to slide it further out.
- * The artwork is drawn on a 320 × 240 viewBox inside a 3 : 2 frame.
- */
-
-export type EmptyCalendarProps = {
-  className?: string;
-  /** Accessible description of the scene */
-  label?: string;
-};
-
-export function EmptyCalendar({
-  className,
-  label = "Stacked calendar cards marked empty, with a disabled join meeting button",
-}: EmptyCalendarProps) {
-  const id = "ui-ec" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
-
-  return (
-    <div className={["ui-ec", className].filter(Boolean).join(" ")} role="img" aria-label={label}>
-      {/* React 19 hoists this into <head> once, no matter how many instances render */}
-      <style href="ui-empty-calendar" precedence="default">
-        {css}
-      </style>
-      <svg className="ui-ec-art" viewBox="0 0 320 240" aria-hidden="true">
-        <defs>
-          <filter id={\`\${id}-blur\`} x="-30%" y="-100%" width="160%" height="300%">
-            <feGaussianBlur stdDeviation="14" />
-          </filter>
-          <filter id={\`\${id}-shadow\`} x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow className="ui-ec-drop" dx="0" dy="3" stdDeviation="4" floodColor="#000000" floodOpacity="0.06" />
-          </filter>
-          <linearGradient id={\`\${id}-blob\`} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#FFA0AB" stopOpacity="0.25" />
-            <stop offset="33%" stopColor="#FFB89E" stopOpacity="0.25" />
-            <stop offset="66%" stopColor="#C8A8E5" stopOpacity="0.25" />
-            <stop offset="100%" stopColor="#A8B5FF" stopOpacity="0.25" />
-          </linearGradient>
-          <linearGradient id={\`\${id}-stroke\`} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop className="ui-ec-edge" offset="0%" stopColor="#E4E7EC" />
-            <stop offset="18%" stopColor="#FFB5BC" />
-            <stop offset="40%" stopColor="#FFC5AB" />
-            <stop offset="60%" stopColor="#D5BBEF" />
-            <stop offset="82%" stopColor="#B5C0FF" />
-            <stop className="ui-ec-edge" offset="100%" stopColor="#E4E7EC" />
-          </linearGradient>
-        </defs>
-
-        <g transform="translate(30 47) scale(0.814)">
-          {/* Back cards – hover to slide them out further */}
-          <g className="ui-ec-back ui-ec-back-left">
-            <CalendarCard shadow={\`url(#\${id}-shadow)\`} />
-          </g>
-          <g className="ui-ec-back ui-ec-back-right">
-            <CalendarCard shadow={\`url(#\${id}-shadow)\`} />
-          </g>
-
-          {/* Front card with a soft colored glow underneath */}
-          <g className="ui-ec-front">
-            <ellipse
-              className="ui-ec-blob"
-              cx="160"
-              cy="152"
-              rx="125"
-              ry="35"
-              fill={\`url(#\${id}-blob)\`}
-              filter={\`url(#\${id}-blur)\`}
-            />
-            <CalendarCard shadow={\`url(#\${id}-shadow)\`} />
-            {/* Colored bottom edge, matching the glow */}
-            <path
-              d="M40 150 A 10 10 0 0 0 50 160 L270 160 A 10 10 0 0 0 280 150"
-              fill="none"
-              stroke={\`url(#\${id}-stroke)\`}
-              strokeWidth="0.5"
-            />
-          </g>
-        </g>
-      </svg>
-    </div>
-  );
-}
-
-/** One calendar card: title, "Empty" badge, placeholder lines and a disabled button */
-function CalendarCard({ shadow }: { shadow: string }) {
-  return (
-    <>
-      <rect className="ui-ec-card" x="40" y="20" width="240" height="140" rx="10" fill="#FFFFFF" stroke="#E4E7EC" strokeWidth="0.5" filter={shadow} />
-      <text className="ui-ec-title" x="56" y="48" fontSize="13" fontWeight="500" fill="#8A8A8A">
-        Calendar
-      </text>
-      <g transform="translate(218 34)">
-        <rect className="ui-ec-badge" width="46" height="18" rx="5" fill="#FEF8EF" />
-        <text x="23" y="12" textAnchor="middle" fontSize="9" fontWeight="600" letterSpacing="0.06em" fill="#FAB082">
-          EMPTY
-        </text>
-      </g>
-      <rect className="ui-ec-bar" x="56" y="64" width="208" height="7" rx="2" fill="#EFF1F4" />
-      <rect className="ui-ec-bar" x="56" y="74" width="208" height="7" rx="2" fill="#EFF1F4" />
-      <rect className="ui-ec-bar" x="56" y="84" width="168" height="7" rx="2" fill="#EFF1F4" />
-      <g transform="translate(56 104)">
-        <rect className="ui-ec-btn" width="208" height="40" rx="8" fill="#F4F4F6" stroke="#E4E7EC" strokeWidth="0.5" />
-        {/* "Not available" icon + label, centered together */}
-        <g
-          className="ui-ec-btn-ink"
-          transform="translate(64 14)"
-          fill="none"
-          stroke="#9A9AA3"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="6" cy="6" r="5" />
-          <line x1="2.5" y1="9.5" x2="9.5" y2="2.5" />
-        </g>
-        <text className="ui-ec-btn-label" x="84" y="24" fontSize="10" fontWeight="500" fill="#9A9AA3">
-          Join meeting
-        </text>
-      </g>
-    </>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-.ui-ec {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-}
-.ui-ec-art {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Placeholder lines shimmer softly */
-.ui-ec-bar { animation: ui-ec-shimmer 2.4s ease-in-out infinite; }
-@keyframes ui-ec-shimmer {
-  0%, 100% { fill: #EFF1F4; }
-  50% { fill: #DDE1E5; }
-}
-
-/* The glow under the front card breathes */
-.ui-ec-blob {
-  transform-origin: 160px 152px;
-  animation: ui-ec-breathe 5s ease-in-out infinite;
-}
-@keyframes ui-ec-breathe {
-  0%, 100% { opacity: 0.85; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.06); }
-}
-
-/* Front card: lifts and tilts on hover */
-.ui-ec-front {
-  transform-origin: 160px 90px;
-  transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-.ui-ec-front:hover { transform: translate(0, -8px) rotate(2deg); }
-
-/* Back cards: fanned out, slide further on hover */
-.ui-ec-back {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-.ui-ec-back-left { transform: translate(-22px, 0) rotate(-3deg); }
-.ui-ec-back-left:hover { transform: translate(-48px, 4px) rotate(-7deg); }
-.ui-ec-back-right { transform: translate(22px, 0) rotate(3deg); }
-.ui-ec-back-right:hover { transform: translate(48px, 4px) rotate(7deg); }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-ec-bar, .ui-ec-blob { animation: none; }
-  .ui-ec-front, .ui-ec-back { transition: none; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-ec-card { fill: #232326; stroke: rgba(255, 255, 255, 0.08); }
-:where(.dark, [data-theme="dark"]) .ui-ec-drop { flood-opacity: 0.4; }
-:where(.dark, [data-theme="dark"]) .ui-ec-edge { stop-color: #3a3a3f; }
-:where(.dark, [data-theme="dark"]) .ui-ec-title { fill: #8f8f8f; }
-:where(.dark, [data-theme="dark"]) .ui-ec-badge { fill: rgba(250, 176, 130, 0.16); }
-:where(.dark, [data-theme="dark"]) .ui-ec-bar { fill: #2a2a2d; }
-@media (prefers-reduced-motion: no-preference) {
-  :where(.dark, [data-theme="dark"]) .ui-ec-bar { animation-name: ui-ec-shimmer-dark; }
-}
-:where(.dark, [data-theme="dark"]) .ui-ec-btn { fill: #2a2a2d; stroke: rgba(255, 255, 255, 0.08); }
-:where(.dark, [data-theme="dark"]) .ui-ec-btn-ink { stroke: #6b6b70; }
-:where(.dark, [data-theme="dark"]) .ui-ec-btn-label { fill: #6b6b70; }
-@keyframes ui-ec-shimmer-dark {
-  0%, 100% { fill: #2a2a2d; }
-  50% { fill: #36363b; }
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useId } from "react";
-
-/*
- * Enrichment Orbit – a small card illustration, in a single self-contained file.
- * A Grok tile inside two rings; colored comets run around the rings in opposite directions
- * and three small data nodes orbit the outer ring, staying upright as they travel.
- * The artwork is drawn on a 320 × 240 viewBox inside a 3 : 2 frame.
- */
-
-export type EnrichmentOrbitProps = {
-  className?: string;
-  /** Accessible description of the scene */
-  label?: string;
-};
-
-/** Start offsets of the three orbiting nodes (120° apart on a 22 s orbit) */
-const nodeDelays = ["0s", "-7.33s", "-14.66s"];
-
-export function EnrichmentOrbit({
-  className,
-  label = "A Grok tile with data nodes orbiting around it",
-}: EnrichmentOrbitProps) {
-  const id = "ui-eo" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
-
-  return (
-    <div className={["ui-eo", className].filter(Boolean).join(" ")} role="img" aria-label={label}>
-      {/* React 19 hoists this into <head> once, no matter how many instances render */}
-      <style href="ui-enrichment-orbit" precedence="default">
-        {css}
-      </style>
-      <svg className="ui-eo-art" viewBox="0 0 320 240" aria-hidden="true">
-        <defs>
-          {/* Drop shadow plus a thin light-gray inner edge at the bottom */}
-          <filter id={\`\${id}-tile\`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="dropBlur" />
-            <feOffset in="dropBlur" dx="0" dy="3" result="dropOffset" />
-            <feFlood className="ui-eo-drop" floodColor="#000000" floodOpacity="0.06" result="dropColor" />
-            <feComposite in="dropColor" in2="dropOffset" operator="in" result="dropShadow" />
-            <feOffset in="SourceAlpha" dx="0" dy="-4" result="alphaUp" />
-            <feComposite in="SourceAlpha" in2="alphaUp" operator="out" result="sliver" />
-            <feFlood className="ui-eo-sliver" floodColor="#EAECEF" floodOpacity="1" result="innerColor" />
-            <feComposite in="innerColor" in2="sliver" operator="in" result="innerShadow" />
-            <feMerge>
-              <feMergeNode in="dropShadow" />
-              <feMergeNode in="SourceGraphic" />
-              <feMergeNode in="innerShadow" />
-            </feMerge>
-          </filter>
-          <filter id={\`\${id}-node\`} x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="dropBlur" />
-            <feOffset in="dropBlur" dx="0" dy="2" result="dropOffset" />
-            <feFlood className="ui-eo-drop" floodColor="#000000" floodOpacity="0.07" result="dropColor" />
-            <feComposite in="dropColor" in2="dropOffset" operator="in" result="dropShadow" />
-            <feOffset in="SourceAlpha" dx="0" dy="-3" result="alphaUp" />
-            <feComposite in="SourceAlpha" in2="alphaUp" operator="out" result="sliver" />
-            <feFlood className="ui-eo-sliver" floodColor="#EAECEF" floodOpacity="1" result="innerColor" />
-            <feComposite in="innerColor" in2="sliver" operator="in" result="innerShadow" />
-            <feMerge>
-              <feMergeNode in="dropShadow" />
-              <feMergeNode in="SourceGraphic" />
-              <feMergeNode in="innerShadow" />
-            </feMerge>
-          </filter>
-          {/* Comet gradient, fading out at both ends */}
-          <linearGradient id={\`\${id}-comet\`}>
-            <stop offset="0%" stopColor="#FF6B5C" stopOpacity="0" />
-            <stop offset="22%" stopColor="#FFB89E" stopOpacity="0.9" />
-            <stop offset="50%" stopColor="#C8A8E5" stopOpacity="0.9" />
-            <stop offset="78%" stopColor="#A8B5FF" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#A8B5FF" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-
-        {/* Two concentric rings */}
-        <g className="ui-eo-rings" fill="none" stroke="#E4E7EC" strokeWidth="1.2">
-          <circle cx="160" cy="120" r="56" strokeOpacity="0.45" />
-          <circle cx="160" cy="120" r="80" />
-        </g>
-
-        {/* Comets running around each ring in opposite directions */}
-        <g className="ui-eo-spin">
-          <path
-            fill="none"
-            stroke={\`url(#\${id}-comet)\`}
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            d="M114.1 54.5 A80 80 0 0 1 205.9 54.5"
-          />
-        </g>
-        <g className="ui-eo-spin ui-eo-reverse">
-          <path
-            fill="none"
-            stroke={\`url(#\${id}-comet)\`}
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            d="M120.4 80.4 A56 56 0 0 1 199.6 80.4"
-          />
-        </g>
-
-        {/* Central Grok tile */}
-        <rect className="ui-eo-tile" x="134" y="94" width="52" height="52" rx="12" fill="#FFFFFF" stroke="#E4E7EC" strokeWidth="0.5" filter={\`url(#\${id}-tile)\`} />
-        <GrokLogo x={147} y={107} size={26} />
-
-        {/* Three nodes orbiting the outer ring, 120° apart; the inner group turns back so the icons stay upright */}
-        {nodeDelays.map((delay) => (
-          <g key={delay} className="ui-eo-orbit" style={{ animationDelay: delay }}>
-            <g className="ui-eo-upright" style={{ animationDelay: delay }}>
-              <circle className="ui-eo-tile" cx="160" cy="40" r="17" fill="#FFFFFF" stroke="#E4E7EC" strokeWidth="0.5" filter={\`url(#\${id}-node)\`} />
-              <g transform="translate(154 34) scale(0.0288)" className="ui-eo-icon" fill="#6B6F76" fillOpacity="0.55">
-                <path d="M278 88C278 115.614 300.386 138 328 138H366C393.614 138 416 160.386 416 188V228C416 255.614 393.614 278 366 278H328C300.386 278 278 300.386 278 328V366C278 393.614 255.614 416 228 416H188C160.386 416 138 393.614 138 366V328C138 300.386 115.614 278 88 278H50C22.3858 278 0 255.614 0 228V188C0 160.386 22.3858 138 50 138H88C115.614 138 138 115.614 138 88V50C138 22.3858 160.386 0 188 0H228C255.614 0 278 22.3858 278 50V88ZM140 226C140 253.614 162.386 276 190 276H226C253.614 276 276 253.614 276 226V190C276 162.386 253.614 140 226 140H190C162.386 140 140 162.386 140 190V226Z" />
-              </g>
-            </g>
-          </g>
-        ))}
-      </svg>
-    </div>
-  );
-}
-
-/* ---------- Logo (nested SVG, placed in the 320 × 240 artboard) ---------- */
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-.ui-eo {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-}
-.ui-eo-art {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Comets: one full turn around the center every 7 s */
-.ui-eo-spin {
-  transform-origin: 160px 120px;
-  animation: ui-eo-turn 7s linear infinite;
-}
-.ui-eo-reverse { animation-direction: reverse; }
-
-/* Nodes: one orbit every 22 s, turned back around their own center to stay upright */
-.ui-eo-orbit {
-  transform-origin: 160px 120px;
-  animation: ui-eo-turn 22s linear infinite;
-}
-.ui-eo-upright {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ui-eo-turn 22s linear infinite reverse;
-}
-@keyframes ui-eo-turn {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* Reduced motion: everything stays put, the nodes keep their staggered spots on the ring */
-@media (prefers-reduced-motion: reduce) {
-  .ui-eo-spin, .ui-eo-orbit, .ui-eo-upright { animation-play-state: paused; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-eo-rings { stroke: rgba(255, 255, 255, 0.14); }
-:where(.dark, [data-theme="dark"]) .ui-eo-tile { fill: #232326; stroke: rgba(255, 255, 255, 0.08); }
-:where(.dark, [data-theme="dark"]) .ui-eo-drop { flood-opacity: 0.4; }
-:where(.dark, [data-theme="dark"]) .ui-eo-sliver { flood-color: #1a1a1c; }
-:where(.dark, [data-theme="dark"]) .ui-eo-icon { fill: #c4c4c4; }
-:where(.dark, [data-theme="dark"]) .ui-eo-mark { fill: #ededed; }
-\`;
-
-/** Grok mark, monochrome */
-const GrokLogo = ({ x, y, size }: { x: number; y: number; size: number }) => (
-  <svg x={x} y={y} width={size} height={size} viewBox="0 0 33.4 32" overflow="visible">
-    <path className="ui-eo-mark" fill="#171717" d="M12.8734 20.5407L23.9549 12.3506C24.4982 11.9491 25.2747 12.1057 25.5336 12.7294C26.896 16.0185 26.2873 19.9712 23.5766 22.6851C20.866 25.3989 17.0944 25.9941 13.6471 24.6386L9.88123 26.3843C15.2826 30.0806 21.8416 29.1665 25.9403 25.0601C29.1914 21.8051 30.1983 17.3683 29.2568 13.3673L29.2653 13.3758C27.9 7.49809 29.601 5.14871 33.0853 0.344576C33.1677 0.230667 33.2502 0.116757 33.3327 0L28.7476 4.59055V4.57631L12.8706 20.5436" />
-    <path className="ui-eo-mark" fill="#171717" d="M10.5867 22.5312C6.70979 18.8234 7.37821 13.0852 10.6862 9.77618C13.1323 7.3271 17.14 6.32755 20.6385 7.79698L24.3959 6.05986C23.719 5.57005 22.8514 5.04322 21.8559 4.67301C17.3562 2.81914 11.969 3.7418 8.31115 7.40114C4.79271 10.9238 3.68626 16.3402 5.58628 20.9621C7.0056 24.4164 4.67893 26.8597 2.3352 29.3259C1.50465 30.2001 0.67126 31.0744 0 31.9999L10.5838 22.534" />
-  </svg>
-);
-`},Symbol.toStringTag,{value:"Module"}))),n("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useRef } from "react";
-
-/*
- * Frost Cloud – a little cloud with eyes on a colored sky, in a single self-contained file.
- * Frosted white and a little see-through, the sky shining through softly towards the bottom, eyes cut out of it.
- * It floats and breathes, turns a little to look left and right, blinks now and then,
- * follows the pointer with its eyes and gives a squishy bounce and a wink when clicked.
- * Everything moves on soft springs; it runs only while on screen and keeps still with prefers-reduced-motion.
- */
-
-export type FrostCloudProps = {
-  /** Fill the whole illustration with the sky gradient; false leaves the cloud on a transparent background */
-  background?: boolean;
-  /** "blue": a blue-to-cyan sky · "orange": a red-to-orange sky */
-  color?: "blue" | "orange";
-  /** The eyes follow the pointer while it's over the illustration */
-  followPointer?: boolean;
-  className?: string;
-  /** Accessible description of the illustration */
-  label?: string;
-};
-
-/* The cloud: puffs that melt into one shape through a soft "goo" filter */
-const PUFFS = [
-  { cx: 115, cy: 93, r: 43 }, // the big puff on top
-  { cx: 163, cy: 111, r: 39 }, // right
-  { cx: 156, cy: 155, r: 31 }, // bottom right
-  { cx: 107, cy: 155, r: 35 }, // bottom
-  { cx: 72, cy: 126, r: 34 }, // left
-];
-/** Fills the middle between the puffs */
-const CORE = { x: 80, y: 100, width: 80, height: 65 };
-/** Two wide pills, close together, a little below the middle */
-const EYES = { y: 106, w: 18, h: 31, left: 96.5, right: 127.5 };
-const CX = 120;
-const CY = 120;
-const BOTTOM = 180;
-
-/** Idle glances: straight, left, right, up and to the side, down and to the side */
-const GLANCES = [
-  { x: 0, y: 0 },
-  { x: -1, y: 0.05 },
-  { x: 1, y: -0.05 },
-  { x: 0, y: 0 },
-  { x: 0.65, y: -0.55 },
-  { x: -0.7, y: 0.35 },
-];
-
-const about = (x: number, y: number, t: string) => \`translate(\${x} \${y}) \${t} translate(\${-x} \${-y})\`;
-/** A gradient stop whose color comes from a CSS variable, so the palette can change */
-const Stop = ({ offset, color, opacity }: { offset: number; color: string; opacity?: number }) => (
-  <stop offset={offset} style={{ stopColor: \`var(--ui-fc-\${color})\`, stopOpacity: opacity }} />
-);
-
-export function FrostCloud({
-  background = true,
-  color = "blue",
-  followPointer = true,
-  className,
-  label = "A frosted white cloud with eyes that floats, looks around and blinks",
-}: FrostCloudProps) {
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const id = (name: string) => \`fc\${uid}-\${name}\`;
-
-  const root = useRef<HTMLDivElement>(null);
-  const floatRef = useRef<SVGGElement>(null);
-  const turnRef = useRef<SVGGElement>(null);
-  const eyesRef = useRef<SVGGElement>(null);
-  const leftEye = useRef<SVGGElement>(null);
-  const rightEye = useRef<SVGGElement>(null);
-  const shineRef = useRef<SVGEllipseElement>(null);
-  const shadowRef = useRef<SVGEllipseElement>(null);
-
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const look = { x: 0, y: 0, vx: 0, vy: 0 };
-    const target = { x: 0, y: 0 };
-    const squish = { p: 0, v: 0 }; // click bounce
-    let pointer = false;
-    let nextGlance = 1.2;
-    let nextBlink = 1.8;
-    let blinkAt = -1;
-    let blinkTwice = false;
-    let winkAt = -1;
-    let frame = 0;
-    let last = 0;
-    let time = 0;
-
-    const blinkScale = (since: number, length = 0.16) => (since < 0 || since > length ? 1 : 1 - 0.9 * Math.sin((since / length) * Math.PI));
-
-    const draw = () => {
-      const float = still ? 0 : Math.sin(time * 1.1) * 5;
-      const breathe = still ? 0 : Math.sin(time * 1.1 + Math.PI / 2) * 0.012;
-      const sy = 1 + breathe - squish.p * 0.12;
-      const sx = 1 - breathe + squish.p * 0.1;
-      floatRef.current?.setAttribute("transform", \`translate(0 \${float.toFixed(2)}) \${about(CX, BOTTOM, \`scale(\${sx.toFixed(4)} \${sy.toFixed(4)})\`)}\`);
-      // Turning: the body shifts and tilts a little, the eyes move further, the shine slides the other way
-      turnRef.current?.setAttribute("transform", \`translate(\${(look.x * 4).toFixed(2)} \${(look.y * 2).toFixed(2)}) \${about(CX, CY, \`rotate(\${(look.x * 2.5).toFixed(2)}) scale(\${(1 - Math.abs(look.x) * 0.025).toFixed(4)} 1)\`)}\`);
-      eyesRef.current?.setAttribute("transform", \`translate(\${(look.x * 12).toFixed(2)} \${(look.y * 7).toFixed(2)})\`);
-      shineRef.current?.setAttribute("transform", \`translate(\${(-look.x * 7).toFixed(2)} \${(-look.y * 3).toFixed(2)})\`);
-      const both = blinkAt < 0 ? 1 : Math.min(blinkScale(time - blinkAt), blinkTwice ? blinkScale(time - blinkAt - 0.26) : 1);
-      const wink = blinkScale(time - winkAt, 0.34);
-      const eyeY = EYES.y + EYES.h / 2;
-      leftEye.current?.setAttribute("transform", about(EYES.left + EYES.w / 2, eyeY, \`scale(1 \${both.toFixed(3)})\`));
-      rightEye.current?.setAttribute("transform", about(EYES.right + EYES.w / 2, eyeY, \`scale(1 \${Math.min(both, wink).toFixed(3)})\`));
-      // The shadow shrinks and fades as the cloud rises
-      const lift = (float + 5) / 10;
-      shadowRef.current?.setAttribute("transform", about(CX, 210, \`scale(\${(1 - lift * 0.12).toFixed(3)} 1)\`));
-      shadowRef.current?.setAttribute("opacity", (0.34 - lift * 0.1).toFixed(3));
-    };
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - (last || now)) / 1000);
-      last = now;
-      time += dt;
-
-      if (!pointer && time > nextGlance) {
-        const g = GLANCES[Math.floor(Math.random() * GLANCES.length)];
-        target.x = g.x;
-        target.y = g.y;
-        nextGlance = time + 1.4 + Math.random() * 2.2;
-      }
-      if (time > nextBlink) {
-        blinkAt = time;
-        blinkTwice = Math.random() < 0.25;
-        nextBlink = time + 2.4 + Math.random() * 3;
-      }
-
-      // Springs: the gaze settles softly, the bounce wobbles out
-      look.vx += ((target.x - look.x) * 70 - look.vx * 13) * dt;
-      look.vy += ((target.y - look.y) * 70 - look.vy * 13) * dt;
-      look.x += look.vx * dt;
-      look.y += look.vy * dt;
-      squish.v += (-squish.p * 220 - squish.v * 9) * dt;
-      squish.p += squish.v * dt;
-
-      draw();
-      frame = requestAnimationFrame(tick);
-    };
-
-    const start = () => {
-      if (frame || still) return;
-      last = 0;
-      frame = requestAnimationFrame(tick);
-    };
-    const stop = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-    };
-
-    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()));
-    io.observe(el);
-
-    const onMove = (e: PointerEvent) => {
-      if (!followPointer) return;
-      const r = el.getBoundingClientRect();
-      pointer = true;
-      target.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2.4));
-      target.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2.4));
-    };
-    const onLeave = () => {
-      pointer = false;
-      target.x = 0;
-      target.y = 0;
-      nextGlance = time + 1.2;
-    };
-    const onDown = () => {
-      squish.p = 0.9;
-      squish.v = 0;
-      winkAt = time + 0.12;
-      if (still) {
-        start();
-        window.setTimeout(stop, 1200);
-      }
-    };
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerleave", onLeave);
-    el.addEventListener("pointerdown", onDown);
-    draw();
-
-    return () => {
-      stop();
-      io.disconnect();
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerleave", onLeave);
-      el.removeEventListener("pointerdown", onDown);
-    };
-  }, [followPointer]);
-
-  const puffs = PUFFS.map((p, i) => <circle key={i} {...p} />);
-  const eye = (x: number, ref: typeof leftEye, side: string) => {
-    const pill = { x, y: EYES.y, width: EYES.w, height: EYES.h, rx: EYES.w / 2 };
-    return (
-      <g ref={ref}>
-        {/* A soft shade around the hole, then the sky color inside with a slightly darker inner edge at the top */}
-        <rect {...pill} x={x - 1.5} y={EYES.y - 1} width={EYES.w + 3} height={EYES.h + 3} rx={EYES.w / 2 + 1.5} className="ui-fc__eye-drop" filter={\`url(#\${id("edge")})\`} />
-        <rect {...pill} fill={\`url(#\${id("hole")})\`} />
-        <clipPath id={id(\`clip-\${side}\`)}>
-          <rect {...pill} />
-        </clipPath>
-        <rect {...pill} y={EYES.y + 2.5} className="ui-fc__eye-shade" fill="none" strokeWidth="5" filter={\`url(#\${id("edge")})\`} clipPath={\`url(#\${id(\`clip-\${side}\`)})\`} />
-      </g>
-    );
-  };
-
-  return (
-    <div
-      ref={root}
-      className={["ui-fc", className].filter(Boolean).join(" ")}
-      data-bg={background || undefined}
-      data-color={color}
-      role="img"
-      aria-label={label}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many clouds render */}
-      <style href="ui-frost-cloud" precedence="default">
-        {css}
-      </style>
-      <svg viewBox="0 0 240 240" aria-hidden="true">
-        <defs>
-          {/* Blur, then sharpen the edge again: the puffs melt into one soft cloud */}
-          <filter id={id("goo")} x="0" y="0" width="240" height="240" filterUnits="userSpaceOnUse">
-            <feGaussianBlur stdDeviation="3.5" />
-            <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 28 -12" />
-          </filter>
-          <filter id={id("soft")} x="0" y="0" width="240" height="240" filterUnits="userSpaceOnUse">
-            <feGaussianBlur stdDeviation="12" />
-          </filter>
-          <filter id={id("halo")} x="0" y="0" width="240" height="240" filterUnits="userSpaceOnUse">
-            <feGaussianBlur stdDeviation="9" />
-          </filter>
-          <filter id={id("edge")} x="0" y="0" width="240" height="240" filterUnits="userSpaceOnUse">
-            <feGaussianBlur stdDeviation="1.6" />
-          </filter>
-          <filter id={id("shade")} x="0" y="0" width="240" height="240" filterUnits="userSpaceOnUse">
-            <feGaussianBlur stdDeviation="5" />
-          </filter>
-          <g id={id("shape")} filter={\`url(#\${id("goo")})\`}>
-            {puffs}
-            <rect {...CORE} />
-          </g>
-          <mask id={id("mask")} maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
-            <use href={\`#\${id("shape")}\`} fill="#fff" />
-          </mask>
-          <linearGradient id={id("frost")} x1="0" y1="50" x2="0" y2="192" gradientUnits="userSpaceOnUse">
-            <Stop offset={0} color="white" />
-            <Stop offset={1} color="frost" opacity={0.97} />
-          </linearGradient>
-          <linearGradient id={id("hole")} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset={0} color="hole-1" />
-            <Stop offset={1} color="hole-2" />
-          </linearGradient>
-        </defs>
-
-        <ellipse ref={shadowRef} className="ui-fc__shadow" cx={CX} cy="210" rx="54" ry="7" filter={\`url(#\${id("shade")})\`} />
-
-        <g ref={floatRef}>
-          <g ref={turnRef}>
-            {/* A soft halo around the cloud, and a fine edge right around it that keeps it crisp on white */}
-            <use href={\`#\${id("shape")}\`} className="ui-fc__halo" filter={\`url(#\${id("halo")})\`} />
-            <use href={\`#\${id("shape")}\`} className="ui-fc__edge" filter={\`url(#\${id("edge")})\`} />
-            <g mask={\`url(#\${id("mask")})\`}>
-              <rect width="240" height="240" fill={\`url(#\${id("frost")})\`} />
-              {/* The sky shines through softly towards the bottom left; the edge stays bright white all around */}
-              <g filter={\`url(#\${id("soft")})\`} className="ui-fc__tint" transform={\`translate(-6 18) \${about(CX, CY, "scale(0.84 0.78)")}\`}>
-                {puffs}
-                <rect {...CORE} />
-              </g>
-              <ellipse ref={shineRef} cx="108" cy="78" rx="34" ry="14" fill="#fff" opacity="0.75" filter={\`url(#\${id("shade")})\`} />
-            </g>
-            <g ref={eyesRef}>
-              {eye(EYES.left, leftEye, "l")}
-              {eye(EYES.right, rightEye, "r")}
-            </g>
-          </g>
-        </g>
-      </svg>
-    </div>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-/* Palette as variables – blue, or red-orange via data-color="orange" */
-.ui-fc {
-  --ui-fc-sky-top: #2475ea;
-  --ui-fc-sky-bottom: #4ac8f5;
-  --ui-fc-sky-light: rgba(110, 225, 255, 0.55);
-  --ui-fc-white: #ffffff;
-  --ui-fc-frost: #eef8ff;
-  --ui-fc-tint: rgba(70, 165, 235, 0.2);
-  --ui-fc-hole-1: #3aaef2;
-  --ui-fc-hole-2: #62cdfa;
-  --ui-fc-eye-drop: rgba(40, 130, 210, 0.1);
-  --ui-fc-eye-shade: rgba(10, 90, 190, 0.24);
-  --ui-fc-halo: rgba(30, 150, 255, 0.2);
-  --ui-fc-edge: rgba(20, 120, 240, 0.4);
-  --ui-fc-shadow: rgba(10, 90, 200, 0.55);
-  --ui-fc-ground: rgba(10, 80, 190, 0.4);
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-.ui-fc[data-color="orange"] {
-  --ui-fc-sky-top: #e94135;
-  --ui-fc-sky-bottom: #fa9842;
-  --ui-fc-sky-light: rgba(255, 205, 150, 0.5);
-  --ui-fc-frost: #fff5f0;
-  --ui-fc-tint: rgba(235, 110, 70, 0.2);
-  --ui-fc-hole-1: #f05f42;
-  --ui-fc-hole-2: #fba05b;
-  --ui-fc-eye-drop: rgba(200, 70, 40, 0.1);
-  --ui-fc-eye-shade: rgba(170, 40, 20, 0.24);
-  --ui-fc-halo: rgba(240, 100, 60, 0.2);
-  --ui-fc-edge: rgba(220, 80, 40, 0.4);
-  --ui-fc-shadow: rgba(170, 50, 20, 0.5);
-  --ui-fc-ground: rgba(150, 30, 10, 0.36);
-}
-.ui-fc svg { display: block; width: 100%; max-width: 320px; overflow: visible; }
-.ui-fc__halo { fill: var(--ui-fc-halo); }
-.ui-fc__edge { fill: var(--ui-fc-edge); }
-.ui-fc__shadow { fill: var(--ui-fc-shadow); }
-.ui-fc__tint { fill: var(--ui-fc-tint); }
-.ui-fc__eye-drop { fill: var(--ui-fc-eye-drop); }
-.ui-fc__eye-shade { stroke: var(--ui-fc-eye-shade); }
-
-/* The sky: darker at the top, lighter at the bottom, a brighter patch behind the cloud – fills the whole box */
-.ui-fc[data-bg] {
-  --ui-fc-halo: rgba(255, 255, 255, 0.75);
-  --ui-fc-edge: rgba(255, 255, 255, 0.5);
-  --ui-fc-shadow: var(--ui-fc-ground);
-  background:
-    radial-gradient(60% 55% at 62% 42%, var(--ui-fc-sky-light), transparent 70%),
-    linear-gradient(180deg, var(--ui-fc-sky-top), var(--ui-fc-sky-bottom));
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> – a deeper sky */
-:where(.dark, [data-theme="dark"]) .ui-fc {
-  --ui-fc-sky-top: #1659c8;
-  --ui-fc-sky-bottom: #2aa6e6;
-  --ui-fc-sky-light: rgba(90, 205, 255, 0.45);
-  --ui-fc-ground: rgba(5, 50, 140, 0.5);
-}
-:where(.dark, [data-theme="dark"]) .ui-fc[data-color="orange"] {
-  --ui-fc-sky-top: #bf2722;
-  --ui-fc-sky-bottom: #ed701d;
-  --ui-fc-sky-light: rgba(255, 175, 120, 0.42);
-  --ui-fc-ground: rgba(110, 15, 5, 0.5);
-}
-:where(.dark, [data-theme="dark"]) .ui-fc:not([data-bg]) {
-  --ui-fc-halo: rgba(255, 255, 255, 0.35);
-  --ui-fc-edge: rgba(255, 255, 255, 0.25);
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useRef, useState } from "react";
-
-/*
- * Ghosted Chat – a small card illustration, in a single self-contained file.
- * Three unanswered outgoing messages, the last one with a red shine and a soft glow, marked "Read".
- * On hover a thumbs-down reply pops in.
- * The scene is laid out on a 360 × 240 artboard and scaled to the width of its container.
- */
-
-const W = 360;
-
-export type GhostedChatProps = {
-  className?: string;
-  /** Accessible description of the scene */
-  label?: string;
-};
-
-export function GhostedChat({
-  className,
-  label = "A chat with three unanswered messages marked as read",
-}: GhostedChatProps) {
-  const root = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0);
-  // The messages arrive one by one once the scene scrolls into view
-  const [play, setPlay] = useState(false);
-
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setPlay(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.35 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // Scale the artboard to the container width
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    const fit = () => setScale(el.clientWidth / W);
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div ref={root} className={["ui-gc", className].filter(Boolean).join(" ")} role="img" aria-label={label}>
-      {/* React 19 hoists this into <head> once, no matter how many instances render */}
-      <style href="ui-ghosted-chat" precedence="default">
-        {css}
-      </style>
-      <div
-        className="ui-gc-stage"
-        aria-hidden="true"
-        data-play={play || undefined}
-        style={{ transform: \`scale(\${scale})\`, visibility: scale > 0 ? "visible" : "hidden" }}
-      >
-        <div className="ui-gc-content">
-          <span className="ui-gc-status">No new messages</span>
-          <div className="ui-gc-bubbles">
-            <div className="ui-gc-bubble">
-              <span>Hi team!</span>
-            </div>
-            <div className="ui-gc-bubble">
-              <span>Are you by any chance looking for a recruiter?</span>
-            </div>
-            <div className="ui-gc-bubble ui-gc-bubble-last">
-              <span className="ui-gc-alert">Hello?</span>
-            </div>
-            <span className="ui-gc-read">Read</span>
-          </div>
-          <div className="ui-gc-bubble ui-gc-reply">
-            <span>👎</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ---------- Styles ---------- */
-
-const css = /* css */ \`
-.ui-gc {
-  --ui-gc-bubble: #FFFFFF;
-  --ui-gc-bubble-border: #EDEDED;
-  --ui-gc-bubble-shadow: 0 2px 6px rgba(28, 29, 31, 0.08), 0 1px 2px rgba(28, 29, 31, 0.05);
-  --ui-gc-text: #4A4C52;
-  --ui-gc-ink: #202020;
-  --ui-gc-status: #9A9DA3;
-  --ui-gc-read: #A8ABB1;
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-}
-.ui-gc *, .ui-gc *::before, .ui-gc *::after { box-sizing: border-box; margin: 0; }
-
-/* Fixed 360 × 240 artboard, scaled from the top-left corner */
-.ui-gc-stage {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 1;
-  width: 360px;
-  height: 240px;
-  padding: 22px 22px 0;
-  transform-origin: 0 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-/* A touch smaller than the frame, so the chat has room to breathe */
-.ui-gc-content {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  transform: scale(0.86);
-  transform-origin: 50% 45%;
-}
-
-/* Arrival: everything waits hidden, then fades in one after another */
-.ui-gc-status,
-.ui-gc-bubbles > * {
-  opacity: 0;
-}
-.ui-gc-stage[data-play] .ui-gc-status {
-  animation: ui-gc-fade 500ms ease-out 100ms both;
-}
-.ui-gc-stage[data-play] .ui-gc-bubbles > .ui-gc-bubble {
-  animation: ui-gc-arrive 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.ui-gc-stage[data-play] .ui-gc-bubbles > .ui-gc-bubble:nth-child(1) { animation-delay: 500ms; }
-.ui-gc-stage[data-play] .ui-gc-bubbles > .ui-gc-bubble:nth-child(2) { animation-delay: 1300ms; }
-.ui-gc-stage[data-play] .ui-gc-bubbles > .ui-gc-bubble:nth-child(3) { animation-delay: 2300ms; }
-.ui-gc-stage[data-play] .ui-gc-read {
-  animation: ui-gc-fade 500ms ease-out 3200ms both;
-}
-@keyframes ui-gc-arrive {
-  from { opacity: 0; transform: translateY(10px) scale(0.92); filter: blur(2px); }
-  to { opacity: 1; transform: none; filter: none; }
-}
-@keyframes ui-gc-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.ui-gc-bubbles > .ui-gc-bubble { transform-origin: 100% 100%; }
-
-.ui-gc-status {
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--ui-gc-status);
-  letter-spacing: 0.01em;
-  transition: color 0.3s ease;
-}
-.ui-gc-bubbles {
-  width: 100%;
-  padding-right: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 5px;
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.ui-gc-bubble {
-  max-width: min(68%, 26ch);
-  width: fit-content;
-  padding: 7px 12px;
-  background: var(--ui-gc-bubble);
-  border: 1px solid var(--ui-gc-bubble-border);
-  border-radius: 14px 14px 4px 14px;
-  box-shadow: var(--ui-gc-bubble-shadow);
-  font-size: 12.5px;
-  line-height: 1.3;
-  font-weight: 500;
-  color: var(--ui-gc-text);
-}
-
-/* "Hello?" – a red shine sweeps through the text */
-.ui-gc-alert {
-  display: inline-block;
-  font-weight: 500;
-  background-image: linear-gradient(90deg, var(--ui-gc-ink) 0%, var(--ui-gc-ink) 38%, #FF4D47 50%, var(--ui-gc-ink) 62%, var(--ui-gc-ink) 100%);
-  background-size: 300% 100%;
-  background-position: 100% 0;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  animation: ui-gc-shine 4.5s ease-in-out infinite;
-}
-@keyframes ui-gc-shine {
-  0% { background-position: 100% 0; }
-  35%, 100% { background-position: 0% 0; }
-}
-
-/* Last bubble: soft colored glow underneath */
-.ui-gc-bubble-last {
-  position: relative;
-  isolation: isolate;
-  padding: 6px 11px;
-  margin-bottom: 6px;
-  /* The surface moves to ::before so the glow can sit behind it */
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-.ui-gc-bubble-last::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  background: var(--ui-gc-bubble);
-  border: 1px solid var(--ui-gc-bubble-border);
-  border-radius: inherit;
-  box-shadow: var(--ui-gc-bubble-shadow);
-}
-.ui-gc-bubble-last::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -6px;
-  transform: translateX(-50%);
-  width: 100%;
-  height: 22px;
-  background: linear-gradient(90deg, #FFA0AB 0%, #FFB89E 33%, #C8A8E5 66%, #A8B5FF 100%);
-  opacity: 0.6;
-  filter: blur(12px);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: -2;
-}
-.ui-gc-read {
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: var(--ui-gc-read);
-  margin-top: 2px;
-  transition: color 0.3s ease;
-}
-
-/* Thumbs-down reply – hidden, pops in on hover */
-.ui-gc-reply {
-  position: absolute;
-  left: 64px; /* from the padded chat column */
-  bottom: 68px;
-  max-width: none;
-  width: auto;
-  padding: 6px 12px;
-  background: #155EEF;
-  border: 1px solid #155EEF;
-  border-radius: 14px 14px 14px 4px;
-  color: #FFFFFF;
-  font-size: 15px;
-  line-height: 1.1;
-  box-shadow: 0 4px 12px rgba(21, 94, 239, 0.22), 0 1px 2px rgba(21, 94, 239, 0.18);
-  opacity: 0;
-  transform: translateY(14px) scale(0.92);
-  transform-origin: bottom left;
-  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
-  pointer-events: none;
-}
-/* Hover hides the status texts via their color, so the arrival animation (opacity) is left alone */
-.ui-gc:hover .ui-gc-status,
-.ui-gc:hover .ui-gc-read { color: transparent; }
-.ui-gc:hover .ui-gc-bubbles { transform: translateY(-12px); }
-.ui-gc:hover .ui-gc-reply { opacity: 1; transform: translateY(0) scale(1); }
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-gc-alert { animation: none; background-position: 0% 0; }
-  .ui-gc-status, .ui-gc-bubbles, .ui-gc-read, .ui-gc-reply { transition: none; }
-  .ui-gc-status, .ui-gc-bubbles > * { opacity: 1; animation: none !important; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-gc {
-  --ui-gc-bubble: #232326;
-  --ui-gc-bubble-border: rgba(255, 255, 255, 0.08);
-  --ui-gc-bubble-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ui-gc-text: #c4c4c4;
-  --ui-gc-ink: #ededed;
-  --ui-gc-status: #8f8f8f;
-  --ui-gc-read: #8f8f8f;
-}
-:where(.dark, [data-theme="dark"]) .ui-gc-bubble-last::after { opacity: 0.45; }
-:where(.dark, [data-theme="dark"]) .ui-gc-reply {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 \`;
 `},Symbol.toStringTag,{value:"Module"}))),n("r",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";

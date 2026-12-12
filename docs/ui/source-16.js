@@ -1,5 +1,901 @@
 System.register([],(function(e,t){"use strict";return{execute:(function(){e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
+import { X } from 'lucide-react'
+const colors = [
+  '#44adff',
+  '#b282ff',
+  '#f451a5',
+  '#ffad4f',
+  '#3bcbba',
+  '#65d593',
+  '#f77961',
+  '#8e97ff',
+]
+function Badge({ children, color = '#b5b5bb' }) {
+  return (
+    <span className="chip" style={{ color, background: color + '1a' }}>
+      {children}
+    </span>
+  )
+}
+function Dot({ i = 0 }) {
+  return <span className="mark" style={{ color: colors[i % colors.length] }} />
+}
+function Detail({ children, close }) {
+  return (
+    <div className="foot line" role="status">
+      <span className="fill">{children}</span>
+      <button type="button" aria-label="Close details" onClick={close}>
+        <X size="1.2em" />
+      </button>
+    </div>
+  )
+}
+const rows = [
+  {
+    name: 'Read the claim',
+    model: 'Intake agent',
+    description: 'Done · 2s',
+    status: '',
+    x: 16,
+    y: 21,
+    width: 27,
+    info: 'Extracted claim details',
+  },
+  {
+    name: 'Check the cover',
+    model: 'Policy agent',
+    description: 'Done · 2s',
+    status: '',
+    x: 16,
+    y: 52,
+    width: 27,
+    info: 'Matched policy and cover',
+  },
+  {
+    name: 'Claim opened',
+    model: '',
+    description: 'Complete',
+    status: '',
+    x: 16,
+    y: 82,
+    width: 27,
+    info: 'The claim is ready to assess',
+  },
+  {
+    name: 'Assess the damage',
+    model: 'Vision agent',
+    description: 'Done · 2s',
+    status: '',
+    x: 50,
+    y: 21,
+    width: 27,
+    info: 'Photos verified',
+  },
+  {
+    name: 'Price the repair',
+    model: 'Estimate agent',
+    description: 'Done · 2s',
+    status: '',
+    x: 50,
+    y: 52,
+    width: 27,
+    info: 'Repair estimate $2,480',
+  },
+  {
+    name: 'Site visit',
+    model: 'Thomas Lee',
+    description: 'Optional',
+    status: '',
+    x: 50,
+    y: 82,
+    width: 27,
+    info: 'No site visit required',
+  },
+  {
+    name: 'Approve the payout',
+    model: 'Mara Lindqvist',
+    description: 'Needs approval',
+    status: '',
+    x: 84,
+    y: 21,
+    width: 27,
+    info: 'Review repair estimate and coverage',
+  },
+  {
+    name: 'Pay out $2,480',
+    model: 'Stripe',
+    description: 'Waiting',
+    status: '',
+    x: 84,
+    y: 52,
+    width: 27,
+    info: 'Needs approval before payout',
+  },
+  {
+    name: 'Claim settled',
+    model: '',
+    description: 'Waiting',
+    status: '',
+    x: 84,
+    y: 82,
+    width: 27,
+    info: 'Waiting on settlement',
+  },
+]
+const links = [
+  [0, 1],
+  [1, 2],
+  [0, 3],
+  [3, 4],
+  [4, 5],
+  [4, 6],
+  [6, 7],
+  [7, 8],
+]
+
+export default function CaseModel() {
+  const [selected, select] = useState(-1)
+  const [claim, choose] = useState(0)
+  const [accepted, approve] = useState([])
+  return (
+    <div className="local-case-model">
+      <style>{styles}</style>
+      <div className="surface">
+        <div className="line head">
+          {[8621, 8652, 8639].map((n, i) => (
+            <button
+              type="button"
+              className="chip"
+              key={i}
+              aria-pressed={claim === i}
+              onClick={() => choose(i)}
+            >
+              <Dot i={i} />
+              Claim #{n}
+            </button>
+          ))}
+          <small className="end hide">Claim form　 Policy　 Photos</small>
+        </div>
+        <div className="cols">
+          {['Intake', 'Assessment', 'Settlement'].map((s) => (
+            <small key={s}>{s}</small>
+          ))}
+        </div>
+        <div className="diagram">
+          <svg
+            aria-hidden="true"
+            className="edges"
+            width="100%"
+            height="100%"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            {links.map(([a, b, c = 0], j) => {
+              const p = rows[a],
+                q = rows[b],
+                mid = (p.y + q.y) / 2,
+                side = (p.x + q.x) / 2
+              const d =
+                Math.abs(p.y - q.y) > 20
+                  ? 'M' + p.x + ' ' + p.y + ' V' + mid + ' H' + q.x + ' V' + q.y
+                  : 'M' +
+                    p.x +
+                    ' ' +
+                    p.y +
+                    ' H' +
+                    side +
+                    ' V' +
+                    q.y +
+                    ' H' +
+                    q.x
+              return (
+                <path
+                  key={j}
+                  d={d}
+                  fill="none"
+                  stroke={
+                    selected === a || selected === b
+                      ? colors[c % 8]
+                      : selected < 0
+                        ? colors[c % 8] + '77'
+                        : '#343438'
+                  }
+                  vectorEffect="non-scaling-stroke"
+                  strokeWidth={selected === a || selected === b ? 1.5 : 0.8}
+                  strokeLinejoin="round"
+                />
+              )
+            })}
+          </svg>
+          {rows.map(({ name, model, description, status, x, y, width }, i) => (
+            <button
+              type="button"
+              className="node"
+              key={i}
+              style={{ left: x + '%', top: y + '%', width: width + '%' }}
+              onClick={() => {
+                select(selected === i ? -1 : i)
+              }}
+              aria-pressed={selected === i}
+            >
+              <b>{i === 7 ? 'Pay out $' + [2480, 1600, 3200][claim] : name}</b>
+              <small>{model}</small>
+              <Badge
+                color={
+                  i === 6 && !accepted.includes(claim) ? colors[3] : colors[5]
+                }
+              >
+                {i >= 6 && accepted.includes(claim)
+                  ? i === 6
+                    ? 'Approved'
+                    : 'Ready'
+                  : description}
+              </Badge>
+            </button>
+          ))}
+        </div>
+
+        {selected >= 0 && (
+          <Detail close={() => select(-1)}>
+            <b>{rows[selected].name}</b> ·{' '}
+            {rows[selected].info ||
+              rows[selected].description ||
+              rows[selected].model}{' '}
+            {selected === 6 && !accepted.includes(claim) && (
+              <button
+                type="button"
+                className="chip"
+                onClick={() => approve([...accepted, claim])}
+              >
+                Approve
+              </button>
+            )}
+          </Detail>
+        )}
+      </div>
+    </div>
+  )
+}
+const styles = /* css */ \`.local-case-model {
+  width: 100%;
+  max-width: 585px;
+  margin: auto;
+  container-type: inline-size;
+  font:
+    500 10px/1.4 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.022em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #343438;
+  --shade: #2b2b2e;
+  --gray: #a0a0a6;
+  --blue: #57b3ff;
+  --green: #64d991;
+  --orange: #ffb347;
+  --red: #f37077;
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    background: #1d1d20;
+    border-radius: 1em;
+    padding: 1em;
+    border: 1px solid #29292d;
+    overflow-wrap: anywhere;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: none;
+    background: transparent;
+    padding: 0;
+    text-align: inherit;
+  }
+  button,
+  select {
+    cursor: pointer;
+    border-radius: 0.45em;
+  }
+  button:enabled:hover,
+  button[aria-pressed="true"] {
+    background-color: #ffffff12;
+    color: white;
+  }
+  button:disabled {
+    opacity: 0.52;
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--blue);
+  }
+  input:not([type="checkbox"]),
+  textarea,
+  select {
+    background: var(--shade);
+    padding: 0.45em 0.7em;
+    border-radius: 0.5em;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  b,
+  strong {
+    font-weight: 620;
+  }
+  small {
+    font-size: 0.87em;
+    color: var(--gray);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .fill {
+    flex: 1;
+  }
+  .end {
+    margin-left: auto;
+  }
+  .chip,
+  code,
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.2em 0.5em;
+    border-radius: 0.4em;
+    background: var(--shade);
+    font-size: 0.88em;
+  }
+  .cta,
+  .cta:enabled:hover {
+    background: #f2f2f3;
+    color: #151518;
+    padding: 0.5em 0.85em;
+    font-weight: 600;
+  }
+  .foot {
+    border-top: 1px solid var(--line);
+    margin-top: 0.8em;
+    padding-top: 0.85em;
+  }
+  .head {
+    margin-bottom: 0.85em;
+  }
+  .meter {
+    height: 0.32em;
+    border-radius: 5px;
+    background: #353538;
+    overflow: hidden;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
+    gap: 0.8em;
+  }
+  .mark {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.68em;
+    height: 0.68em;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  @container (max-width:440px) {
+    .surface {
+      font-size: min(10px, 4cqw);
+      padding: 0.8em;
+    }
+    .hide {
+      display: none;
+    }
+    .line {
+      gap: 0.4em;
+    }
+    .cols {
+      gap: 0.4em;
+    }
+  }
+  .surface {
+    container-type: inline-size;
+    font-size: min(10px, 2.55cqw);
+  }
+  .diagram {
+    position: relative;
+    height: 26em;
+  }
+  .edges {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: #202023;
+    border: 1px solid #2a2a2e;
+    box-shadow: 0 3px 7px #0002;
+    padding: 0.84em;
+    border-radius: 0.8em;
+  }
+  .node[aria-pressed="true"],
+  .node:enabled:hover {
+    background: #2a2d34;
+    border-color: #518ed0;
+  }
+  .node small {
+    display: block;
+  }
+  .node .desc {
+    margin-top: 0.7em;
+    color: #ccccd1;
+    white-space: pre-line;
+  }
+  .node .chip {
+    font-size: 0.84em;
+  }
+  .node .mark {
+    box-shadow: 0 0 0 0.38em #2e2f33;
+    margin: 0.4em;
+  }
+  .node .meter {
+    margin-top: 0.6em;
+  }
+  @container (max-width:470px) {
+    .node {
+      padding: 0.55em;
+    }
+    .node .chip {
+      font-size: 0.78em;
+    }
+    .node .mark {
+      margin: 0.2em;
+    }
+    .diagram {
+      height: 29.9em;
+    }
+  }
+  .diagram {
+    background: repeating-linear-gradient(
+      90deg,
+      #ffffff08 0 32%,
+      transparent 32% 34%
+    );
+  }
+  .node {
+    background: #19191c;
+  }
+  .node .chip {
+    margin-top: 0.45em;
+  }
+  @container (max-width:440px) {
+    .diagram {
+      height: 34em;
+    }
+  }
+}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+export default function CitedAnswer({ onAction }) {
+  const [at, F] = useState(1),
+    [follow, Q] = useState(false)
+  const refs = [
+    [
+      'Tokenwise',
+      'How the cache works',
+      'Prompt caching saves time by reusing computation from the beginning of each request. ',
+    ],
+    [
+      'Latency Notes',
+      'Designing cache-friendly prompts',
+      'Keep the first part identical. Place shared tools, rules and documents first, then append the details that change. ',
+    ],
+    [
+      'Inference Weekly',
+      'Performance measurement',
+      'Compare the time to first token before and after your changes.',
+    ],
+  ]
+  return (
+    <div className="ex-cited-answer" style={{ width: '100%', maxWidth: 460 }}>
+      <style>{\`.ex-cited-answer{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-cited-answer *{box-sizing:border-box;min-width:0}
+.ex-cited-answer :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-cited-answer :is(button,select,summary){cursor:pointer}
+.ex-cited-answer button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-cited-answer button:hover,.ex-cited-answer button[aria-pressed=true]{background:#8883}
+.ex-cited-answer button:disabled{opacity:.4;cursor:default}
+.ex-cited-answer .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-cited-answer .primary:hover{opacity:.84}
+.ex-cited-answer .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-cited-answer .r+.r{margin-top:9px}
+.ex-cited-answer .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-cited-answer .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-cited-answer .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-cited-answer .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-cited-answer .tabs button[aria-pressed=true],.ex-cited-answer .tabs button:hover{color:inherit;background:#8883}
+.ex-cited-answer small,.ex-cited-answer .quiet{color:var(--dim);font-weight:430}
+.ex-cited-answer small{font-size:11.5px}
+.ex-cited-answer .push{margin-left:auto}
+.ex-cited-answer .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-cited-answer hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-cited-answer progress{accent-color:var(--blue)}
+.ex-cited-answer :is(h2,h3,p){margin:0}
+.ex-cited-answer button svg{flex:none}
+.ex-cited-answer option{background:var(--plate)}
+@container(max-width:620px){.ex-cited-answer .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-cited-answer .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-cited-answer *{animation:none!important;transition:none!important}}
+.ex-cited-answer button{padding:3px 6px;font-size:12px}\`}</style>
+      <div className="box">
+        <small>▥　3 sources · 12 pages read</small>
+        <p style={{ lineHeight: 1.8, margin: '15px 0' }}>
+          {refs.map(([name, , text], i) => (
+            <span
+              key={name}
+              style={{ background: at === i ? '#5e95fe35' : '' }}
+            >
+              {text}
+              <button
+                onMouseEnter={() => F(i)}
+                onFocus={() => F(i)}
+                onClick={() => F(i)}
+              >
+                {i + 1}
+              </button>{' '}
+            </span>
+          ))}
+        </p>
+        <Row>
+          {refs.map(([name], i) => (
+            <button key={name} aria-pressed={at === i} onClick={() => F(i)}>
+              {name}
+            </button>
+          ))}
+        </Row>
+        <hr />
+        <small>{refs[at][0]}</small>
+        <h3>{refs[at][1]}</h3>
+        <hr />
+        <Row>
+          <small>Quote from {refs[at][0]}</small>
+          <button className="push" onClick={() => Q(!follow)}>
+            Follow up →
+          </button>
+        </Row>
+        {follow && (
+          <textarea
+            aria-label="Question"
+            key={at}
+            defaultValue={refs[at][2]}
+            style={{ width: '100%' }}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { Grid3X3, Grid2X2, Paperclip } from 'lucide-react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+function Tabs({ names, value, set }) {
+  return (
+    <div className="tabs">
+      {names.split('|').map((s, i) => (
+        <button key={s} aria-pressed={i === value} onClick={() => set(i)}>
+          {s}
+        </button>
+      ))}
+    </div>
+  )
+}
+function Tag({ children, color = '#64baff' }) {
+  return (
+    <span
+      style={{
+        fontSize: '0.86em',
+        borderRadius: 5,
+        padding: '3px 6px',
+        background: color + '20',
+        color,
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+export default function CollaborationStream({ onAction }) {
+  const colors = [
+    '#519bff',
+    '#9765ef',
+    '#ed5095',
+    '#ed9b32',
+    '#18c6b0',
+    '#929195',
+  ]
+  const [at, A] = useState(-1)
+  const pick = (i) => {
+    A(i === at ? -1 : i)
+    onAction?.(i)
+  }
+  const [tab, T] = useState(0)
+  const people = ['You', 'Writer', 'Orchestrator', 'Coder']
+  return (
+    <div
+      className="ex-collaboration-stream"
+      style={{ width: '100%', maxWidth: 530 }}
+    >
+      <style>{\`.ex-collaboration-stream{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-collaboration-stream *{box-sizing:border-box;min-width:0}
+.ex-collaboration-stream :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-collaboration-stream :is(button,select,summary){cursor:pointer}
+.ex-collaboration-stream button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-collaboration-stream button:hover,.ex-collaboration-stream button[aria-pressed=true]{background:#8883}
+.ex-collaboration-stream button:disabled{opacity:.4;cursor:default}
+.ex-collaboration-stream .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-collaboration-stream .primary:hover{opacity:.84}
+.ex-collaboration-stream .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-collaboration-stream .r+.r{margin-top:9px}
+.ex-collaboration-stream .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-collaboration-stream .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-collaboration-stream .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-collaboration-stream .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-collaboration-stream .tabs button[aria-pressed=true],.ex-collaboration-stream .tabs button:hover{color:inherit;background:#8883}
+.ex-collaboration-stream small,.ex-collaboration-stream .quiet{color:var(--dim);font-weight:430}
+.ex-collaboration-stream small{font-size:11.5px}
+.ex-collaboration-stream .push{margin-left:auto}
+.ex-collaboration-stream .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-collaboration-stream hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-collaboration-stream progress{accent-color:var(--blue)}
+.ex-collaboration-stream :is(h2,h3,p){margin:0}
+.ex-collaboration-stream button svg{flex:none}
+.ex-collaboration-stream option{background:var(--plate)}
+@container(max-width:620px){.ex-collaboration-stream .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-collaboration-stream .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-collaboration-stream *{animation:none!important;transition:none!important}}
+.ex-collaboration-stream .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-collaboration-stream .line+.line{border-top:1px solid var(--line)}.ex-collaboration-stream button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-collaboration-stream .strip{overflow:auto}.ex-collaboration-stream .dot{width:7px;height:7px;border-radius:2px;flex:none}.ex-collaboration-stream .msg{border-left:1px solid #8884;padding:15px;margin-left:8px}.ex-collaboration-stream .quote{background:#8882;border-radius:7px;padding:8px;margin:8px 0}.ex-collaboration-stream .msg button{margin-top:8px}\`}</style>
+      <div className="box">
+        <Row>
+          <Grid3X3 size={14} color="#389bf8" />
+          <b>Live</b>
+          <Tabs
+            names="Everyone|You|Writer|Orchestrator|Coder"
+            value={tab}
+            set={T}
+          />
+        </Row>
+        <hr />
+        {[
+          'Check plan limits before we ship.',
+          'Copy for the three plans is ready in Notion. Free says no seat limit.',
+          'Here is everything you need – copy, prices and the Figma frames.',
+          'Updating the pricing table now.',
+        ].map(
+          (s, i) =>
+            (tab === 0 || i === tab - 1) && (
+              <div className="msg" key={s}>
+                <Row>
+                  <Grid2X2 size={14} color={colors[i]} />
+                  <b>{people[i]}</b>
+                  <small className="push">14:0{i}</small>
+                </Row>
+                <div className="quote">
+                  To{' '}
+                  <Tag color={colors[(i + 1) % 4]}>{people[(i + 1) % 4]}</Tag>
+                  <p>
+                    {
+                      [
+                        'Check plans',
+                        'Draft the copy',
+                        'Handoff',
+                        'Code changes',
+                      ][i]
+                    }
+                  </p>
+                </div>
+                <p>{s}</p>
+                <button onClick={() => pick(i)}>
+                  <Paperclip size={13} />
+                  {
+                    [
+                      'limits.md',
+                      'plans-copy.md',
+                      'Pricing / Desktop',
+                      'pricing.tsx',
+                    ][i]
+                  }
+                </button>
+                {at === i && (
+                  <pre>
+                    {
+                      [
+                        'Free · 10 seats',
+                        'Pro · $19 monthly',
+                        '1280 × 840',
+                        'const seats = 10',
+                      ][i]
+                    }
+                  </pre>
+                )}
+              </div>
+            ),
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+export default function Combobox({ onAction }) {
+  const [q, Q] = useState(''),
+    [selected, S] = useState([]),
+    [at, A] = useState(0),
+    [open, O] = useState(true)
+  const rows = [
+    'Maya Chen|Product Designer',
+    'Jonas Weber|Design Lead',
+    'Priya Raman|Brand Designer',
+    'Sara Okafor|Staff Engineer',
+    'Leo Martins|Frontend',
+    'Iris Park|DevOps',
+  ].filter((x) => x.toLowerCase().includes(q.toLowerCase()))
+  const pick = (x) => {
+    const next = selected.includes(x)
+      ? selected.filter((t) => t !== x)
+      : [...selected, x]
+    S(next)
+    onAction?.(next)
+  }
+  return (
+    <div className="ex-combobox" style={{ width: '100%', maxWidth: 400 }}>
+      <style>{\`.ex-combobox{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-combobox *{box-sizing:border-box;min-width:0}
+.ex-combobox :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-combobox :is(button,select,summary){cursor:pointer}
+.ex-combobox button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-combobox button:hover,.ex-combobox button[aria-pressed=true]{background:#8883}
+.ex-combobox button:disabled{opacity:.4;cursor:default}
+.ex-combobox .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-combobox .primary:hover{opacity:.84}
+.ex-combobox .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-combobox .r+.r{margin-top:9px}
+.ex-combobox .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-combobox .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-combobox .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-combobox .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-combobox .tabs button[aria-pressed=true],.ex-combobox .tabs button:hover{color:inherit;background:#8883}
+.ex-combobox small,.ex-combobox .quiet{color:var(--dim);font-weight:430}
+.ex-combobox small{font-size:11.5px}
+.ex-combobox .push{margin-left:auto}
+.ex-combobox .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-combobox hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-combobox progress{accent-color:var(--blue)}
+.ex-combobox :is(h2,h3,p){margin:0}
+.ex-combobox button svg{flex:none}
+.ex-combobox option{background:var(--plate)}
+@container(max-width:620px){.ex-combobox .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-combobox .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-combobox *{animation:none!important;transition:none!important}}
+.ex-combobox button,.ex-combobox input{border:0}.ex-combobox input{flex:1}.ex-combobox .box{margin-top:7px}.ex-combobox .box>small{display:block;margin:14px 0 5px}\`}</style>
+      <b>Reviewers</b>
+      <div className="box">
+        <Row>
+          {selected.map((x) => (
+            <button key={x} onClick={() => pick(x)}>
+              {x.split('|')[0]} ×
+            </button>
+          ))}
+          <input
+            aria-label="Find reviewers"
+            placeholder="Add reviewers…"
+            value={q}
+            onFocus={() => O(true)}
+            onChange={(e) => {
+              Q(e.target.value)
+              A(0)
+              O(true)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') O(false)
+              if (rows.length && e.key === 'Enter') pick(rows[at])
+              if (rows.length && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
+                e.preventDefault()
+                A(
+                  (at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) %
+                    rows.length,
+                )
+              }
+            }}
+          />
+          <button
+            className="push"
+            aria-expanded={open}
+            onClick={() => O(!open)}
+          >
+            ⌄
+          </button>
+        </Row>
+        {open && (
+          <>
+            {rows.map((x, i) => {
+              const [name, role] = x.split('|')
+              return (
+                <React.Fragment key={x}>
+                  {(i === 0 || role === 'Staff Engineer') && (
+                    <small>
+                      {/Designer|Lead/.test(role) ? 'DESIGN' : 'ENGINEERING'}
+                    </small>
+                  )}
+                  <button
+                    style={{
+                      justifyContent: 'flex-start',
+                      width: '100%',
+                      background: at === i ? '#8882' : 'none',
+                    }}
+                    onMouseEnter={() => A(i)}
+                    onClick={() => pick(x)}
+                  >
+                    <b>
+                      {name
+                        .split(' ')
+                        .map((t) => t[0])
+                        .join('')}
+                    </b>{' '}
+                    {name} <small>{role}</small>
+                    {selected.includes(x) && ' ✓'}
+                  </button>
+                </React.Fragment>
+              )
+            })}
+            {!rows.length && 'No reviewers found'}
+            <hr />
+            <Row>
+              {selected.length} selected
+              <small className="push">↑ ↓ to move　Enter to select</small>
+            </Row>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
 const marks = {
   'google-gmail-2020':
     'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20256%20193%22%3E%3Cpath%20fill%3D%22%234285f4%22%20d%3D%22M58.182%20192.05V93.14L27.507%2065.077L0%2049.504v125.091c0%209.658%207.825%2017.455%2017.455%2017.455z%22%2F%3E%3Cpath%20fill%3D%22%2334a853%22%20d%3D%22M197.818%20192.05h40.727c9.659%200%2017.455-7.826%2017.455-17.455V49.505l-31.156%2017.837l-27.026%2025.798z%22%2F%3E%3Cpath%20fill%3D%22%23ea4335%22%20d%3D%22m58.182%2093.14l-4.174-38.647l4.174-36.989L128%2069.868l69.818-52.364l4.669%2034.992l-4.669%2040.644L128%20145.504z%22%2F%3E%3Cpath%20fill%3D%22%23fbbc04%22%20d%3D%22M197.818%2017.504V93.14L256%2049.504V26.231c0-21.585-24.64-33.89-41.89-20.945z%22%2F%3E%3Cpath%20fill%3D%22%23c5221f%22%20d%3D%22m0%2049.504l26.759%2020.07L58.182%2093.14V17.504L41.89%205.286C24.61-7.66%200%204.646%200%2026.23z%22%2F%3E%3C%2Fsvg%3E',
@@ -122,7 +1018,7 @@ export default function CommandMenu({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 function Row({ children, ...p }) {
   return (
@@ -231,7 +1127,7 @@ export default function CommentsPanel({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { X, Check } from 'lucide-react'
 function Badge({ children, color = '#b5b5bb' }) {
@@ -342,7 +1238,7 @@ export default function CommitTrail() {
   )
 }
 const styles = /* css */ \`.local-commit-trail { width:100%; max-width:580px; margin:auto; container-type:inline-size; font:500 17px/1.4 "Inter Variable",Inter,Arial,sans-serif; letter-spacing:-.022em;color:#ececef; color-scheme:dark;text-align:left; --line:#343438;--shade:#2b2b2e;--gray:#a0a0a6;--blue:#57b3ff; --green:#64d991;--orange:#ffb347;--red:#f37077; *{box-sizing:border-box; min-width:0} .surface{background:#1d1d20; border-radius:1em;padding:1em;border:1px solid #29292d;overflow-wrap:anywhere} button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit;border:none;background:transparent;padding:0;text-align:inherit} button,select{cursor:pointer;border-radius:.45em} button:enabled:hover,button[aria-pressed=true]{background-color:#ffffff12;color:white} button:disabled{opacity:.52} button:focus-visible,input:focus-visible{outline:2px solid var(--blue)} input:not([type=checkbox]),textarea,select{background:var(--shade); padding:.45em .7em; border-radius:.5em} svg{flex-shrink:0} b,strong{font-weight:620} small{font-size:.87em;color:var(--gray)} .line{display:flex; align-items:center;gap:.6em} .fill{flex:1} .end{margin-left:auto} .fade{color:var(--gray)} .blue{color:var(--blue)} .chip,code,kbd{display:inline-flex;align-items:center;gap:.4em;padding:.2em .5em;border-radius:.4em;background:var(--shade);font-size:.88em} .cta,.cta:enabled:hover{background:#f2f2f3;color:#151518;padding:.5em .85em;font-weight:600} .item{width:100%;padding:.45em .2em} .foot{border-top:1px solid var(--line);margin-top:.8em;padding-top:.85em} .head{margin-bottom:.85em} .meter i{display:block;height:100%;border-radius:inherit} .cols{display:grid;grid-template-columns:repeat(var(--columns,3),minmax(0,1fr));gap:.8em} @container (max-width:440px){ .surface{font-size:min(17px,4cqw);padding:.8em} .line{gap:.4em} .cols{gap:.4em} } .rail{position:relative;} .rail:before{content:"";position:absolute;left:.58em;top:1em;bottom:1em;border-left:1px solid #398cc7;pointer-events:none}.rail .point{display:grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;flex:none;background:#203d55;color:#64baff;z-index:1}.rail .pending{background:#1d1d20;border:1px dashed #838388}.sub{margin-left:1.2em;width:calc(100% - 1.2em);border-left:1px solid var(--blue);font-size:.9em;color:var(--gray)} .sub .point{margin-left:-.85em;background:none} }\`
-`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 function Row({ children, ...p }) {
   return (
@@ -477,773 +1373,4 @@ export default function CompactBreakdown({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-import { Grid3X3 } from 'lucide-react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
-function Grid({ children, n = 2 }) {
-  return (
-    <div className="g" style={{ '--cols': n }}>
-      {children}
-    </div>
-  )
-}
-function Meter({ v, color = '#46aaff' }) {
-  return (
-    <div
-      style={{
-        height: 5,
-        borderRadius: 10,
-        background: '#8883',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          background: color,
-          width: v + '%',
-          height: '100%',
-          transition: 'width .3s',
-        }}
-      />
-    </div>
-  )
-}
-export default function ConflictRadar({ onAction }) {
-  const colors = [
-    '#519bff',
-    '#9765ef',
-    '#ed5095',
-    '#ed9b32',
-    '#18c6b0',
-    '#929195',
-  ]
-  const [at, A] = useState(-1)
-  const pick = (i) => {
-    A(i === at ? -1 : i)
-    onAction?.(i)
-  }
-  const [kept, K] = useState({}),
-    files = [
-      'src/checkout/payment.ts',
-      'src/checkout/receipt.tsx',
-      'tests/checkout.spec.ts',
-      'src/lib/stripe.ts',
-      'src/lib/retry.ts',
-      'package.json',
-    ],
-    branches = ['Checkout', 'Stripe v2', 'Retries']
-  const file = at < 0 ? 0 : at
-  return (
-    <div className="ex-conflict-radar" style={{ width: '100%', maxWidth: 680 }}>
-      <style>{\`.ex-conflict-radar{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-conflict-radar *{box-sizing:border-box;min-width:0}
-.ex-conflict-radar :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-conflict-radar :is(button,select,summary){cursor:pointer}
-.ex-conflict-radar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-conflict-radar button:hover,.ex-conflict-radar button[aria-pressed=true]{background:#8883}
-.ex-conflict-radar button:disabled{opacity:.4;cursor:default}
-.ex-conflict-radar .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-conflict-radar .primary:hover{opacity:.84}
-.ex-conflict-radar .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-conflict-radar .r+.r{margin-top:9px}
-.ex-conflict-radar .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-conflict-radar .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-conflict-radar .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-conflict-radar .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-conflict-radar .tabs button[aria-pressed=true],.ex-conflict-radar .tabs button:hover{color:inherit;background:#8883}
-.ex-conflict-radar small,.ex-conflict-radar .quiet{color:var(--dim);font-weight:430}
-.ex-conflict-radar small{font-size:11.5px}
-.ex-conflict-radar .push{margin-left:auto}
-.ex-conflict-radar .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-conflict-radar hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-conflict-radar progress{accent-color:var(--blue)}
-.ex-conflict-radar :is(h2,h3,p){margin:0}
-.ex-conflict-radar button svg{flex:none}
-.ex-conflict-radar option{background:var(--plate)}
-@container(max-width:620px){.ex-conflict-radar .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-conflict-radar .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-conflict-radar *{animation:none!important;transition:none!important}}
-.ex-conflict-radar .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-conflict-radar .line+.line{border-top:1px solid var(--line)}.ex-conflict-radar button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-conflict-radar .strip{overflow:auto}.ex-conflict-radar .dot{width:7px;height:7px;border-radius:2px;flex:none}.ex-conflict-radar table{border-collapse:collapse;width:100%;margin-bottom:16px}.ex-conflict-radar :is(th,td){border:1px solid var(--line);padding:8px;font-weight:500}.ex-conflict-radar td button{background:none;border:none;padding:0}.ex-conflict-radar p{margin:9px 0}\`}</style>
-      <div className="box">
-        <Row>
-          <Grid3X3 size={14} color="#389bf8" />
-          <b>Parallel work</b>
-          <small className="push">
-            {2 - Object.keys(kept).length} conflicts to settle
-          </small>
-        </Row>
-        <hr />
-        <div className="strip">
-          <table>
-            <thead>
-              <tr>
-                <th>Changed · Conflict · Kept</th>
-                {branches.map((b) => (
-                  <th key={b}>{b}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {files.map((s, i) => (
-                <tr
-                  key={s}
-                  style={{ background: file === i ? '#c980231c' : '' }}
-                >
-                  <td>
-                    <button onClick={() => pick(i)}>{s}</button>
-                  </td>
-                  {branches.map((b, j) => (
-                    <td key={b}>
-                      <Meter
-                        v={
-                          kept[i] === j
-                            ? 100
-                            : i === 0 || (i === 2 && j !== 1)
-                              ? 70
-                              : i % 3 === j
-                                ? 55
-                                : 0
-                        }
-                        color={
-                          kept[i] === j
-                            ? '#23ad78'
-                            : i % 2 || i === 4
-                              ? colors[0]
-                              : colors[3]
-                        }
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p>Pick a way · {files[file]}</p>
-        <Grid n={3}>
-          {branches.map((b, i) => (
-            <button
-              key={b}
-              disabled={![0, 2].includes(file) || (file === 2 && i === 1)}
-              aria-pressed={kept[file] === i}
-              onClick={() => K({ ...kept, [file]: i })}
-            >
-              <div>
-                {b}
-                <p>
-                  <small>
-                    {
-                      [
-                        'Wait for charge before rendering',
-                        'Move to PaymentIntents.confirm',
-                        'Wrap in three retries',
-                      ][i]
-                    }
-                  </small>
-                </p>
-              </div>
-            </button>
-          ))}
-        </Grid>
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-const colors = [
-  '#44adff',
-  '#b282ff',
-  '#f451a5',
-  '#ffad4f',
-  '#3bcbba',
-  '#65d593',
-  '#f77961',
-  '#8e97ff',
-]
-function Badge({ children, color = '#b5b5bb' }) {
-  return (
-    <span className="chip" style={{ color, background: color + '1a' }}>
-      {children}
-    </span>
-  )
-}
-function Dot({ i = 0 }) {
-  return <span className="mark" style={{ color: colors[i % colors.length] }} />
-}
-const rows = [
-  ['System prompt', '3.2K'],
-  ['14 tools', '9.8K'],
-  ['The cart total is off by a cent – can you fix it?', '400'],
-  ['Looking at how the cart adds up', '800'],
-  ['search_code · cart total', '6.2K'],
-  ['src/cart/cart.ts', '18.4K'],
-  ['read_file · pricing.ts', '14.1K'],
-]
-
-export default function ContextCompaction() {
-  const [compact, set] = useState(false)
-  return (
-    <div className="local-context-compaction">
-      <style>{styles}</style>
-      <div className="surface">
-        <div className="line wrap head">
-          <b>Fix the cart total</b>
-          <Badge>Claude Sonnet</Badge>
-          <span className="end">
-            <Badge color="#77aaff">
-              {compact ? 'Compacted' : 'Compacting 11'}
-            </Badge>
-          </span>
-          {compact ? '42%' : '80%'}
-        </div>
-        <div className="strip">
-          {[2, 5, 12, 9, 14, 10, 13, 15].map((v, i) => (
-            <i
-              key={i}
-              style={{
-                width: v * (compact ? 0.51 : 1) + '%',
-                background: colors[i],
-              }}
-            />
-          ))}
-        </div>
-        <div className="line head">
-          {compact ? '83K' : '161K'}
-          <small>of 200K</small>
-          <small className="end">
-            {compact ? '117K' : '39.1K'} left · compacts at 160K
-          </small>
-        </div>
-        {rows.slice(0, compact ? 2 : 7).map(([s, t], i) => (
-          <div className="item line fade" key={s}>
-            <Dot i={i} />
-            {s}
-            <small className="end">{t}</small>
-          </div>
-        ))}
-        {compact && (
-          <div className="panel">
-            Summary · 11 entries combined. Investigating the 1¢ rounding
-            difference in cart.ts and pricing.ts.
-          </div>
-        )}
-        <div className="line foot">
-          <button
-            type="button"
-            className="chip end"
-            onClick={() => set(!compact)}
-          >
-            {compact ? 'Restore preview' : 'Compact now'}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-const styles = /* css */ \`.local-context-compaction {
-  width: 100%;
-  max-width: 494px;
-  margin: auto;
-  container-type: inline-size;
-  font:
-    500 15px/1.4 "Inter Variable",
-    Inter,
-    Arial,
-    sans-serif;
-  letter-spacing: -0.022em;
-  color: #ececef;
-  color-scheme: dark;
-  text-align: left;
-  --line: #343438;
-  --shade: #2b2b2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --orange: #ffb347;
-  --red: #f37077;
-  * {
-    box-sizing: border-box;
-    min-width: 0;
-  }
-  .surface {
-    background: #1d1d20;
-    border-radius: 1em;
-    padding: 1em;
-    border: 1px solid #29292d;
-    overflow-wrap: anywhere;
-  }
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-    letter-spacing: inherit;
-    color: inherit;
-    border: none;
-    background: transparent;
-    padding: 0;
-    text-align: inherit;
-  }
-  button,
-  select {
-    cursor: pointer;
-    border-radius: 0.45em;
-  }
-  button:enabled:hover,
-  button[aria-pressed="true"] {
-    background-color: #ffffff12;
-    color: white;
-  }
-  button:disabled {
-    opacity: 0.52;
-  }
-  button:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--blue);
-  }
-  input:not([type="checkbox"]),
-  textarea,
-  select {
-    background: var(--shade);
-    padding: 0.45em 0.7em;
-    border-radius: 0.5em;
-  }
-  svg {
-    flex-shrink: 0;
-  }
-  b,
-  strong {
-    font-weight: 620;
-  }
-  small {
-    font-size: 0.87em;
-    color: var(--gray);
-  }
-  .line {
-    display: flex;
-    align-items: center;
-    gap: 0.6em;
-  }
-  .wrap {
-    flex-wrap: wrap;
-  }
-  .end {
-    margin-left: auto;
-  }
-  .fade {
-    color: var(--gray);
-  }
-  .chip,
-  code,
-  kbd {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.2em 0.5em;
-    border-radius: 0.4em;
-    background: var(--shade);
-    font-size: 0.88em;
-  }
-  .cta,
-  .cta:enabled:hover {
-    background: #f2f2f3;
-    color: #151518;
-    padding: 0.5em 0.85em;
-    font-weight: 600;
-  }
-  .panel {
-    background: #232326;
-    padding: 0.85em;
-    border: 1px solid #29292d;
-    border-radius: 0.8em;
-  }
-  .item {
-    width: 100%;
-    padding: 0.45em 0.2em;
-  }
-  .foot {
-    border-top: 1px solid var(--line);
-    margin-top: 0.8em;
-    padding-top: 0.85em;
-  }
-  .head {
-    margin-bottom: 0.85em;
-  }
-  .meter i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-  }
-  .cols {
-    display: grid;
-    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
-    gap: 0.8em;
-  }
-  .mark {
-    display: inline-block;
-    flex-shrink: 0;
-    width: 0.68em;
-    height: 0.68em;
-    border-radius: 2px;
-    background: currentColor;
-  }
-  @container (max-width:440px) {
-    .surface {
-      font-size: min(15px, 4cqw);
-      padding: 0.8em;
-    }
-    .line {
-      gap: 0.4em;
-    }
-    .cols {
-      gap: 0.4em;
-    }
-  }
-  .strip {
-    display: flex;
-    gap: 1px;
-    background: #303034;
-    height: 0.6em;
-    margin: 0.55em 0;
-  }
-}
-\`
-`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, {useState} from 'react'
-import {Boxes,Minimize2,Undo2} from 'lucide-react'
-
-const groups = [
-  ['Conversation', 62400, 26200, '#62c5ff', 'Messages and tool calls'],
-  ['Project files', 48200, 48200, '#55d5bb', 'Checkout, cart and payment sources'],
-  ['Search results', 23400, 12600, '#ffa761', 'Retrieved docs and snippets'],
-  ['Tools', 16200, 16200, '#ad9cf9','Schemas for 12 connected tools'],
-  ['Instructions', 9800, 9800, '#ed879b','System prompt and workspace rules']
-]
-const capacity = 200000
-const format = n => (n / 1000).toFixed(1) + 'k'
-
-export default function ContextMap(){
- const [compact,setCompact]=useState(false)
- const [focus, select]=useState(0)
- const used=groups.reduce((sum,row)=>sum+row[compact?2:1],0)
- const free=capacity-used
- const items=[...groups,['Available',free,free,'#97a3b8','Room for new messages']]
- const size=i=>items[i][compact?2:1]
- const top=size(0)+size(1)
- const mid=size(2)+size(3)+size(4)
- const info=items[focus]
- return <section className="context-treemap">
- <style>{css}</style>
- <div className="ct-panel">
- <header><Boxes size={18} color="#66caff"/>Context window <span>{Math.round(used/capacity*100)}% used</span></header>
- <div className="ct-total">{format(used)} <small>/ 200k tokens</small></div>
- <div className="ct-grid" style={{gridTemplateColumns:used+'fr '+free+'fr'}}>
- <div className="ct-rows" style={{gridTemplateRows:top+'fr '+mid+'fr'}}>
- {[[0,1],[2,3,4]].map(indices=><div key={indices[0]} style={{gridTemplateColumns:indices.map(i=>size(i)+'fr').join(' ')}}>{indices.map(cell)}</div>)}
- </div>{cell(5)}
- </div>
- <div className="ct-info" aria-live="polite"><b style={{color:info[3]}}>{info[0]} · {format(size(focus))}</b> {info[4]}</div>
- <footer><small>{compact?'47k tokens saved':'Keep files and instructions'}</small><button type="button" onClick={()=>setCompact(!compact)}>{compact?<Undo2 size={15}/>:<Minimize2 size={15}/>}{compact?'Restore':'Compact'}</button></footer>
- </div>
- </section>
- function cell(i){
- const [label,,,color]=items[i]
- return <button type="button" key={i} onClick={()=>select(i)} aria-pressed={focus===i} style={{'--tint':color}} title={label+' · '+format(size(i))}><b>{label}</b>{format(size(i))}</button>
- }
-}
-const css=\`
-.context-treemap{width:min(100%,620px);container-type:inline-size;font:500 13px/1.45 system-ui,sans-serif;text-align:left;letter-spacing:-.015em;color:#f0f4fb;color-scheme:dark}
-.context-treemap *{box-sizing:border-box;min-width:0}
-.context-treemap .ct-panel{padding:clamp(12px,4cqw,22px);background:#171b22;border:1px solid #303740;border-radius:18px}
-.context-treemap :is(header,footer,footer button){display:flex;align-items:center;gap:8px;font-weight:600}
-.context-treemap header span{margin-left:auto;color:#94dcfc;font-size:12px}
-.context-treemap .ct-total{font-size:30px;font-weight:650;letter-spacing:-.045em;margin:12px 0}
-.context-treemap small{color:#abb6c6;font:500 12px system-ui;letter-spacing:0}
-.context-treemap :is(.ct-grid,.ct-grid div){display:grid;gap:4px;transition:grid-template-columns .45s,grid-template-rows .45s}
-.context-treemap .ct-grid{height:clamp(175px,40cqw,232px)}
-.context-treemap button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:8px;padding:8px 12px;background:#343d49}
-.context-treemap .ct-grid button{text-align:left;display:flex;flex-direction:column;align-items:start;background:color-mix(in srgb,var(--tint) 21%,#111822);color:var(--tint);font-size:clamp(11px,2.2cqw,13px);padding:clamp(5px,1.6cqw,10px);overflow:hidden;container-type:inline-size}
-.context-treemap .ct-grid b{color:#f0f4fb;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-bottom:3px}
-.context-treemap .ct-grid>button{background:repeating-linear-gradient(-45deg,#94a3b80d 0 2px,transparent 2px 8px);border:1px solid #384150}
-.context-treemap button:is(:hover,[aria-pressed=true]){box-shadow:inset 0 0 0 1.5px var(--tint,#8597af);filter:brightness(1.15)}
-.context-treemap .ct-info{color:#adbaca;margin:14px 0;font-size:12px}
-.context-treemap .ct-info b{margin-right:6px}
-.context-treemap footer{justify-content:space-between;border-top:1px solid #303740;padding-top:14px}
-@container(max-width:445px){.context-treemap .ct-grid{grid-template-columns:100%!important;grid-template-rows:1fr 42px;height:239px}.context-treemap .ct-grid>button{flex-direction:row;align-items:center;justify-content:space-between;padding:10px}.context-treemap .ct-info b{display:block}}
-@media(prefers-reduced-motion:reduce){.context-treemap *{transition:none!important}}
-\``},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-import { X } from 'lucide-react'
-const colors = [
-  '#44adff',
-  '#b282ff',
-  '#f451a5',
-  '#ffad4f',
-  '#3bcbba',
-  '#65d593',
-  '#f77961',
-  '#8e97ff',
-]
-function Dot({ i = 0 }) {
-  return <span className="mark" style={{ color: colors[i % colors.length] }} />
-}
-function Detail({ children, close }) {
-  return (
-    <div className="foot line" role="status">
-      <span className="fill">{children}</span>
-      <button type="button" aria-label="Close details" onClick={close}>
-        <X size="1.2em" />
-      </button>
-    </div>
-  )
-}
-const rows = [
-  ['System prompt', '4.2'],
-  ['Tools', '12.8'],
-  ['Files', '36.7'],
-  ['Conversation', '30.4'],
-  ['Memory', '3.9'],
-]
-
-export default function ContextWindow() {
-  const [selected, select] = useState(-1)
-  const [fresh, set] = useState(false)
-  return (
-    <div className="local-context-window">
-      <style>{styles}</style>
-      <div className="surface">
-        <div className="line head">
-          <b>Context window</b>
-          <small className="end chip">✳ claude-sonnet-5-5</small>
-        </div>
-        <div className="line">
-          <b style={{ fontSize: '1.8em' }}>{fresh ? '17.0K' : '88.0K'}</b>
-          <small>of 200K tokens</small>
-          <span className="chip end">{fresh ? 9 : 44}%</span>
-        </div>
-        <div className="grid">
-          {Array.from({ length: 216 }, (_, i) => (
-            <i
-              key={i}
-              style={{
-                background:
-                  i < (fresh ? 18 : 95)
-                    ? colors[
-                        i < 5 ? 0 : i < 18 ? 7 : i < 58 ? 1 : i < 91 ? 2 : 5
-                      ]
-                    : '#303033',
-              }}
-            />
-          ))}
-        </div>
-        {rows.map(([s, v], i) => (
-          <button
-            type="button"
-            key={s}
-            className="line item"
-            onClick={() => select(selected === i ? -1 : i)}
-          >
-            <Dot i={[0, 7, 1, 2, 5][i]} />
-            {s}
-            {i === 2 ? ' ⌄' : ''}
-            <span className="end">{fresh && i > 1 ? 0 : v}K</span>
-          </button>
-        ))}
-        {selected >= 0 && (
-          <Detail close={() => select(-1)}>
-            {fresh && selected > 1
-              ? 'Empty'
-              : [
-                  'System instructions',
-                  '14 tool definitions',
-                  'cart.ts · pricing.ts · receipt.tsx',
-                  '11 recent messages',
-                  'Saved preferences',
-                ][selected]}
-          </Detail>
-        )}
-        <div className="line foot">
-          <small style={{ color: 'var(--green)' }}>Saved 78.2K tokens</small>
-          <button
-            type="button"
-            className="chip end"
-            onClick={() => set(!fresh)}
-          >
-            {fresh ? 'Restore' : 'New chat →'}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-const styles = /* css */ \`.local-context-window {
-  width: 100%;
-  max-width: 362px;
-  margin: auto;
-  container-type: inline-size;
-  font:
-    500 13px/1.4 "Inter Variable",
-    Inter,
-    Arial,
-    sans-serif;
-  letter-spacing: -0.022em;
-  color: #ececef;
-  color-scheme: dark;
-  text-align: left;
-  --line: #343438;
-  --shade: #2b2b2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --orange: #ffb347;
-  --red: #f37077;
-  * {
-    box-sizing: border-box;
-    min-width: 0;
-  }
-  .surface {
-    background: #1d1d20;
-    border-radius: 1em;
-    padding: 1em;
-    border: 1px solid #29292d;
-    overflow-wrap: anywhere;
-  }
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-    letter-spacing: inherit;
-    color: inherit;
-    border: none;
-    background: transparent;
-    padding: 0;
-    text-align: inherit;
-  }
-  button,
-  select {
-    cursor: pointer;
-    border-radius: 0.45em;
-  }
-  button:enabled:hover,
-  button[aria-pressed="true"] {
-    background-color: #ffffff12;
-    color: white;
-  }
-  button:disabled {
-    opacity: 0.52;
-  }
-  button:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--blue);
-  }
-  input:not([type="checkbox"]),
-  textarea,
-  select {
-    background: var(--shade);
-    padding: 0.45em 0.7em;
-    border-radius: 0.5em;
-  }
-  svg {
-    flex-shrink: 0;
-  }
-  b,
-  strong {
-    font-weight: 620;
-  }
-  small {
-    font-size: 0.87em;
-    color: var(--gray);
-  }
-  .line {
-    display: flex;
-    align-items: center;
-    gap: 0.6em;
-  }
-  .fill {
-    flex: 1;
-  }
-  .end {
-    margin-left: auto;
-  }
-  .chip,
-  code,
-  kbd {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.2em 0.5em;
-    border-radius: 0.4em;
-    background: var(--shade);
-    font-size: 0.88em;
-  }
-  .cta,
-  .cta:enabled:hover {
-    background: #f2f2f3;
-    color: #151518;
-    padding: 0.5em 0.85em;
-    font-weight: 600;
-  }
-  .item {
-    width: 100%;
-    padding: 0.45em 0.2em;
-  }
-  .foot {
-    border-top: 1px solid var(--line);
-    margin-top: 0.8em;
-    padding-top: 0.85em;
-  }
-  .head {
-    margin-bottom: 0.85em;
-  }
-  .meter i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-  }
-  .cols {
-    display: grid;
-    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
-    gap: 0.8em;
-  }
-  .mark {
-    display: inline-block;
-    flex-shrink: 0;
-    width: 0.68em;
-    height: 0.68em;
-    border-radius: 2px;
-    background: currentColor;
-  }
-  @container (max-width:440px) {
-    .surface {
-      font-size: min(13px, 4cqw);
-      padding: 0.8em;
-    }
-    .line {
-      gap: 0.4em;
-    }
-    .cols {
-      gap: 0.4em;
-    }
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(36, 1fr);
-    gap: 2px;
-    margin: 1em 0;
-  }
-  .grid i {
-    aspect-ratio: 1;
-    background: #333;
-    border-radius: 2px;
-  }
-}
-\`
 `},Symbol.toStringTag,{value:"Module"})))})}}));
