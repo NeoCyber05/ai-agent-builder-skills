@@ -26,13 +26,13 @@
       viewDetail: 'Xem chi tiết', expandAll: 'Mở tất cả', collapseAll: 'Thu gọn', focusHint: 'Bấm một màu để làm nổi phần đó trong hình',
       sPatterns: 'pattern', sAnti: 'anti-pattern', sGuides: 'hướng dẫn',
       legendTitle: 'Cách đọc hình',
-      lg: [['LLM đề xuất', 'Model suy luận, chọn tool, viết nháp.'], ['Code kiểm soát', 'Harness kiểm tra, giới hạn, ghi log.'], ['Dữ liệu', 'Tài liệu, kết quả tool, bộ nhớ.'], ['Con người', 'Người dùng, người duyệt.'], ['Rủi ro', 'Lỗi, tấn công, chi phí vượt mức.']],
+      lg: [['LLM đề xuất', 'Model suy luận, chọn tool, viết nháp.'], ['Code kiểm soát', 'Harness kiểm tra, giới hạn, ghi log.'], ['Dữ liệu', 'Tài liệu, kết quả tool, bộ nhớ.'], ['Con người & đầu vào', 'Yêu cầu, prompt, người duyệt.'], ['Rủi ro', 'Lỗi, tấn công, chi phí vượt mức.']],
       ladderEyebrow: 'Bắt đầu từ đâu', ladderTitle: 'Chọn mức tự chủ thấp nhất mà vẫn làm được việc',
       ladderLead: 'Càng sang phải, model càng được tự quyết nhiều hơn, đổi lại tốn tiền hơn, chậm hơn và khó kiểm soát hơn. Chỉ sang bậc tiếp theo khi bậc hiện tại không đủ.',
       axisLow: 'Ít tự chủ, rẻ, dễ đoán', axisHigh: 'Nhiều tự chủ, đắt, khó kiểm soát',
       catEyebrow: 'Danh mục', catTitle: 'Tất cả pattern', searchPh: 'Tìm pattern, ví dụ: retry, duyệt, bộ nhớ, MCP…',
       filterPh: 'Lọc nhanh…',
-      all: 'Tất cả', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Hướng dẫn', skill: 'skill', kind: 'loại', tier: 'tier',
+      all: 'Tất cả', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Hướng dẫn', skill: 'skill', kind: 'loại',
       results: n => `${n} kết quả`, empty: 'Không có pattern nào khớp. Thử từ khoá khác hoặc bỏ bớt bộ lọc.',
       home: 'Trang chủ', overviewNav: 'Tổng quan', gist: 'Hiểu nhanh', analogy: 'Ví dụ đời thường', apply: 'Áp dụng thế nào',
       useAvoid: 'Khi nào dùng, khi nào tránh', use: 'Dùng khi', avoid: 'Tránh khi', symptoms: 'Dấu hiệu nhận biết',
@@ -44,7 +44,6 @@
       pause: 'Tạm dừng', play: 'Chạy', replay: 'Phát lại', notFound: 'Không tìm thấy pattern này.',
       sev: 'mức độ', aka: 'Tên khác',
       copy: 'Sao chép prompt', copied: 'Đã sao chép', copyFail: 'Không sao chép được',
-      copyHint: 'Chép nội dung card kèm một câu yêu cầu, dán thẳng vào ChatGPT, Claude hoặc Cursor.',
       prompt: {
         pattern: s => `Dưới đây là pattern \`${s}\` trong bộ AI Agent Builder Skills. Đọc kỹ, đối chiếu với dự án của tôi, chỉ ra chỗ nên áp dụng và đề xuất thay đổi cụ thể.`,
         anti: s => `Dưới đây là anti-pattern \`${s}\` trong bộ AI Agent Builder Skills. Kiểm tra dự án của tôi có mắc lỗi này không, chỉ ra vị trí cụ thể và cách sửa.`,
@@ -65,13 +64,13 @@
       viewDetail: 'View details', expandAll: 'Expand all', collapseAll: 'Collapse all', focusHint: 'Click a color to highlight that part of the picture',
       sPatterns: 'patterns', sAnti: 'anti-patterns', sGuides: 'guides',
       legendTitle: 'Reading the pictures',
-      lg: [['LLM proposes', 'Reasoning, tool choice, drafts.'], ['Code enforces', 'Harness checks, limits, records.'], ['Data', 'Documents, tool results, memory.'], ['People', 'Users, approvers.'], ['Risk', 'Failures, attacks, runaway cost.']],
+      lg: [['LLM proposes', 'Reasoning, tool choice, drafts.'], ['Code enforces', 'Harness checks, limits, records.'], ['Data', 'Documents, tool results, memory.'], ['People & input', 'Requests, prompts, approvers.'], ['Risk', 'Failures, attacks, runaway cost.']],
       ladderEyebrow: 'Start here', ladderTitle: 'Pick the lowest level of autonomy that gets the job done',
       ladderLead: 'Further right, the model decides more on its own, and costs more, runs slower and is harder to control. Move up only when the current rung is not enough.',
       axisLow: 'Less autonomy, cheap, predictable', axisHigh: 'More autonomy, costly, harder to control',
       catEyebrow: 'Catalog', catTitle: 'Every pattern', searchPh: 'Search patterns, e.g. retry, approval, memory, MCP…',
       filterPh: 'Quick filter…',
-      all: 'All', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Guide', skill: 'skill', kind: 'kind', tier: 'tier',
+      all: 'All', kPattern: 'Pattern', kAnti: 'Anti-pattern', kGuide: 'Guide', skill: 'skill', kind: 'kind',
       results: n => `${n} result${n === 1 ? '' : 's'}`, empty: 'No pattern matches. Try another keyword or clear a filter.',
       home: 'Home', overviewNav: 'Overview', gist: 'The gist', analogy: 'Everyday analogy', apply: 'How to apply it',
       useAvoid: 'When to use it, when to avoid it', use: 'Use when', avoid: 'Avoid when', symptoms: 'Symptoms',
@@ -83,7 +82,6 @@
       pause: 'Pause', play: 'Play', replay: 'Replay', notFound: 'Pattern not found.',
       sev: 'severity', aka: 'Also known as',
       copy: 'Copy prompt', copied: 'Copied', copyFail: 'Copy failed',
-      copyHint: 'Copies the card with a one-line request, ready to paste into ChatGPT, Claude or Cursor.',
       prompt: {
         pattern: s => `Below is the \`${s}\` pattern from AI Agent Builder Skills. Read it, compare it with my project, point out where it should apply, and propose concrete changes.`,
         anti: s => `Below is the \`${s}\` anti-pattern from AI Agent Builder Skills. Check whether my project has this problem, point to the exact places, and say how to fix them.`,
@@ -114,11 +112,11 @@
       d: { vi: 'Khi nào nên tách thành nhiều agent, và các agent chia việc, chia context ra sao.', en: 'When to split work across agents, and how they share tasks and context.' },
       slugs: ['orchestrator-workers', 'multi-agent-topologies', 'subagent-isolation'] },
     { id: 'context', c: 'var(--code)', name: { vi: 'Context & bộ nhớ', en: 'Context & memory' },
-      d: { vi: 'Đưa đúng thông tin vào context: tìm kiếm, nén lịch sử, bộ nhớ dài hạn.', en: 'Getting the right information into context: search, compaction, long-term memory.' },
-      slugs: ['agentic-search', 'tiered-memory', 'context-compaction', 'error-compaction'] },
+      d: { vi: 'Giữ context gọn và đúng: nén lịch sử, bộ nhớ dài hạn.', en: 'Keeping context lean and right: compaction, long-term memory.' },
+      slugs: ['tiered-memory', 'context-compaction', 'error-compaction'] },
     { id: 'rag', c: 'var(--data)', name: { vi: 'RAG & truy xuất', en: 'RAG & retrieval' },
       d: { vi: 'Dựng pipeline tìm tài liệu cho model: nạp và chia tài liệu, tìm kiếm, xếp hạng, trả lời có nguồn, và đo từng bước.', en: 'Building the pipeline that finds documents for the model: ingest and chunk, search, rank, answer with sources, and measure each step.' },
-      slugs: ['rag-baseline', 'document-ingestion', 'chunking-strategy', 'contextual-chunks', 'summary-tree-index', 'knowledge-graph-retrieval', 'multimodal-retrieval', 'query-transformation', 'hybrid-search', 'adaptive-retrieval', 'reranking-and-compression', 'corrective-retrieval', 'grounded-answers', 'retrieval-evaluation'] },
+      slugs: ['rag-baseline', 'document-ingestion', 'chunking-strategy', 'contextual-chunks', 'summary-tree-index', 'knowledge-graph-retrieval', 'multimodal-retrieval', 'query-transformation', 'hybrid-search', 'agentic-search', 'adaptive-retrieval', 'reranking-and-compression', 'corrective-retrieval', 'grounded-answers', 'retrieval-evaluation'] },
     { id: 'tools', c: 'var(--code)', name: { vi: 'Tool & hành động', en: 'Tools & actions' },
       d: { vi: 'Thiết kế tool để model gọi đúng, tốn ít token và dễ kiểm soát.', en: 'Designing tools the model calls correctly, cheaply and under control.' },
       slugs: ['typed-tool-contracts', 'workflow-consolidation', 'protocol-interop-mcp', 'progressive-tool-authoring', 'code-as-action'] },
@@ -339,7 +337,7 @@
   }
 
   /* ---------- Home ---------- */
-  const state = { q: '', skill: 'all', kind: 'all', tier: 'all' };
+  const state = { q: '', skill: 'all', kind: 'all' };
 
   function renderHome(anchor) {
     const counts = { pattern: 0, anti: 0, guide: 0 };
@@ -376,7 +374,6 @@
             <input id="q" type="search" autocomplete="off" placeholder="${t('searchPh')}" value="${esc(state.q)}"><kbd>/</kbd></label>
           <div class="chips" role="group" aria-label="${t('skill')}"><span class="lbl">${t('skill')}</span>${chip('skill', 'all', t('all'))}${SKILLS.map(s => chip('skill', s.id, s.name)).join('')}</div>
           <div class="chips" role="group" aria-label="${t('kind')}"><span class="lbl">${t('kind')}</span>${chip('kind', 'all', t('all'))}${chip('kind', 'pattern', t('kPattern'))}${chip('kind', 'anti', t('kAnti'))}${chip('kind', 'guide', t('kGuide'))}
-            <span class="lbl" style="margin-left:10px">${t('tier')}</span>${['all', 'T0', 'T1', 'T2'].map(x => chip('tier', x, x === 'all' ? t('all') : x)).join('')}
             <span class="result-count" id="count" aria-live="polite"></span></div>
         </div>
         <div class="grid" id="grid"></div>
@@ -445,7 +442,6 @@
   function matches(c) {
     if (state.skill !== 'all' && !c.skills.includes(state.skill)) return false;
     if (state.kind !== 'all' && c.kind !== state.kind) return false;
-    if (state.tier !== 'all' && tierOf(c) !== state.tier) return false;
     if (!state.q.trim()) return true;
     const e = EX[c.slug] || {};
     const hay = fold([c.slug, c.name, c.kw, c.summary, c.role, c.meta.Aliases, c.meta.Domain, e.vi && e.vi.g, e.en && e.en.g].join(' '));
@@ -509,7 +505,6 @@
         ${m.Aliases && m.Aliases !== 'none' ? `<div class="aka">${t('aka')}: ${esc(m.Aliases)}</div>` : ''}
         <div class="actions">
           <button class="btn primary copy-btn" type="button">${COPY_ICON}<span>${t('copy')}</span></button>
-          <span class="hint">${t('copyHint')}</span>
         </div>
       </header>
       <figure class="stage ${c.kind}">

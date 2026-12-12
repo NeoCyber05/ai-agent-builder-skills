@@ -1,6 +1,6 @@
 /* Illustration kit: tiny SVG helpers + one function per pattern slug.
    Color grammar: llm = model proposes, code = harness enforces, data = evidence/state,
-   user = humans, warn = risk. Timing: every animated element shares a cycle T (seconds);
+   user = humans and what they hand in (requests, prompts, approvals), warn = risk. Timing: every animated element shares a cycle T (seconds);
    a, b are fractions of that cycle. */
 (() => {
   'use strict';
