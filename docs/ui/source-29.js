@@ -1,2903 +1,2903 @@
-System.register([],(function(r,e){"use strict";return{execute:(function(){r("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  ArrowUp,\r
-  Sparkles,\r
-} from 'lucide-react'\r
-\r
-export default function AgentChatProgressScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  function choose(key, options) {\r
-    return (\r
-      <select\r
-        aria-label={key}\r
-        value={state[key] ?? options.split('|')[0]}\r
-        onChange={(e) => put(key, e.target.value)}\r
-      >\r
-        {options.split('|').map((o) => (\r
-          <option key={o}>{o}</option>\r
-        ))}\r
-      </select>\r
-    )\r
-  }\r
-  function send(hint = 'Ask anything…') {\r
-    return (\r
-      <>\r
-        <div className="stack">\r
-          {(state.messages || []).map((x, i) => (\r
-            <div className="stack" key={i}>\r
-              <div className="box soft" style={{ alignSelf: 'end' }}>\r
-                {x}\r
-              </div>\r
-              <p>{answer(x)}</p>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        <form\r
-          className="box stack"\r
-          style={{ marginTop: 'auto' }}\r
-          onSubmit={(e) => {\r
-            e.preventDefault()\r
-            if (state.draft?.trim())\r
-              setState((s) => ({\r
-                ...s,\r
-                draft: '',\r
-                messages: [...(s.messages || []), s.draft.trim()],\r
-              }))\r
-          }}\r
-        >\r
-          <input\r
-            style={{ background: 'transparent' }}\r
-            aria-label="Message"\r
-            placeholder={hint}\r
-            value={state.draft || ''}\r
-            onChange={(e) => put('draft', e.target.value)}\r
-          />\r
-          <div className="row">\r
-            <button\r
-              type="button"\r
-              className="ghost"\r
-              onClick={() => put('tools', !state.tools)}\r
-            >\r
-              <Plus size={14} />{' '}\r
-              {state.tools ? 'Hide tools' : 'Request approval'}\r
-            </button>\r
-            <span className="fill" />\r
-            {choose('Model', 'Auto|Sonnet|GPT')}\r
-            <button type="submit" aria-label="Send message">\r
-              <ArrowUp size={14} />\r
-            </button>\r
-          </div>\r
-          {state.tools && (\r
-            <div className="between">\r
-              Web search {toggle('Web search', true)} Read files{' '}\r
-              {toggle('Files')}\r
-            </div>\r
-          )}\r
-        </form>\r
-      </>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const answer = (x) =>\r
-    'I’ve added “' +\r
-    x +\r
-    '” to the working notes. You can review the updated brief here.'\r
-  return (\r
-    <div className="workspace-agent-chat-progress">\r
-      <style>{\`.workspace-agent-chat-progress{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agent-chat-progress{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'New chat') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'New chat' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div\r
-            className="stack"\r
-            style={{\r
-              margin: '0 auto',\r
-              maxWidth: 650,\r
-              minHeight: '100%',\r
-              padding: '2%',\r
-            }}\r
-          >\r
-            <div\r
-              className="box soft"\r
-              style={{ alignSelf: 'end', maxWidth: '80%' }}\r
-            >\r
-              Can you automate the follow-up after our sales calls? The notes\r
-              are in Notion, the team list is in Drive.\r
-            </div>\r
-            <div className="row">\r
-              <Sparkles size={15} color="var(--blue)" />\r
-              <b>Assistant</b>\r
-            </div>\r
-            <p>\r
-              I read your last twelve call notes. The notes are in a Notion\r
-              database and every owner has a matching entry in Drive.\r
-            </p>\r
-            <div className="box">↗ drive.read_file　Team Directory</div>\r
-            <b>What happens after each call</b>\r
-            <p>\r
-              ① Read each call note\r
-              <br />② Match the owner to a team email\r
-              <br />③ Send a follow-up with the next steps\r
-            </p>\r
-            <div\r
-              className="box soft"\r
-              style={{ alignSelf: 'end', maxWidth: '80%' }}\r
-            >\r
-              How do you match the names?\r
-            </div>\r
-            <p>I matched the person field against the directory by email.</p>\r
-            {send()}\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <b>Progress</b>\r
-          <p>3 steps</p>\r
-          {[\r
-            'Draft team email',\r
-            'Find owners in Drive',\r
-            'Prepare follow-up',\r
-          ].map((x) => (\r
-            <div className="between" key={x}>\r
-              {x}\r
-              {toggle(x, true)}\r
-            </div>\r
-          ))}\r
-          <h3>Outputs</h3>\r
-          {[\r
-            'Northwind follow-up',\r
-            'Team Directory',\r
-            'Offer template',\r
-            'call-notes.md',\r
-          ].map((x) => (\r
-            <button\r
-              className="item"\r
-              key={x}\r
-              onClick={() => notify(x + ' · Ready for review')}\r
-            >\r
-              {x}\r
-            </button>\r
-          ))}\r
-          <h3>Used in this session</h3>\r
-          <small>\r
-            Uploads · 1<br />\r
-            Connected apps · 3<br />\r
-            Web search · 2 pages\r
-          </small>\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to New chat</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  ArrowUp,\r
-  Sparkles,\r
-} from 'lucide-react'\r
-\r
-export default function AgentChatRailScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function choose(key, options) {\r
-    return (\r
-      <select\r
-        aria-label={key}\r
-        value={state[key] ?? options.split('|')[0]}\r
-        onChange={(e) => put(key, e.target.value)}\r
-      >\r
-        {options.split('|').map((o) => (\r
-          <option key={o}>{o}</option>\r
-        ))}\r
-      </select>\r
-    )\r
-  }\r
-  function send(hint = 'Ask anything…') {\r
-    return (\r
-      <>\r
-        <div className="stack">\r
-          {(state.messages || []).map((x, i) => (\r
-            <div className="stack" key={i}>\r
-              <div className="box soft" style={{ alignSelf: 'end' }}>\r
-                {x}\r
-              </div>\r
-              <p>{answer(x)}</p>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        <form\r
-          className="box stack"\r
-          style={{ marginTop: 'auto' }}\r
-          onSubmit={(e) => {\r
-            e.preventDefault()\r
-            if (state.draft?.trim())\r
-              setState((s) => ({\r
-                ...s,\r
-                draft: '',\r
-                messages: [...(s.messages || []), s.draft.trim()],\r
-              }))\r
-          }}\r
-        >\r
-          <input\r
-            style={{ background: 'transparent' }}\r
-            aria-label="Message"\r
-            placeholder={hint}\r
-            value={state.draft || ''}\r
-            onChange={(e) => put('draft', e.target.value)}\r
-          />\r
-          <div className="row">\r
-            <button\r
-              type="button"\r
-              className="ghost"\r
-              onClick={() => put('tools', !state.tools)}\r
-            >\r
-              <Plus size={14} />{' '}\r
-              {state.tools ? 'Hide tools' : 'Request approval'}\r
-            </button>\r
-            <span className="fill" />\r
-            {choose('Model', 'Auto|Sonnet|GPT')}\r
-            <button type="submit" aria-label="Send message">\r
-              <ArrowUp size={14} />\r
-            </button>\r
-          </div>\r
-          {state.tools && (\r
-            <div className="between">\r
-              Web search {toggle('Web search', true)} Read files{' '}\r
-              {toggle('Files')}\r
-            </div>\r
-          )}\r
-        </form>\r
-      </>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const answer = (x) =>\r
-    'I’ve added “' +\r
-    x +\r
-    '” to the working notes. You can review the updated brief here.'\r
-  return (\r
-    <div className="workspace-agent-chat-rail">\r
-      <style>{\`.workspace-agent-chat-rail{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-& .details{width:35%}}[data-theme=light] .workspace-agent-chat-rail{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? true) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? true))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'New chat') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'New chat' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div\r
-            className="stack"\r
-            style={{\r
-              margin: '0 auto',\r
-              maxWidth: 650,\r
-              minHeight: '100%',\r
-              padding: '2%',\r
-            }}\r
-          >\r
-            <div\r
-              className="box soft"\r
-              style={{ alignSelf: 'end', maxWidth: '80%' }}\r
-            >\r
-              What’s the best fabric for a summer overshirt, linen, cotton or a\r
-              blend?\r
-            </div>\r
-            <div className="row">\r
-              <Sparkles size={15} color="var(--blue)" />\r
-              <b>Assistant</b>\r
-            </div>\r
-            <p>\r
-              Linen breathes best. A linen and cotton blend keeps most of the\r
-              coolness while creasing less. I put the comparisons in a sheet.\r
-            </p>\r
-            <div\r
-              className="box soft"\r
-              style={{ alignSelf: 'end', maxWidth: '80%' }}\r
-            >\r
-              Which weight works best over a T-shirt?\r
-            </div>\r
-            <p>\r
-              Choose a linen blend around 180–200 gsm. It drapes cleanly without\r
-              feeling heavy.\r
-            </p>\r
-            {send()}\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <b>fabric-comparison.csv</b>\r
-          <div className="row">{tabs('Comparison|Sources')}</div>\r
-          {tab ? (\r
-            <p>\r
-              Fabric guide · Summer weaves\r
-              <br />\r
-              Textile glossary · Linen\r
-            </p>\r
-          ) : (\r
-            <div className="wide">\r
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>\r
-                <tbody>\r
-                  {[\r
-                    'Fabric|Weight|Breathes|Creases',\r
-                    'Linen|150|Best|A lot',\r
-                    'Blend|180|Very well|Some',\r
-                    'Cotton|190|Well|A little',\r
-                    'Poplin|130|Very well|Moderate',\r
-                  ].map((row) => (\r
-                    <tr key={row}>\r
-                      {row.split('|').map((cell) => (\r
-                        <td\r
-                          key={cell}\r
-                          style={{\r
-                            padding: 8,\r
-                            border: '1px solid var(--line)',\r
-                          }}\r
-                          contentEditable\r
-                          suppressContentEditableWarning\r
-                        >\r
-                          {cell}\r
-                        </td>\r
-                      ))}\r
-                    </tr>\r
-                  ))}\r
-                </tbody>\r
-              </table>\r
-            </div>\r
-          )}\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to New chat</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  ArrowUp,\r
-  Sparkles,\r
-} from 'lucide-react'\r
-\r
-export default function AgentChatScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function choose(key, options) {\r
-    return (\r
-      <select\r
-        aria-label={key}\r
-        value={state[key] ?? options.split('|')[0]}\r
-        onChange={(e) => put(key, e.target.value)}\r
-      >\r
-        {options.split('|').map((o) => (\r
-          <option key={o}>{o}</option>\r
-        ))}\r
-      </select>\r
-    )\r
-  }\r
-  function send(hint = 'Ask anything…') {\r
-    return (\r
-      <>\r
-        <div className="stack">\r
-          {(state.messages || []).map((x, i) => (\r
-            <div className="stack" key={i}>\r
-              <div className="box soft" style={{ alignSelf: 'end' }}>\r
-                {x}\r
-              </div>\r
-              <p>{answer(x)}</p>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        <form\r
-          className="box stack"\r
-          style={{ marginTop: 'auto' }}\r
-          onSubmit={(e) => {\r
-            e.preventDefault()\r
-            if (state.draft?.trim())\r
-              setState((s) => ({\r
-                ...s,\r
-                draft: '',\r
-                messages: [...(s.messages || []), s.draft.trim()],\r
-              }))\r
-          }}\r
-        >\r
-          <input\r
-            style={{ background: 'transparent' }}\r
-            aria-label="Message"\r
-            placeholder={hint}\r
-            value={state.draft || ''}\r
-            onChange={(e) => put('draft', e.target.value)}\r
-          />\r
-          <div className="row">\r
-            <button\r
-              type="button"\r
-              className="ghost"\r
-              onClick={() => put('tools', !state.tools)}\r
-            >\r
-              <Plus size={14} />{' '}\r
-              {state.tools ? 'Hide tools' : 'Request approval'}\r
-            </button>\r
-            <span className="fill" />\r
-            {choose('Model', 'Auto|Sonnet|GPT')}\r
-            <button type="submit" aria-label="Send message">\r
-              <ArrowUp size={14} />\r
-            </button>\r
-          </div>\r
-          {state.tools && (\r
-            <div className="between">\r
-              Web search {toggle('Web search', true)} Read files{' '}\r
-              {toggle('Files')}\r
-            </div>\r
-          )}\r
-        </form>\r
-      </>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const answer = (x) =>\r
-    'I’ve added “' +\r
-    x +\r
-    '” to the working notes. You can review the updated brief here.'\r
-  return (\r
-    <div className="workspace-agent-chat">\r
-      <style>{\`.workspace-agent-chat{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agent-chat{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'New chat') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'New chat' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div\r
-            className="stack"\r
-            style={{\r
-              margin: '0 auto',\r
-              maxWidth: 650,\r
-              minHeight: '100%',\r
-              padding: '2%',\r
-            }}\r
-          >\r
-            <div\r
-              className="box soft"\r
-              style={{ alignSelf: 'end', maxWidth: '80%' }}\r
-            >\r
-              Design-driven\r
-            </div>\r
-            <div className="row">\r
-              <Sparkles size={15} color="var(--blue)" />\r
-              <b>Assistant</b>\r
-            </div>\r
-            <p>\r
-              I’ll pull your bestseller first, then line up the creative\r
-              generation. The Linen Overshirt leads this month.\r
-            </p>\r
-            {tabs('Campaign manager|Brand research|Creative pipeline')}\r
-            <p>\r
-              {\r
-                [\r
-                  'I’ll coordinate the launch and channels.',\r
-                  'I’ll gather past launch themes.',\r
-                  'I’ll prepare variations for review.',\r
-                ][tab]\r
-              }\r
-            </p>\r
-            {send()}\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <b>Brief</b>\r
-          {tabs('Brief|Assets|Activity')}\r
-          <h2>Linen Overshirt</h2>\r
-          <p>\r
-            {\r
-              [\r
-                'Lightweight linen with relaxed tailoring',\r
-                '8 photos and 2 videos',\r
-                'Product imported from Shopify',\r
-              ][tab]\r
-            }\r
-          </p>\r
-          <h3>Channels</h3>\r
-          {['Instagram', 'TikTok', 'Facebook'].map((x) => (\r
-            <div className="between" key={x}>\r
-              {x}\r
-              {toggle(x, true)}\r
-            </div>\r
-          ))}\r
-          <h3>Palette</h3>\r
-          <div className="row">\r
-            {['#dbc79e', '#9f9844', '#fff', '#24272c'].map((x) => (\r
-              <div key={x} className="mark" style={{ background: x }} />\r
-            ))}\r
-          </div>\r
-          <button\r
-            className="primary"\r
-            onClick={() => notify('Ad draft created')}\r
-          >\r
-            Generate ads\r
-          </button>\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to New chat</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-} from 'lucide-react'\r
-\r
-export default function AgentHandoffsScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'You|Planner|Reviewer|Coder|Tester|Writer|Vercel'.split('|'),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  return (\r
-    <div className="workspace-agent-handoffs">\r
-      <style>{\`.workspace-agent-handoffs{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agent-handoffs{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Northwind ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Overview|Agents|Executions|Workflows|Runs|Workload|Guardrails|Releases'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'Handoffs') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'Handoffs' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="bar">\r
-            <b>Ship the billing fix</b>\r
-            <button onClick={() => put('paused', !state.paused)}>\r
-              {state.paused ? 'Resume' : 'Pause'} run\r
-            </button>\r
-          </div>\r
-          <div className="">\r
-            <div className="between" style={{ paddingLeft: '39%' }}>\r
-              {Array.from({ length: 6 }, (_, j) => (\r
-                <small key={j}>{j * 10}s</small>\r
-              ))}\r
-            </div>\r
-            {data.map((x, j) => (\r
-              <div\r
-                className={'row ' + (selected === j ? 'active' : '')}\r
-                key={j}\r
-              >\r
-                <button\r
-                  className="item fill"\r
-                  style={{ paddingBlock: 8 }}\r
-                  onClick={() => put('selected', j)}\r
-                >\r
-                  <span style={{ width: '38%', paddingLeft: (j % 3) * 5 }}>\r
-                    {x}\r
-                  </span>\r
-                  <div\r
-                    className="fill"\r
-                    style={{\r
-                      background:\r
-                        'repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 20%)',\r
-                    }}\r
-                  >\r
-                    <div\r
-                      style={{\r
-                        marginLeft: (j * 75) / data.length + '%',\r
-                        width: 5 + ((j * 7) % 18) + '%',\r
-                        height: 13,\r
-                        borderRadius: 3,\r
-                        background: colors[j % 6] + '55',\r
-                        borderLeft: '2px solid ' + colors[j % 6],\r
-                      }}\r
-                    />\r
-                  </div>\r
-                  <small>\r
-                    {state.paused ? 'Paused' : ((j * 2) % 9) + 1 + 's'}\r
-                  </small>\r
-                </button>\r
-              </div>\r
-            ))}\r
-            <h3>Handoffs</h3>\r
-            {data.slice(1).map((x, j) => (\r
-              <div key={x} className="item">\r
-                {data[j]} → {x}\r
-                <span className="fill" />\r
-                {j === 4 ? (\r
-                  <button onClick={() => put('go', true)}>\r
-                    {state.go ? 'Approved' : 'Approve'}\r
-                  </button>\r
-                ) : (\r
-                  pill('Delivered', 2)\r
-                )}\r
-              </div>\r
-            ))}\r
-          </div>\r
-        </section>\r
-\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Northwind ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Handoffs</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  ArrowUp,\r
-} from 'lucide-react'\r
-\r
-export default function AiChatAgentsScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  function choose(key, options) {\r
-    return (\r
-      <select\r
-        aria-label={key}\r
-        value={state[key] ?? options.split('|')[0]}\r
-        onChange={(e) => put(key, e.target.value)}\r
-      >\r
-        {options.split('|').map((o) => (\r
-          <option key={o}>{o}</option>\r
-        ))}\r
-      </select>\r
-    )\r
-  }\r
-  function send(hint = 'Ask anything…') {\r
-    return (\r
-      <>\r
-        <div className="stack">\r
-          {(state.messages || []).map((x, i) => (\r
-            <div className="stack" key={i}>\r
-              <div className="box soft" style={{ alignSelf: 'end' }}>\r
-                {x}\r
-              </div>\r
-              <p>{answer(x)}</p>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        <form\r
-          className="box stack"\r
-          style={{ marginTop: 'auto' }}\r
-          onSubmit={(e) => {\r
-            e.preventDefault()\r
-            if (state.draft?.trim())\r
-              setState((s) => ({\r
-                ...s,\r
-                draft: '',\r
-                messages: [...(s.messages || []), s.draft.trim()],\r
-              }))\r
-          }}\r
-        >\r
-          <input\r
-            style={{ background: 'transparent' }}\r
-            aria-label="Message"\r
-            placeholder={hint}\r
-            value={state.draft || ''}\r
-            onChange={(e) => put('draft', e.target.value)}\r
-          />\r
-          <div className="row">\r
-            <button\r
-              type="button"\r
-              className="ghost"\r
-              onClick={() => put('tools', !state.tools)}\r
-            >\r
-              <Plus size={14} />{' '}\r
-              {state.tools ? 'Hide tools' : 'Request approval'}\r
-            </button>\r
-            <span className="fill" />\r
-            {choose('Model', 'Auto|Sonnet|GPT')}\r
-            <button type="submit" aria-label="Send message">\r
-              <ArrowUp size={14} />\r
-            </button>\r
-          </div>\r
-          {state.tools && (\r
-            <div className="between">\r
-              Web search {toggle('Web search', true)} Read files{' '}\r
-              {toggle('Files')}\r
-            </div>\r
-          )}\r
-        </form>\r
-      </>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Orchestrator|Research|Analyst|Writer|Publisher'.split('|'),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  const answer = (x) =>\r
-    'I’ve added “' +\r
-    x +\r
-    '” to the working notes. You can review the updated brief here.'\r
-  return (\r
-    <div className="workspace-ai-chat-agents">\r
-      <style>{\`.workspace-ai-chat-agents{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-& .details{order:-1;width:26%}& .side{order:-2}}[data-theme=light] .workspace-ai-chat-agents{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? true) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? true))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'Agent Run') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'Agent Run' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body dots stack">\r
-          <div className="between">\r
-            <b>Prepare the Q4 board report</b>\r
-            <div className="row">\r
-              <button\r
-                aria-label="Zoom out"\r
-                onClick={() =>\r
-                  put('zoom', Math.max(65, (state.zoom || 100) - 10))\r
-                }\r
-              >\r
-                −\r
-              </button>\r
-              <button\r
-                aria-label="Zoom in"\r
-                onClick={() =>\r
-                  put('zoom', Math.min(120, (state.zoom || 100) + 10))\r
-                }\r
-              >\r
-                +\r
-              </button>\r
-              <button\r
-                className="primary"\r
-                onClick={() => {\r
-                  put('running', true)\r
-                  put('done', false)\r
-                  setTimeout(() => {\r
-                    put('running', false)\r
-                    put('done', true)\r
-                  }, 1800)\r
-                }}\r
-                disabled={state.running}\r
-              >\r
-                {state.running ? 'Running…' : 'Run'}\r
-              </button>\r
-            </div>\r
-          </div>\r
-          <div\r
-            style={{\r
-              margin: 'auto',\r
-              width: '95%',\r
-              padding: '30px 0',\r
-              transform: 'scale(' + (state.zoom || 100) / 100 + ')',\r
-            }}\r
-          >\r
-            <button\r
-              className="box stack"\r
-              style={{ margin: '0 auto' }}\r
-              onClick={() => put('selected', 0)}\r
-            >\r
-              <b>{data[0]}</b>\r
-              {pill(\r
-                state.running ? 'Running' : state.done ? 'Completed' : 'Ready',\r
-                state.done ? 2 : 0,\r
-              )}\r
-            </button>\r
-            <div\r
-              style={{\r
-                width: '50%',\r
-                height: 27,\r
-                borderRight: '1px solid var(--line)',\r
-              }}\r
-            />\r
-            <div\r
-              className="grid"\r
-              style={{\r
-                '--unit': '140px',\r
-                borderTop: '1px solid var(--line)',\r
-                paddingTop: 13,\r
-              }}\r
-            >\r
-              {data.slice(1).map((x, j) => (\r
-                <button\r
-                  className="box stack"\r
-                  key={j}\r
-                  style={{\r
-                    alignItems: 'start',\r
-                    border:\r
-                      '1px solid ' +\r
-                      (selected === j + 1 ? 'var(--blue)' : 'var(--line)'),\r
-                  }}\r
-                  onClick={() => put('selected', j + 1)}\r
-                >\r
-                  <div className="row">\r
-                    {mark(x, j)}\r
-                    <b>{x}</b>\r
-                  </div>\r
-                  <small>\r
-                    {state[x] ||\r
-                      [\r
-                        'Read source data',\r
-                        'Check the input',\r
-                        'Prepare a summary',\r
-                        'Review results',\r
-                      ][j % 4]}\r
-                  </small>\r
-                  {pill(\r
-                    state.done\r
-                      ? 'Done'\r
-                      : state.running\r
-                        ? 'Running'\r
-                        : j === 0\r
-                          ? 'Needs you'\r
-                          : 'Queued',\r
-                    state.done ? 2 : j === 0 ? 3 : 0,\r
-                  )}\r
-                </button>\r
-              ))}\r
-            </div>\r
-          </div>\r
-          <div className="box stack">\r
-            <div className="between">\r
-              <b>{current}</b>\r
-              {pill(state.done ? 'Completed' : 'Trace', 2)}\r
-            </div>\r
-            <div className="row">\r
-              <input\r
-                className="fill"\r
-                placeholder="Step instructions"\r
-                value={state[current] || ''}\r
-                onChange={(e) => put(current, e.target.value)}\r
-              />\r
-              <button onClick={() => put('fixed' + current, true)}>\r
-                {state['fixed' + current] ? 'Approved' : 'Approve'}\r
-              </button>\r
-            </div>\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <b>Assistant</b>\r
-          <div\r
-            className="box soft"\r
-            style={{ alignSelf: 'end', maxWidth: '80%' }}\r
-          >\r
-            Prepare the Q4 board report and send it to the board.\r
-          </div>\r
-          <p>\r
-            Research will pull the numbers, the analyst will build the charts,\r
-            and the writer will prepare a draft.\r
-          </p>\r
-          <button onClick={() => put('connected', true)}>\r
-            {state.connected ? 'HubSpot connected' : 'Connect HubSpot'}\r
-          </button>\r
-          {send()}\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Agent Run</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  ArrowUp,\r
-  Sparkles,\r
-} from 'lucide-react'\r
-\r
-export default function AiChatConnectionScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  function choose(key, options) {\r
-    return (\r
-      <select\r
-        aria-label={key}\r
-        value={state[key] ?? options.split('|')[0]}\r
-        onChange={(e) => put(key, e.target.value)}\r
-      >\r
-        {options.split('|').map((o) => (\r
-          <option key={o}>{o}</option>\r
-        ))}\r
-      </select>\r
-    )\r
-  }\r
-  function send(hint = 'Ask anything…') {\r
-    return (\r
-      <>\r
-        <div className="stack">\r
-          {(state.messages || []).map((x, i) => (\r
-            <div className="stack" key={i}>\r
-              <div className="box soft" style={{ alignSelf: 'end' }}>\r
-                {x}\r
-              </div>\r
-              <p>{answer(x)}</p>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        <form\r
-          className="box stack"\r
-          style={{ marginTop: 'auto' }}\r
-          onSubmit={(e) => {\r
-            e.preventDefault()\r
-            if (state.draft?.trim())\r
-              setState((s) => ({\r
-                ...s,\r
-                draft: '',\r
-                messages: [...(s.messages || []), s.draft.trim()],\r
-              }))\r
-          }}\r
-        >\r
-          <input\r
-            style={{ background: 'transparent' }}\r
-            aria-label="Message"\r
-            placeholder={hint}\r
-            value={state.draft || ''}\r
-            onChange={(e) => put('draft', e.target.value)}\r
-          />\r
-          <div className="row">\r
-            <button\r
-              type="button"\r
-              className="ghost"\r
-              onClick={() => put('tools', !state.tools)}\r
-            >\r
-              <Plus size={14} />{' '}\r
-              {state.tools ? 'Hide tools' : 'Request approval'}\r
-            </button>\r
-            <span className="fill" />\r
-            {choose('Model', 'Auto|Sonnet|GPT')}\r
-            <button type="submit" aria-label="Send message">\r
-              <ArrowUp size={14} />\r
-            </button>\r
-          </div>\r
-          {state.tools && (\r
-            <div className="between">\r
-              Web search {toggle('Web search', true)} Read files{' '}\r
-              {toggle('Files')}\r
-            </div>\r
-          )}\r
-        </form>\r
-      </>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const answer = (x) =>\r
-    'I’ve added “' +\r
-    x +\r
-    '” to the working notes. You can review the updated brief here.'\r
-  return (\r
-    <div className="workspace-ai-chat-connection">\r
-      <style>{\`.workspace-ai-chat-connection{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-& .details{width:67%;background:var(--page);padding:4cqw}& .body{background:var(--tile)}}[data-theme=light] .workspace-ai-chat-connection{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? true) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? true))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'New chat') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'New chat' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div\r
-            className="stack"\r
-            style={{\r
-              margin: '0 auto',\r
-              maxWidth: 650,\r
-              minHeight: '100%',\r
-              padding: '2%',\r
-            }}\r
-          >\r
-            <div\r
-              className="box soft"\r
-              style={{ alignSelf: 'end', maxWidth: '80%' }}\r
-            >\r
-              Write post fails with a 401 since Monday. Can you fix the OpenAI\r
-              connection?\r
-            </div>\r
-            <div className="row">\r
-              <Sparkles size={15} color="var(--blue)" />\r
-              <b>Assistant</b>\r
-            </div>\r
-            <p>\r
-              The organization ID and API key belong to different workspaces. I\r
-              can test the matching organization before saving.\r
-            </p>\r
-            {send()}\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <b>OpenAI</b>\r
-          <h3>Settings</h3>\r
-          <div className="box stack">\r
-            <small>API key · sk-demo••••••••</small>\r
-            <label>\r
-              Organization{' '}\r
-              <input\r
-                value={state.org ?? 'org_old'}\r
-                onChange={(e) => {\r
-                  put('org', e.target.value)\r
-                  put('tested', false)\r
-                }}\r
-              />\r
-            </label>\r
-            <small>Base URL · api.openai.com</small>\r
-          </div>\r
-          <h3>Checks</h3>\r
-          {[\r
-            'Reached server',\r
-            'API key active',\r
-            'Key and organization match',\r
-            'Model answers',\r
-            'Usage left',\r
-          ].map((x, j) => (\r
-            <div className="item" key={x}>\r
-              {pill(\r
-                j === 2 && !state.tested ? '!' : '✓',\r
-                j === 2 && !state.tested ? 3 : 2,\r
-              )}\r
-              {x}\r
-            </div>\r
-          ))}\r
-          <button\r
-            onClick={() => {\r
-              put('org', 'org_northwind')\r
-              put('tested', true)\r
-            }}\r
-          >\r
-            Repair and test\r
-          </button>\r
-          <button\r
-            disabled={!state.tested}\r
-            onClick={() => notify('Connection saved locally')}\r
-          >\r
-            Save connection\r
-          </button>\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to New chat</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  ArrowUp,\r
-  Sparkles,\r
-} from 'lucide-react'\r
-\r
-export default function AiChatRevenueScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function chart(n = 1, h = 165) {\r
-    return (\r
-      <svg\r
-        width="100%"\r
-        height={h}\r
-        viewBox="0 0 600 180"\r
-        preserveAspectRatio="none"\r
-        role="img"\r
-        aria-label="Weekly trend"\r
-      >\r
-        {[30, 75, 120, 165].map((y) => (\r
-          <path\r
-            key={y}\r
-            d={'M0 ' + y + 'H600'}\r
-            stroke="var(--line)"\r
-            strokeWidth=".7"\r
-          />\r
-        ))}\r
-        {Array.from({ length: n }, (_, i) => {\r
-          let points = Array.from({ length: 13 }, (_, j) =>\r
-            [\r
-              j * 50,\r
-              Math.min(\r
-                170,\r
-                Math.max(\r
-                  8,\r
-                  (n === 1 ? 148 : 46 + i * 27) -\r
-                    j * (n === 1 ? 9 : 1.7) +\r
-                    Math.sin(j * 0.84 + i * 2) * 12 +\r
-                    Math.cos(j * 2.1) * 5 +\r
-                    (state.tab || 0) * Math.cos(j) * 8,\r
-                ),\r
-              ),\r
-            ].join(','),\r
-          ).join(' ')\r
-          return (\r
-            <g key={i}>\r
-              <polygon\r
-                points={'0,180 ' + points + ' 600,180'}\r
-                fill={colors[i]}\r
-                opacity={n === 1 ? 0.08 : 0.025}\r
-              />\r
-              <polyline\r
-                points={points}\r
-                stroke={colors[i]}\r
-                strokeWidth="1.55"\r
-                fill="none"\r
-              />\r
-            </g>\r
-          )\r
-        })}\r
-      </svg>\r
-    )\r
-  }\r
-  function stats(labels) {\r
-    return (\r
-      <div className="grid" style={{ '--unit': '110px' }}>\r
-        {labels.split('|').map((item, i) => {\r
-          let [k, v, d] = item.split(':')\r
-          return (\r
-            <div className="box" key={k}>\r
-              <small>{k}</small>\r
-              <div className="row wrap">\r
-                <h2>{v}</h2>\r
-                <small\r
-                  style={{\r
-                    color: d?.startsWith('-') ? 'var(--red)' : 'var(--green)',\r
-                  }}\r
-                >\r
-                  {d}\r
-                </small>\r
-              </div>\r
-            </div>\r
-          )\r
-        })}\r
-      </div>\r
-    )\r
-  }\r
-  function choose(key, options) {\r
-    return (\r
-      <select\r
-        aria-label={key}\r
-        value={state[key] ?? options.split('|')[0]}\r
-        onChange={(e) => put(key, e.target.value)}\r
-      >\r
-        {options.split('|').map((o) => (\r
-          <option key={o}>{o}</option>\r
-        ))}\r
-      </select>\r
-    )\r
-  }\r
-  function send(hint = 'Ask anything…') {\r
-    return (\r
-      <>\r
-        <div className="stack">\r
-          {(state.messages || []).map((x, i) => (\r
-            <div className="stack" key={i}>\r
-              <div className="box soft" style={{ alignSelf: 'end' }}>\r
-                {x}\r
-              </div>\r
-              <p>{answer(x)}</p>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        <form\r
-          className="box stack"\r
-          style={{ marginTop: 'auto' }}\r
-          onSubmit={(e) => {\r
-            e.preventDefault()\r
-            if (state.draft?.trim())\r
-              setState((s) => ({\r
-                ...s,\r
-                draft: '',\r
-                messages: [...(s.messages || []), s.draft.trim()],\r
-              }))\r
-          }}\r
-        >\r
-          <input\r
-            style={{ background: 'transparent' }}\r
-            aria-label="Message"\r
-            placeholder={hint}\r
-            value={state.draft || ''}\r
-            onChange={(e) => put('draft', e.target.value)}\r
-          />\r
-          <div className="row">\r
-            <button\r
-              type="button"\r
-              className="ghost"\r
-              onClick={() => put('tools', !state.tools)}\r
-            >\r
-              <Plus size={14} />{' '}\r
-              {state.tools ? 'Hide tools' : 'Request approval'}\r
-            </button>\r
-            <span className="fill" />\r
-            {choose('Model', 'Auto|Sonnet|GPT')}\r
-            <button type="submit" aria-label="Send message">\r
-              <ArrowUp size={14} />\r
-            </button>\r
-          </div>\r
-          {state.tools && (\r
-            <div className="between">\r
-              Web search {toggle('Web search', true)} Read files{' '}\r
-              {toggle('Files')}\r
-            </div>\r
-          )}\r
-        </form>\r
-      </>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const answer = (x) =>\r
-    'I’ve added “' +\r
-    x +\r
-    '” to the working notes. You can review the updated brief here.'\r
-  return (\r
-    <div className="workspace-ai-chat-revenue">\r
-      <style>{\`.workspace-ai-chat-revenue{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-ai-chat-revenue{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? true) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? true))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'New chat') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'New chat' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div\r
-            className="stack"\r
-            style={{\r
-              margin: '0 auto',\r
-              maxWidth: 650,\r
-              minHeight: '100%',\r
-              padding: '2%',\r
-            }}\r
-          >\r
-            <div\r
-              className="box soft"\r
-              style={{ alignSelf: 'end', maxWidth: '80%' }}\r
-            >\r
-              How did revenue develop last quarter?\r
-            </div>\r
-            <div className="row">\r
-              <Sparkles size={15} color="var(--blue)" />\r
-              <b>Assistant</b>\r
-            </div>\r
-            <p>\r
-              Q3 closed at $1.24M, up 16% year over year. Growth was steady\r
-              through August and jumped in September.\r
-            </p>\r
-            {stats('Revenue:$1.24M:+16%|New MRR:$86K:+9.4%|Churn:2.1%:-0.6%')}\r
-            <div className="box">\r
-              <small>\r
-                {['Weekly revenue', 'Revenue by region', 'Q4 forecast'][tab]}\r
-              </small>\r
-              {chart([2, 4, 1][tab])}\r
-              <div className="between">\r
-                W27 <small>W32</small> W39\r
-              </div>\r
-            </div>\r
-            {tabs('This year|Split by region|Forecast Q4')}\r
-            <p>\r
-              {\r
-                [\r
-                  'September brought the strongest growth.',\r
-                  'North America leads, followed by Europe.',\r
-                  'At this pace Q4 could reach $1.38M.',\r
-                ][tab]\r
-              }\r
-            </p>\r
-            {send()}\r
-          </div>\r
-        </section>\r
-\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to New chat</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),r("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  ArrowUp,\r
-} from 'lucide-react'\r
-\r
-export default function AssistantOverviewScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  function heat(n = 36) {\r
-    return (\r
-      <div\r
-        className="grid"\r
-        style={{ gridTemplateColumns: 'repeat(' + n + ',1fr)', gap: 3 }}\r
-      >\r
-        {Array.from({ length: n * 7 }, (_, i) => (\r
-          <div\r
-            key={i}\r
-            title={'Activity · ' + ((i * 73) % 95) + '%'}\r
-            style={{\r
-              aspectRatio: '1.08',\r
-              borderRadius: 2,\r
-              background: '#1396fe',\r
-              opacity:\r
-                0.12 +\r
-                Math.abs(Math.cos(i * 22.2) * Math.sin(((i % n) * 3) / n)) *\r
-                  0.87,\r
-            }}\r
-          />\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function stats(labels) {\r
-    return (\r
-      <div className="grid" style={{ '--unit': '110px' }}>\r
-        {labels.split('|').map((item, i) => {\r
-          let [k, v, d] = item.split(':')\r
-          return (\r
-            <div className="box" key={k}>\r
-              <small>{k}</small>\r
-              <div className="row wrap">\r
-                <h2>{v}</h2>\r
-                <small\r
-                  style={{\r
-                    color: d?.startsWith('-') ? 'var(--red)' : 'var(--green)',\r
-                  }}\r
-                >\r
-                  {d}\r
-                </small>\r
-              </div>\r
-            </div>\r
-          )\r
-        })}\r
-      </div>\r
-    )\r
-  }\r
-  function choose(key, options) {\r
-    return (\r
-      <select\r
-        aria-label={key}\r
-        value={state[key] ?? options.split('|')[0]}\r
-        onChange={(e) => put(key, e.target.value)}\r
-      >\r
-        {options.split('|').map((o) => (\r
-          <option key={o}>{o}</option>\r
-        ))}\r
-      </select>\r
-    )\r
-  }\r
-  function send(hint = 'Ask anything…') {\r
-    return (\r
-      <>\r
-        <div className="stack">\r
-          {(state.messages || []).map((x, i) => (\r
-            <div className="stack" key={i}>\r
-              <div className="box soft" style={{ alignSelf: 'end' }}>\r
-                {x}\r
-              </div>\r
-              <p>{answer(x)}</p>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        <form\r
-          className="box stack"\r
-          style={{ marginTop: 'auto' }}\r
-          onSubmit={(e) => {\r
-            e.preventDefault()\r
-            if (state.draft?.trim())\r
-              setState((s) => ({\r
-                ...s,\r
-                draft: '',\r
-                messages: [...(s.messages || []), s.draft.trim()],\r
-              }))\r
-          }}\r
-        >\r
-          <input\r
-            style={{ background: 'transparent' }}\r
-            aria-label="Message"\r
-            placeholder={hint}\r
-            value={state.draft || ''}\r
-            onChange={(e) => put('draft', e.target.value)}\r
-          />\r
-          <div className="row">\r
-            <button\r
-              type="button"\r
-              className="ghost"\r
-              onClick={() => put('tools', !state.tools)}\r
-            >\r
-              <Plus size={14} />{' '}\r
-              {state.tools ? 'Hide tools' : 'Request approval'}\r
-            </button>\r
-            <span className="fill" />\r
-            {choose('Model', 'Auto|Sonnet|GPT')}\r
-            <button type="submit" aria-label="Send message">\r
-              <ArrowUp size={14} />\r
-            </button>\r
-          </div>\r
-          {state.tools && (\r
-            <div className="between">\r
-              Web search {toggle('Web search', true)} Read files{' '}\r
-              {toggle('Files')}\r
-            </div>\r
-          )}\r
-        </form>\r
-      </>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const answer = (x) =>\r
-    'I’ve added “' +\r
-    x +\r
-    '” to the working notes. You can review the updated brief here.'\r
-  return (\r
-    <div className="workspace-assistant-overview">\r
-      <style>{\`.workspace-assistant-overview{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-assistant-overview{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'New chat') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'New chat' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div\r
-            className="center stack"\r
-            style={{ justifyContent: 'center', minHeight: '90%' }}\r
-          >\r
-            <h1 style={{ textAlign: 'center', marginBottom: 14 }}>\r
-              ✦　Assistant\r
-            </h1>\r
-            <div className="stack">{send('Help me brainstorm ideas for…')}</div>\r
-            <div className="between">\r
-              <small>Work in a folder</small>\r
-              <button onClick={() => put('apps', !state.apps)}>\r
-                Connect apps\r
-              </button>\r
-            </div>\r
-            {state.apps &&\r
-              ['Drive', 'Notion', 'Slack'].map((x) => (\r
-                <div className="between" key={x}>\r
-                  {x}\r
-                  {toggle(x)}\r
-                </div>\r
-              ))}\r
-            <div className="grid">\r
-              <div className="box stack">\r
-                <b>Activity</b>\r
-                {heat()}\r
-                <small>87 chats · 214 files · 38 automations</small>\r
-              </div>\r
-              <div className="box stack">\r
-                <b>Recent chats</b>\r
-                {[\r
-                  'Q3 launch messaging',\r
-                  'Ad hooks for linen overshirt',\r
-                  'Summer campaign',\r
-                ].map((x) => (\r
-                  <button\r
-                    className="ghost"\r
-                    key={x}\r
-                    onClick={() => put('draft', x)}\r
-                  >\r
-                    {x}\r
-                  </button>\r
-                ))}\r
-              </div>\r
-            </div>\r
-            {stats('Usage:1,284|Files made:18|Chats:36:+12')}\r
-          </div>\r
-        </section>\r
-\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to New chat</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
+System.register([],(function(e,t){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  ArrowUp,
+  Sparkles,
+} from 'lucide-react'
+
+export default function AgentChatProgressScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function choose(key, options) {
+    return (
+      <select
+        aria-label={key}
+        value={state[key] ?? options.split('|')[0]}
+        onChange={(e) => put(key, e.target.value)}
+      >
+        {options.split('|').map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    )
+  }
+  function send(hint = 'Ask anything…') {
+    return (
+      <>
+        <div className="stack">
+          {(state.messages || []).map((x, i) => (
+            <div className="stack" key={i}>
+              <div className="box soft" style={{ alignSelf: 'end' }}>
+                {x}
+              </div>
+              <p>{answer(x)}</p>
+            </div>
+          ))}
+        </div>
+        <form
+          className="box stack"
+          style={{ marginTop: 'auto' }}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (state.draft?.trim())
+              setState((s) => ({
+                ...s,
+                draft: '',
+                messages: [...(s.messages || []), s.draft.trim()],
+              }))
+          }}
+        >
+          <input
+            style={{ background: 'transparent' }}
+            aria-label="Message"
+            placeholder={hint}
+            value={state.draft || ''}
+            onChange={(e) => put('draft', e.target.value)}
+          />
+          <div className="row">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => put('tools', !state.tools)}
+            >
+              <Plus size={14} />{' '}
+              {state.tools ? 'Hide tools' : 'Request approval'}
+            </button>
+            <span className="fill" />
+            {choose('Model', 'Auto|Sonnet|GPT')}
+            <button type="submit" aria-label="Send message">
+              <ArrowUp size={14} />
+            </button>
+          </div>
+          {state.tools && (
+            <div className="between">
+              Web search {toggle('Web search', true)} Read files{' '}
+              {toggle('Files')}
+            </div>
+          )}
+        </form>
+      </>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const answer = (x) =>
+    'I’ve added “' +
+    x +
+    '” to the working notes. You can review the updated brief here.'
+  return (
+    <div className="workspace-agent-chat-progress">
+      <style>{\`.workspace-agent-chat-progress{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-agent-chat-progress{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'New chat') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'New chat' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div
+            className="stack"
+            style={{
+              margin: '0 auto',
+              maxWidth: 650,
+              minHeight: '100%',
+              padding: '2%',
+            }}
+          >
+            <div
+              className="box soft"
+              style={{ alignSelf: 'end', maxWidth: '80%' }}
+            >
+              Can you automate the follow-up after our sales calls? The notes
+              are in Notion, the team list is in Drive.
+            </div>
+            <div className="row">
+              <Sparkles size={15} color="var(--blue)" />
+              <b>Assistant</b>
+            </div>
+            <p>
+              I read your last twelve call notes. The notes are in a Notion
+              database and every owner has a matching entry in Drive.
+            </p>
+            <div className="box">↗ drive.read_file　Team Directory</div>
+            <b>What happens after each call</b>
+            <p>
+              ① Read each call note
+              <br />② Match the owner to a team email
+              <br />③ Send a follow-up with the next steps
+            </p>
+            <div
+              className="box soft"
+              style={{ alignSelf: 'end', maxWidth: '80%' }}
+            >
+              How do you match the names?
+            </div>
+            <p>I matched the person field against the directory by email.</p>
+            {send()}
+          </div>
+        </section>
+        <aside className="details stack">
+          <b>Progress</b>
+          <p>3 steps</p>
+          {[
+            'Draft team email',
+            'Find owners in Drive',
+            'Prepare follow-up',
+          ].map((x) => (
+            <div className="between" key={x}>
+              {x}
+              {toggle(x, true)}
+            </div>
+          ))}
+          <h3>Outputs</h3>
+          {[
+            'Northwind follow-up',
+            'Team Directory',
+            'Offer template',
+            'call-notes.md',
+          ].map((x) => (
+            <button
+              className="item"
+              key={x}
+              onClick={() => notify(x + ' · Ready for review')}
+            >
+              {x}
+            </button>
+          ))}
+          <h3>Used in this session</h3>
+          <small>
+            Uploads · 1<br />
+            Connected apps · 3<br />
+            Web search · 2 pages
+          </small>
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to New chat</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  ArrowUp,
+  Sparkles,
+} from 'lucide-react'
+
+export default function AgentChatRailScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  function choose(key, options) {
+    return (
+      <select
+        aria-label={key}
+        value={state[key] ?? options.split('|')[0]}
+        onChange={(e) => put(key, e.target.value)}
+      >
+        {options.split('|').map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    )
+  }
+  function send(hint = 'Ask anything…') {
+    return (
+      <>
+        <div className="stack">
+          {(state.messages || []).map((x, i) => (
+            <div className="stack" key={i}>
+              <div className="box soft" style={{ alignSelf: 'end' }}>
+                {x}
+              </div>
+              <p>{answer(x)}</p>
+            </div>
+          ))}
+        </div>
+        <form
+          className="box stack"
+          style={{ marginTop: 'auto' }}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (state.draft?.trim())
+              setState((s) => ({
+                ...s,
+                draft: '',
+                messages: [...(s.messages || []), s.draft.trim()],
+              }))
+          }}
+        >
+          <input
+            style={{ background: 'transparent' }}
+            aria-label="Message"
+            placeholder={hint}
+            value={state.draft || ''}
+            onChange={(e) => put('draft', e.target.value)}
+          />
+          <div className="row">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => put('tools', !state.tools)}
+            >
+              <Plus size={14} />{' '}
+              {state.tools ? 'Hide tools' : 'Request approval'}
+            </button>
+            <span className="fill" />
+            {choose('Model', 'Auto|Sonnet|GPT')}
+            <button type="submit" aria-label="Send message">
+              <ArrowUp size={14} />
+            </button>
+          </div>
+          {state.tools && (
+            <div className="between">
+              Web search {toggle('Web search', true)} Read files{' '}
+              {toggle('Files')}
+            </div>
+          )}
+        </form>
+      </>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const answer = (x) =>
+    'I’ve added “' +
+    x +
+    '” to the working notes. You can review the updated brief here.'
+  return (
+    <div className="workspace-agent-chat-rail">
+      <style>{\`.workspace-agent-chat-rail{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+& .details{width:35%}}[data-theme=light] .workspace-agent-chat-rail{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? true) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? true))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'New chat') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'New chat' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div
+            className="stack"
+            style={{
+              margin: '0 auto',
+              maxWidth: 650,
+              minHeight: '100%',
+              padding: '2%',
+            }}
+          >
+            <div
+              className="box soft"
+              style={{ alignSelf: 'end', maxWidth: '80%' }}
+            >
+              What’s the best fabric for a summer overshirt, linen, cotton or a
+              blend?
+            </div>
+            <div className="row">
+              <Sparkles size={15} color="var(--blue)" />
+              <b>Assistant</b>
+            </div>
+            <p>
+              Linen breathes best. A linen and cotton blend keeps most of the
+              coolness while creasing less. I put the comparisons in a sheet.
+            </p>
+            <div
+              className="box soft"
+              style={{ alignSelf: 'end', maxWidth: '80%' }}
+            >
+              Which weight works best over a T-shirt?
+            </div>
+            <p>
+              Choose a linen blend around 180–200 gsm. It drapes cleanly without
+              feeling heavy.
+            </p>
+            {send()}
+          </div>
+        </section>
+        <aside className="details stack">
+          <b>fabric-comparison.csv</b>
+          <div className="row">{tabs('Comparison|Sources')}</div>
+          {tab ? (
+            <p>
+              Fabric guide · Summer weaves
+              <br />
+              Textile glossary · Linen
+            </p>
+          ) : (
+            <div className="wide">
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <tbody>
+                  {[
+                    'Fabric|Weight|Breathes|Creases',
+                    'Linen|150|Best|A lot',
+                    'Blend|180|Very well|Some',
+                    'Cotton|190|Well|A little',
+                    'Poplin|130|Very well|Moderate',
+                  ].map((row) => (
+                    <tr key={row}>
+                      {row.split('|').map((cell) => (
+                        <td
+                          key={cell}
+                          style={{
+                            padding: 8,
+                            border: '1px solid var(--line)',
+                          }}
+                          contentEditable
+                          suppressContentEditableWarning
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to New chat</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  ArrowUp,
+  Sparkles,
+} from 'lucide-react'
+
+export default function AgentChatScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  function choose(key, options) {
+    return (
+      <select
+        aria-label={key}
+        value={state[key] ?? options.split('|')[0]}
+        onChange={(e) => put(key, e.target.value)}
+      >
+        {options.split('|').map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    )
+  }
+  function send(hint = 'Ask anything…') {
+    return (
+      <>
+        <div className="stack">
+          {(state.messages || []).map((x, i) => (
+            <div className="stack" key={i}>
+              <div className="box soft" style={{ alignSelf: 'end' }}>
+                {x}
+              </div>
+              <p>{answer(x)}</p>
+            </div>
+          ))}
+        </div>
+        <form
+          className="box stack"
+          style={{ marginTop: 'auto' }}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (state.draft?.trim())
+              setState((s) => ({
+                ...s,
+                draft: '',
+                messages: [...(s.messages || []), s.draft.trim()],
+              }))
+          }}
+        >
+          <input
+            style={{ background: 'transparent' }}
+            aria-label="Message"
+            placeholder={hint}
+            value={state.draft || ''}
+            onChange={(e) => put('draft', e.target.value)}
+          />
+          <div className="row">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => put('tools', !state.tools)}
+            >
+              <Plus size={14} />{' '}
+              {state.tools ? 'Hide tools' : 'Request approval'}
+            </button>
+            <span className="fill" />
+            {choose('Model', 'Auto|Sonnet|GPT')}
+            <button type="submit" aria-label="Send message">
+              <ArrowUp size={14} />
+            </button>
+          </div>
+          {state.tools && (
+            <div className="between">
+              Web search {toggle('Web search', true)} Read files{' '}
+              {toggle('Files')}
+            </div>
+          )}
+        </form>
+      </>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const answer = (x) =>
+    'I’ve added “' +
+    x +
+    '” to the working notes. You can review the updated brief here.'
+  return (
+    <div className="workspace-agent-chat">
+      <style>{\`.workspace-agent-chat{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-agent-chat{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'New chat') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'New chat' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div
+            className="stack"
+            style={{
+              margin: '0 auto',
+              maxWidth: 650,
+              minHeight: '100%',
+              padding: '2%',
+            }}
+          >
+            <div
+              className="box soft"
+              style={{ alignSelf: 'end', maxWidth: '80%' }}
+            >
+              Design-driven
+            </div>
+            <div className="row">
+              <Sparkles size={15} color="var(--blue)" />
+              <b>Assistant</b>
+            </div>
+            <p>
+              I’ll pull your bestseller first, then line up the creative
+              generation. The Linen Overshirt leads this month.
+            </p>
+            {tabs('Campaign manager|Brand research|Creative pipeline')}
+            <p>
+              {
+                [
+                  'I’ll coordinate the launch and channels.',
+                  'I’ll gather past launch themes.',
+                  'I’ll prepare variations for review.',
+                ][tab]
+              }
+            </p>
+            {send()}
+          </div>
+        </section>
+        <aside className="details stack">
+          <b>Brief</b>
+          {tabs('Brief|Assets|Activity')}
+          <h2>Linen Overshirt</h2>
+          <p>
+            {
+              [
+                'Lightweight linen with relaxed tailoring',
+                '8 photos and 2 videos',
+                'Product imported from Shopify',
+              ][tab]
+            }
+          </p>
+          <h3>Channels</h3>
+          {['Instagram', 'TikTok', 'Facebook'].map((x) => (
+            <div className="between" key={x}>
+              {x}
+              {toggle(x, true)}
+            </div>
+          ))}
+          <h3>Palette</h3>
+          <div className="row">
+            {['#dbc79e', '#9f9844', '#fff', '#24272c'].map((x) => (
+              <div key={x} className="mark" style={{ background: x }} />
+            ))}
+          </div>
+          <button
+            className="primary"
+            onClick={() => notify('Ad draft created')}
+          >
+            Generate ads
+          </button>
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to New chat</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+} from 'lucide-react'
+
+export default function AgentHandoffsScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'You|Planner|Reviewer|Coder|Tester|Writer|Vercel'.split('|'),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  return (
+    <div className="workspace-agent-handoffs">
+      <style>{\`.workspace-agent-handoffs{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-agent-handoffs{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Northwind ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'Overview|Agents|Executions|Workflows|Runs|Workload|Guardrails|Releases'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'Handoffs') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'Handoffs' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div className="bar">
+            <b>Ship the billing fix</b>
+            <button onClick={() => put('paused', !state.paused)}>
+              {state.paused ? 'Resume' : 'Pause'} run
+            </button>
+          </div>
+          <div className="">
+            <div className="between" style={{ paddingLeft: '39%' }}>
+              {Array.from({ length: 6 }, (_, j) => (
+                <small key={j}>{j * 10}s</small>
+              ))}
+            </div>
+            {data.map((x, j) => (
+              <div
+                className={'row ' + (selected === j ? 'active' : '')}
+                key={j}
+              >
+                <button
+                  className="item fill"
+                  style={{ paddingBlock: 8 }}
+                  onClick={() => put('selected', j)}
+                >
+                  <span style={{ width: '38%', paddingLeft: (j % 3) * 5 }}>
+                    {x}
+                  </span>
+                  <div
+                    className="fill"
+                    style={{
+                      background:
+                        'repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 20%)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        marginLeft: (j * 75) / data.length + '%',
+                        width: 5 + ((j * 7) % 18) + '%',
+                        height: 13,
+                        borderRadius: 3,
+                        background: colors[j % 6] + '55',
+                        borderLeft: '2px solid ' + colors[j % 6],
+                      }}
+                    />
+                  </div>
+                  <small>
+                    {state.paused ? 'Paused' : ((j * 2) % 9) + 1 + 's'}
+                  </small>
+                </button>
+              </div>
+            ))}
+            <h3>Handoffs</h3>
+            {data.slice(1).map((x, j) => (
+              <div key={x} className="item">
+                {data[j]} → {x}
+                <span className="fill" />
+                {j === 4 ? (
+                  <button onClick={() => put('go', true)}>
+                    {state.go ? 'Approved' : 'Approve'}
+                  </button>
+                ) : (
+                  pill('Delivered', 2)
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Northwind ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Handoffs</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  ArrowUp,
+} from 'lucide-react'
+
+export default function AiChatAgentsScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function choose(key, options) {
+    return (
+      <select
+        aria-label={key}
+        value={state[key] ?? options.split('|')[0]}
+        onChange={(e) => put(key, e.target.value)}
+      >
+        {options.split('|').map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    )
+  }
+  function send(hint = 'Ask anything…') {
+    return (
+      <>
+        <div className="stack">
+          {(state.messages || []).map((x, i) => (
+            <div className="stack" key={i}>
+              <div className="box soft" style={{ alignSelf: 'end' }}>
+                {x}
+              </div>
+              <p>{answer(x)}</p>
+            </div>
+          ))}
+        </div>
+        <form
+          className="box stack"
+          style={{ marginTop: 'auto' }}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (state.draft?.trim())
+              setState((s) => ({
+                ...s,
+                draft: '',
+                messages: [...(s.messages || []), s.draft.trim()],
+              }))
+          }}
+        >
+          <input
+            style={{ background: 'transparent' }}
+            aria-label="Message"
+            placeholder={hint}
+            value={state.draft || ''}
+            onChange={(e) => put('draft', e.target.value)}
+          />
+          <div className="row">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => put('tools', !state.tools)}
+            >
+              <Plus size={14} />{' '}
+              {state.tools ? 'Hide tools' : 'Request approval'}
+            </button>
+            <span className="fill" />
+            {choose('Model', 'Auto|Sonnet|GPT')}
+            <button type="submit" aria-label="Send message">
+              <ArrowUp size={14} />
+            </button>
+          </div>
+          {state.tools && (
+            <div className="between">
+              Web search {toggle('Web search', true)} Read files{' '}
+              {toggle('Files')}
+            </div>
+          )}
+        </form>
+      </>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Orchestrator|Research|Analyst|Writer|Publisher'.split('|'),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  const answer = (x) =>
+    'I’ve added “' +
+    x +
+    '” to the working notes. You can review the updated brief here.'
+  return (
+    <div className="workspace-ai-chat-agents">
+      <style>{\`.workspace-ai-chat-agents{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+& .details{order:-1;width:26%}& .side{order:-2}}[data-theme=light] .workspace-ai-chat-agents{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? true) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? true))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'Agent Run') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'Agent Run' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body dots stack">
+          <div className="between">
+            <b>Prepare the Q4 board report</b>
+            <div className="row">
+              <button
+                aria-label="Zoom out"
+                onClick={() =>
+                  put('zoom', Math.max(65, (state.zoom || 100) - 10))
+                }
+              >
+                −
+              </button>
+              <button
+                aria-label="Zoom in"
+                onClick={() =>
+                  put('zoom', Math.min(120, (state.zoom || 100) + 10))
+                }
+              >
+                +
+              </button>
+              <button
+                className="primary"
+                onClick={() => {
+                  put('running', true)
+                  put('done', false)
+                  setTimeout(() => {
+                    put('running', false)
+                    put('done', true)
+                  }, 1800)
+                }}
+                disabled={state.running}
+              >
+                {state.running ? 'Running…' : 'Run'}
+              </button>
+            </div>
+          </div>
+          <div
+            style={{
+              margin: 'auto',
+              width: '95%',
+              padding: '30px 0',
+              transform: 'scale(' + (state.zoom || 100) / 100 + ')',
+            }}
+          >
+            <button
+              className="box stack"
+              style={{ margin: '0 auto' }}
+              onClick={() => put('selected', 0)}
+            >
+              <b>{data[0]}</b>
+              {pill(
+                state.running ? 'Running' : state.done ? 'Completed' : 'Ready',
+                state.done ? 2 : 0,
+              )}
+            </button>
+            <div
+              style={{
+                width: '50%',
+                height: 27,
+                borderRight: '1px solid var(--line)',
+              }}
+            />
+            <div
+              className="grid"
+              style={{
+                '--unit': '140px',
+                borderTop: '1px solid var(--line)',
+                paddingTop: 13,
+              }}
+            >
+              {data.slice(1).map((x, j) => (
+                <button
+                  className="box stack"
+                  key={j}
+                  style={{
+                    alignItems: 'start',
+                    border:
+                      '1px solid ' +
+                      (selected === j + 1 ? 'var(--blue)' : 'var(--line)'),
+                  }}
+                  onClick={() => put('selected', j + 1)}
+                >
+                  <div className="row">
+                    {mark(x, j)}
+                    <b>{x}</b>
+                  </div>
+                  <small>
+                    {state[x] ||
+                      [
+                        'Read source data',
+                        'Check the input',
+                        'Prepare a summary',
+                        'Review results',
+                      ][j % 4]}
+                  </small>
+                  {pill(
+                    state.done
+                      ? 'Done'
+                      : state.running
+                        ? 'Running'
+                        : j === 0
+                          ? 'Needs you'
+                          : 'Queued',
+                    state.done ? 2 : j === 0 ? 3 : 0,
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="box stack">
+            <div className="between">
+              <b>{current}</b>
+              {pill(state.done ? 'Completed' : 'Trace', 2)}
+            </div>
+            <div className="row">
+              <input
+                className="fill"
+                placeholder="Step instructions"
+                value={state[current] || ''}
+                onChange={(e) => put(current, e.target.value)}
+              />
+              <button onClick={() => put('fixed' + current, true)}>
+                {state['fixed' + current] ? 'Approved' : 'Approve'}
+              </button>
+            </div>
+          </div>
+        </section>
+        <aside className="details stack">
+          <b>Assistant</b>
+          <div
+            className="box soft"
+            style={{ alignSelf: 'end', maxWidth: '80%' }}
+          >
+            Prepare the Q4 board report and send it to the board.
+          </div>
+          <p>
+            Research will pull the numbers, the analyst will build the charts,
+            and the writer will prepare a draft.
+          </p>
+          <button onClick={() => put('connected', true)}>
+            {state.connected ? 'HubSpot connected' : 'Connect HubSpot'}
+          </button>
+          {send()}
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Agent Run</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  ArrowUp,
+  Sparkles,
+} from 'lucide-react'
+
+export default function AiChatConnectionScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function choose(key, options) {
+    return (
+      <select
+        aria-label={key}
+        value={state[key] ?? options.split('|')[0]}
+        onChange={(e) => put(key, e.target.value)}
+      >
+        {options.split('|').map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    )
+  }
+  function send(hint = 'Ask anything…') {
+    return (
+      <>
+        <div className="stack">
+          {(state.messages || []).map((x, i) => (
+            <div className="stack" key={i}>
+              <div className="box soft" style={{ alignSelf: 'end' }}>
+                {x}
+              </div>
+              <p>{answer(x)}</p>
+            </div>
+          ))}
+        </div>
+        <form
+          className="box stack"
+          style={{ marginTop: 'auto' }}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (state.draft?.trim())
+              setState((s) => ({
+                ...s,
+                draft: '',
+                messages: [...(s.messages || []), s.draft.trim()],
+              }))
+          }}
+        >
+          <input
+            style={{ background: 'transparent' }}
+            aria-label="Message"
+            placeholder={hint}
+            value={state.draft || ''}
+            onChange={(e) => put('draft', e.target.value)}
+          />
+          <div className="row">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => put('tools', !state.tools)}
+            >
+              <Plus size={14} />{' '}
+              {state.tools ? 'Hide tools' : 'Request approval'}
+            </button>
+            <span className="fill" />
+            {choose('Model', 'Auto|Sonnet|GPT')}
+            <button type="submit" aria-label="Send message">
+              <ArrowUp size={14} />
+            </button>
+          </div>
+          {state.tools && (
+            <div className="between">
+              Web search {toggle('Web search', true)} Read files{' '}
+              {toggle('Files')}
+            </div>
+          )}
+        </form>
+      </>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const answer = (x) =>
+    'I’ve added “' +
+    x +
+    '” to the working notes. You can review the updated brief here.'
+  return (
+    <div className="workspace-ai-chat-connection">
+      <style>{\`.workspace-ai-chat-connection{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+& .details{width:67%;background:var(--page);padding:4cqw}& .body{background:var(--tile)}}[data-theme=light] .workspace-ai-chat-connection{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? true) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? true))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'New chat') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'New chat' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div
+            className="stack"
+            style={{
+              margin: '0 auto',
+              maxWidth: 650,
+              minHeight: '100%',
+              padding: '2%',
+            }}
+          >
+            <div
+              className="box soft"
+              style={{ alignSelf: 'end', maxWidth: '80%' }}
+            >
+              Write post fails with a 401 since Monday. Can you fix the OpenAI
+              connection?
+            </div>
+            <div className="row">
+              <Sparkles size={15} color="var(--blue)" />
+              <b>Assistant</b>
+            </div>
+            <p>
+              The organization ID and API key belong to different workspaces. I
+              can test the matching organization before saving.
+            </p>
+            {send()}
+          </div>
+        </section>
+        <aside className="details stack">
+          <b>OpenAI</b>
+          <h3>Settings</h3>
+          <div className="box stack">
+            <small>API key · sk-demo••••••••</small>
+            <label>
+              Organization{' '}
+              <input
+                value={state.org ?? 'org_old'}
+                onChange={(e) => {
+                  put('org', e.target.value)
+                  put('tested', false)
+                }}
+              />
+            </label>
+            <small>Base URL · api.openai.com</small>
+          </div>
+          <h3>Checks</h3>
+          {[
+            'Reached server',
+            'API key active',
+            'Key and organization match',
+            'Model answers',
+            'Usage left',
+          ].map((x, j) => (
+            <div className="item" key={x}>
+              {pill(
+                j === 2 && !state.tested ? '!' : '✓',
+                j === 2 && !state.tested ? 3 : 2,
+              )}
+              {x}
+            </div>
+          ))}
+          <button
+            onClick={() => {
+              put('org', 'org_northwind')
+              put('tested', true)
+            }}
+          >
+            Repair and test
+          </button>
+          <button
+            disabled={!state.tested}
+            onClick={() => notify('Connection saved locally')}
+          >
+            Save connection
+          </button>
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to New chat</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  ArrowUp,
+  Sparkles,
+} from 'lucide-react'
+
+export default function AiChatRevenueScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  function chart(n = 1, h = 165) {
+    return (
+      <svg
+        width="100%"
+        height={h}
+        viewBox="0 0 600 180"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Weekly trend"
+      >
+        {[30, 75, 120, 165].map((y) => (
+          <path
+            key={y}
+            d={'M0 ' + y + 'H600'}
+            stroke="var(--line)"
+            strokeWidth=".7"
+          />
+        ))}
+        {Array.from({ length: n }, (_, i) => {
+          let points = Array.from({ length: 13 }, (_, j) =>
+            [
+              j * 50,
+              Math.min(
+                170,
+                Math.max(
+                  8,
+                  (n === 1 ? 148 : 46 + i * 27) -
+                    j * (n === 1 ? 9 : 1.7) +
+                    Math.sin(j * 0.84 + i * 2) * 12 +
+                    Math.cos(j * 2.1) * 5 +
+                    (state.tab || 0) * Math.cos(j) * 8,
+                ),
+              ),
+            ].join(','),
+          ).join(' ')
+          return (
+            <g key={i}>
+              <polygon
+                points={'0,180 ' + points + ' 600,180'}
+                fill={colors[i]}
+                opacity={n === 1 ? 0.08 : 0.025}
+              />
+              <polyline
+                points={points}
+                stroke={colors[i]}
+                strokeWidth="1.55"
+                fill="none"
+              />
+            </g>
+          )
+        })}
+      </svg>
+    )
+  }
+  function stats(labels) {
+    return (
+      <div className="grid" style={{ '--unit': '110px' }}>
+        {labels.split('|').map((item, i) => {
+          let [k, v, d] = item.split(':')
+          return (
+            <div className="box" key={k}>
+              <small>{k}</small>
+              <div className="row wrap">
+                <h2>{v}</h2>
+                <small
+                  style={{
+                    color: d?.startsWith('-') ? 'var(--red)' : 'var(--green)',
+                  }}
+                >
+                  {d}
+                </small>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+  function choose(key, options) {
+    return (
+      <select
+        aria-label={key}
+        value={state[key] ?? options.split('|')[0]}
+        onChange={(e) => put(key, e.target.value)}
+      >
+        {options.split('|').map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    )
+  }
+  function send(hint = 'Ask anything…') {
+    return (
+      <>
+        <div className="stack">
+          {(state.messages || []).map((x, i) => (
+            <div className="stack" key={i}>
+              <div className="box soft" style={{ alignSelf: 'end' }}>
+                {x}
+              </div>
+              <p>{answer(x)}</p>
+            </div>
+          ))}
+        </div>
+        <form
+          className="box stack"
+          style={{ marginTop: 'auto' }}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (state.draft?.trim())
+              setState((s) => ({
+                ...s,
+                draft: '',
+                messages: [...(s.messages || []), s.draft.trim()],
+              }))
+          }}
+        >
+          <input
+            style={{ background: 'transparent' }}
+            aria-label="Message"
+            placeholder={hint}
+            value={state.draft || ''}
+            onChange={(e) => put('draft', e.target.value)}
+          />
+          <div className="row">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => put('tools', !state.tools)}
+            >
+              <Plus size={14} />{' '}
+              {state.tools ? 'Hide tools' : 'Request approval'}
+            </button>
+            <span className="fill" />
+            {choose('Model', 'Auto|Sonnet|GPT')}
+            <button type="submit" aria-label="Send message">
+              <ArrowUp size={14} />
+            </button>
+          </div>
+          {state.tools && (
+            <div className="between">
+              Web search {toggle('Web search', true)} Read files{' '}
+              {toggle('Files')}
+            </div>
+          )}
+        </form>
+      </>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const answer = (x) =>
+    'I’ve added “' +
+    x +
+    '” to the working notes. You can review the updated brief here.'
+  return (
+    <div className="workspace-ai-chat-revenue">
+      <style>{\`.workspace-ai-chat-revenue{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-ai-chat-revenue{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? true) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? true))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'New chat') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'New chat' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div
+            className="stack"
+            style={{
+              margin: '0 auto',
+              maxWidth: 650,
+              minHeight: '100%',
+              padding: '2%',
+            }}
+          >
+            <div
+              className="box soft"
+              style={{ alignSelf: 'end', maxWidth: '80%' }}
+            >
+              How did revenue develop last quarter?
+            </div>
+            <div className="row">
+              <Sparkles size={15} color="var(--blue)" />
+              <b>Assistant</b>
+            </div>
+            <p>
+              Q3 closed at $1.24M, up 16% year over year. Growth was steady
+              through August and jumped in September.
+            </p>
+            {stats('Revenue:$1.24M:+16%|New MRR:$86K:+9.4%|Churn:2.1%:-0.6%')}
+            <div className="box">
+              <small>
+                {['Weekly revenue', 'Revenue by region', 'Q4 forecast'][tab]}
+              </small>
+              {chart([2, 4, 1][tab])}
+              <div className="between">
+                W27 <small>W32</small> W39
+              </div>
+            </div>
+            {tabs('This year|Split by region|Forecast Q4')}
+            <p>
+              {
+                [
+                  'September brought the strongest growth.',
+                  'North America leads, followed by Europe.',
+                  'At this pace Q4 could reach $1.38M.',
+                ][tab]
+              }
+            </p>
+            {send()}
+          </div>
+        </section>
+
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to New chat</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  ArrowUp,
+} from 'lucide-react'
+
+export default function AssistantOverviewScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function heat(n = 36) {
+    return (
+      <div
+        className="grid"
+        style={{ gridTemplateColumns: 'repeat(' + n + ',1fr)', gap: 3 }}
+      >
+        {Array.from({ length: n * 7 }, (_, i) => (
+          <div
+            key={i}
+            title={'Activity · ' + ((i * 73) % 95) + '%'}
+            style={{
+              aspectRatio: '1.08',
+              borderRadius: 2,
+              background: '#1396fe',
+              opacity:
+                0.12 +
+                Math.abs(Math.cos(i * 22.2) * Math.sin(((i % n) * 3) / n)) *
+                  0.87,
+            }}
+          />
+        ))}
+      </div>
+    )
+  }
+  function stats(labels) {
+    return (
+      <div className="grid" style={{ '--unit': '110px' }}>
+        {labels.split('|').map((item, i) => {
+          let [k, v, d] = item.split(':')
+          return (
+            <div className="box" key={k}>
+              <small>{k}</small>
+              <div className="row wrap">
+                <h2>{v}</h2>
+                <small
+                  style={{
+                    color: d?.startsWith('-') ? 'var(--red)' : 'var(--green)',
+                  }}
+                >
+                  {d}
+                </small>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+  function choose(key, options) {
+    return (
+      <select
+        aria-label={key}
+        value={state[key] ?? options.split('|')[0]}
+        onChange={(e) => put(key, e.target.value)}
+      >
+        {options.split('|').map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    )
+  }
+  function send(hint = 'Ask anything…') {
+    return (
+      <>
+        <div className="stack">
+          {(state.messages || []).map((x, i) => (
+            <div className="stack" key={i}>
+              <div className="box soft" style={{ alignSelf: 'end' }}>
+                {x}
+              </div>
+              <p>{answer(x)}</p>
+            </div>
+          ))}
+        </div>
+        <form
+          className="box stack"
+          style={{ marginTop: 'auto' }}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (state.draft?.trim())
+              setState((s) => ({
+                ...s,
+                draft: '',
+                messages: [...(s.messages || []), s.draft.trim()],
+              }))
+          }}
+        >
+          <input
+            style={{ background: 'transparent' }}
+            aria-label="Message"
+            placeholder={hint}
+            value={state.draft || ''}
+            onChange={(e) => put('draft', e.target.value)}
+          />
+          <div className="row">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => put('tools', !state.tools)}
+            >
+              <Plus size={14} />{' '}
+              {state.tools ? 'Hide tools' : 'Request approval'}
+            </button>
+            <span className="fill" />
+            {choose('Model', 'Auto|Sonnet|GPT')}
+            <button type="submit" aria-label="Send message">
+              <ArrowUp size={14} />
+            </button>
+          </div>
+          {state.tools && (
+            <div className="between">
+              Web search {toggle('Web search', true)} Read files{' '}
+              {toggle('Files')}
+            </div>
+          )}
+        </form>
+      </>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const answer = (x) =>
+    'I’ve added “' +
+    x +
+    '” to the working notes. You can review the updated brief here.'
+  return (
+    <div className="workspace-assistant-overview">
+      <style>{\`.workspace-assistant-overview{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-assistant-overview{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'New chat') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'New chat' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div
+            className="center stack"
+            style={{ justifyContent: 'center', minHeight: '90%' }}
+          >
+            <h1 style={{ textAlign: 'center', marginBottom: 14 }}>
+              ✦　Assistant
+            </h1>
+            <div className="stack">{send('Help me brainstorm ideas for…')}</div>
+            <div className="between">
+              <small>Work in a folder</small>
+              <button onClick={() => put('apps', !state.apps)}>
+                Connect apps
+              </button>
+            </div>
+            {state.apps &&
+              ['Drive', 'Notion', 'Slack'].map((x) => (
+                <div className="between" key={x}>
+                  {x}
+                  {toggle(x)}
+                </div>
+              ))}
+            <div className="grid">
+              <div className="box stack">
+                <b>Activity</b>
+                {heat()}
+                <small>87 chats · 214 files · 38 automations</small>
+              </div>
+              <div className="box stack">
+                <b>Recent chats</b>
+                {[
+                  'Q3 launch messaging',
+                  'Ad hooks for linen overshirt',
+                  'Summer campaign',
+                ].map((x) => (
+                  <button
+                    className="ghost"
+                    key={x}
+                    onClick={() => put('draft', x)}
+                  >
+                    {x}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {stats('Usage:1,284|Files made:18|Chats:36:+12')}
+          </div>
+        </section>
+
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to New chat</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 `},Symbol.toStringTag,{value:"Module"})))})}}));

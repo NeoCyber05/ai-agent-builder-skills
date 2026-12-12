@@ -1,4 +1,4 @@
-System.register([],(function(e,r){"use strict";return{execute:(function(){e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+System.register([],(function(e,t){"use strict";return{execute:(function(){e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { Grid3X3 } from 'lucide-react'
 function Row({ children, ...p }) {
@@ -767,659 +767,659 @@ const styles = /* css */ \`.local-context-window {
   }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import { X } from 'lucide-react'\r
-const colors = [\r
-  '#44adff',\r
-  '#b282ff',\r
-  '#f451a5',\r
-  '#ffad4f',\r
-  '#3bcbba',\r
-  '#65d593',\r
-  '#f77961',\r
-  '#8e97ff',\r
-]\r
-function Badge({ children, color = '#b5b5bb' }) {\r
-  return (\r
-    <span className="chip" style={{ color, background: color + '1a' }}>\r
-      {children}\r
-    </span>\r
-  )\r
-}\r
-function Dot({ i = 0 }) {\r
-  return <span className="mark" style={{ color: colors[i % colors.length] }} />\r
-}\r
-function Detail({ children, close }) {\r
-  return (\r
-    <div className="foot line" role="status">\r
-      <span className="fill">{children}</span>\r
-      <button type="button" aria-label="Close details" onClick={close}>\r
-        <X size="1.2em" />\r
-      </button>\r
-    </div>\r
-  )\r
-}\r
-const rows = [\r
-  [\r
-    'Plan the report',\r
-    'Opus 5.5',\r
-    '0',\r
-    '9',\r
-    '$0.04',\r
-    '4.1k in · 960 out · 3.0s',\r
-  ],\r
-  ['Researcher', 'Gemini', '9', '7', '$0.03', '38.4k in · 1.3k out · 8.5s'],\r
-  [\r
-    'Write the report',\r
-    'Opus 5.5',\r
-    '16',\r
-    '54',\r
-    '$0.25',\r
-    '21.8k in · 5.6k out · 7.5s',\r
-  ],\r
-  ['Reviewer', 'Haiku 5.5', '70', '7', '$0.03', '26k in · 700 out · 3.3s'],\r
-  [\r
-    'Apply review',\r
-    'Sonnet 5.5',\r
-    '77',\r
-    '22',\r
-    '$0.10',\r
-    '24.5k in · 1.9k out · 2.8s',\r
-  ],\r
-  ['Save report', 'Notion', '99', '1', '$0.01', '875ms'],\r
-]\r
-\r
-export default function CostWaterfall() {\r
-  const [selected, select] = useState(-1)\r
-  const [tokens, setTokens] = useState(false)\r
-  return (\r
-    <div className="local-cost-waterfall">\r
-      <style>{styles}</style>\r
-      <div className="surface">\r
-        <div className="line">\r
-          <b>✧ Run cost</b>\r
-          <small className="fill">Report on LLM API prices in 2026</small>\r
-          {['Cost', 'Tokens'].map((s, i) => (\r
-            <button\r
-              type="button"\r
-              key={s}\r
-              className="chip"\r
-              aria-pressed={!!i === tokens}\r
-              onClick={() => setTokens(!!i)}\r
-            >\r
-              {s}\r
-            </button>\r
-          ))}\r
-          <Badge color="#65d593">Done</Badge>\r
-        </div>\r
-        <div className="cols foot head">\r
-          {['TOTAL COST', 'TOTAL TOKENS', 'MOST EXPENSIVE'].map((s, i) => (\r
-            <div key={s}>\r
-              <small>{s}</small>\r
-              <br />\r
-              <b>{['$0.46', '125k', 'Write the report · $0.25'][i]}</b>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        <div className="timeline">\r
-          <div className="line">\r
-            <div className="who" />\r
-            <div\r
-              className="line fill"\r
-              style={{ justifyContent: 'space-between' }}\r
-            >\r
-              {['$0', '$0.20', '$0.40'].map((s) => (\r
-                <small key={s}>{s}</small>\r
-              ))}\r
-            </div>\r
-            <div className="duration" />\r
-          </div>\r
-          {rows.map(([name, label, left, width, time, note], i) => (\r
-            <div key={name} className="lane line">\r
-              <div className="who">\r
-                <Dot i={i} /> {name}\r
-              </div>\r
-              <div className="track">\r
-                <button\r
-                  type="button"\r
-                  className="span"\r
-                  aria-pressed={i === selected}\r
-                  onClick={() => select(i)}\r
-                  title={label + ' · ' + note}\r
-                  style={{\r
-                    left: (tokens ? [0, 4, 36, 58, 79, 99][i] : left) + '%',\r
-                    width: (tokens ? [4, 32, 22, 21, 20, 1][i] : width) + '%',\r
-                    backgroundColor: '#514462',\r
-                    color: '#f2eaff',\r
-                  }}\r
-                >\r
-                  <span>{label}</span>\r
-                </button>\r
-              </div>\r
-              <small className="duration">{time}</small>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        {selected >= 0 && (\r
-          <Detail close={() => select(-1)}>\r
-            <b>{rows[selected][1]}</b> · {rows[selected][5]}\r
-          </Detail>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-const styles = /* css */ \`.local-cost-waterfall {\r
-  width: 100%;\r
-  max-width: 756px;\r
-  margin: auto;\r
-  container-type: inline-size;\r
-  font:\r
-    500 11px/1.4 "Inter Variable",\r
-    Inter,\r
-    Arial,\r
-    sans-serif;\r
-  letter-spacing: -0.022em;\r
-  color: #ececef;\r
-  color-scheme: dark;\r
-  text-align: left;\r
-  --line: #343438;\r
-  --shade: #2b2b2e;\r
-  --gray: #a0a0a6;\r
-  --blue: #57b3ff;\r
-  --green: #64d991;\r
-  --orange: #ffb347;\r
-  --red: #f37077;\r
-  * {\r
-    box-sizing: border-box;\r
-    min-width: 0;\r
-  }\r
-  .surface {\r
-    background: #1d1d20;\r
-    border-radius: 1em;\r
-    padding: 1em;\r
-    border: 1px solid #29292d;\r
-    overflow-wrap: anywhere;\r
-  }\r
-  button,\r
-  input,\r
-  select,\r
-  textarea {\r
-    font: inherit;\r
-    letter-spacing: inherit;\r
-    color: inherit;\r
-    border: none;\r
-    background: transparent;\r
-    padding: 0;\r
-    text-align: inherit;\r
-  }\r
-  button,\r
-  select {\r
-    cursor: pointer;\r
-    border-radius: 0.45em;\r
-  }\r
-  button:enabled:hover,\r
-  button[aria-pressed="true"] {\r
-    background-color: #ffffff12;\r
-    color: white;\r
-  }\r
-  button:disabled {\r
-    opacity: 0.52;\r
-  }\r
-  button:focus-visible,\r
-  input:focus-visible {\r
-    outline: 2px solid var(--blue);\r
-  }\r
-  input:not([type="checkbox"]),\r
-  textarea,\r
-  select {\r
-    background: var(--shade);\r
-    padding: 0.45em 0.7em;\r
-    border-radius: 0.5em;\r
-  }\r
-  svg {\r
-    flex-shrink: 0;\r
-  }\r
-  b,\r
-  strong {\r
-    font-weight: 620;\r
-  }\r
-  small {\r
-    font-size: 0.87em;\r
-    color: var(--gray);\r
-  }\r
-  .line {\r
-    display: flex;\r
-    align-items: center;\r
-    gap: 0.6em;\r
-  }\r
-  .fill {\r
-    flex: 1;\r
-  }\r
-  .chip,\r
-  code,\r
-  kbd {\r
-    display: inline-flex;\r
-    align-items: center;\r
-    gap: 0.4em;\r
-    padding: 0.2em 0.5em;\r
-    border-radius: 0.4em;\r
-    background: var(--shade);\r
-    font-size: 0.88em;\r
-  }\r
-  .cta,\r
-  .cta:enabled:hover {\r
-    background: #f2f2f3;\r
-    color: #151518;\r
-    padding: 0.5em 0.85em;\r
-    font-weight: 600;\r
-  }\r
-  .foot {\r
-    border-top: 1px solid var(--line);\r
-    margin-top: 0.8em;\r
-    padding-top: 0.85em;\r
-  }\r
-  .head {\r
-    margin-bottom: 0.85em;\r
-  }\r
-  .meter i {\r
-    display: block;\r
-    height: 100%;\r
-    border-radius: inherit;\r
-  }\r
-  .cols {\r
-    display: grid;\r
-    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));\r
-    gap: 0.8em;\r
-  }\r
-  .mark {\r
-    display: inline-block;\r
-    flex-shrink: 0;\r
-    width: 0.68em;\r
-    height: 0.68em;\r
-    border-radius: 2px;\r
-    background: currentColor;\r
-  }\r
-  @container (max-width:440px) {\r
-    .surface {\r
-      font-size: min(11px, 4cqw);\r
-      padding: 0.8em;\r
-    }\r
-    .line {\r
-      gap: 0.4em;\r
-    }\r
-    .cols {\r
-      gap: 0.4em;\r
-    }\r
-  }\r
-  .timeline {\r
-    font-size: min(11px, 2.8cqw);\r
-  }\r
-  .who {\r
-    width: 20%;\r
-  }\r
-  .duration {\r
-    width: 10%;\r
-    text-align: right;\r
-  }\r
-  .lane {\r
-    border-bottom: 1px solid #36363a;\r
-  }\r
-  .track {\r
-    position: relative;\r
-    flex: 1;\r
-    height: 3.45em;\r
-    background: repeating-linear-gradient(\r
-      90deg,\r
-      #36363a 0 1px,\r
-      transparent 1px 25%\r
-    );\r
-  }\r
-  .span {\r
-    position: absolute;\r
-    top: 20%;\r
-    height: 60%;\r
-    border: 1px solid currentColor;\r
-    border-radius: 0.35em;\r
-    white-space: nowrap;\r
-    overflow: hidden;\r
-    text-overflow: ellipsis;\r
-    padding: 0 0.45em;\r
-    font-size: 0.91em;\r
-  }\r
-  .span span {\r
-    color: #ededf2;\r
-  }\r
-  .span[aria-pressed="true"] {\r
-    outline: 1px solid currentColor;\r
-  }\r
-  .who {\r
-    width: 31%;\r
-  }\r
-  .duration {\r
-    width: 22%;\r
-  }\r
-  .span {\r
-    padding: 0;\r
-    height: 41%;\r
-    top: 29%;\r
-    font-size: 0;\r
-  }\r
-  .track {\r
-    height: 3em;\r
-  }\r
-  .lane {\r
-    border: 0;\r
-  }\r
-}\r
-\`\r
-`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import { X } from 'lucide-react'\r
-const colors = [\r
-  '#44adff',\r
-  '#b282ff',\r
-  '#f451a5',\r
-  '#ffad4f',\r
-  '#3bcbba',\r
-  '#65d593',\r
-  '#f77961',\r
-  '#8e97ff',\r
-]\r
-function Dot({ i = 0 }) {\r
-  return <span className="mark" style={{ color: colors[i % colors.length] }} />\r
-}\r
-function Detail({ children, close }) {\r
-  return (\r
-    <div className="foot line" role="status">\r
-      <span className="fill">{children}</span>\r
-      <button type="button" aria-label="Close details" onClick={close}>\r
-        <X size="1.2em" />\r
-      </button>\r
-    </div>\r
-  )\r
-}\r
-const rows = [\r
-  ['Planner', 'Plan', '0', '9', '11s', 'Issue plan'],\r
-  ['Researcher', 'Research', '9', '14', '17s', 'Read brief'],\r
-  ['Coder', 'Write fix', '20', '33', '40s', 'Implementation'],\r
-  ['Linter', 'Lint', '52', '9', '11s', 'Static checks'],\r
-  ['Test Runner', 'Run tests', '58', '20', '24s', 'Test suite'],\r
-  ['Writer', 'Draft changelog', '9', '33', '40s', 'Release summary'],\r
-  ['Translator', 'Translate', '42', '18', '22s', 'Localize summary'],\r
-  ['Screenshot Bot', 'Screenshots', '60', '20', '24s', 'Verify UI'],\r
-  ['Reviewer', 'Review', '80', '18', '22s', 'Final approval'],\r
-]\r
-\r
-export default function CriticalPath() {\r
-  const [selected, select] = useState(-1)\r
-  const [saved, save] = useState(0)\r
-  return (\r
-    <div className="local-critical-path">\r
-      <style>{styles}</style>\r
-      <div className="surface">\r
-        <div className="line">\r
-          <div>\r
-            <b>Ship v2.4</b>\r
-            <br />\r
-            <small>Critical path · 8 spans · {126 - saved}s vs 126s</small>\r
-          </div>\r
-          <button type="button" className="end" onClick={() => save(0)}>\r
-            ↻ Reset\r
-          </button>\r
-        </div>\r
-        <div className="timeline">\r
-          <div className="line">\r
-            <div className="who" />\r
-            <div\r
-              className="line fill"\r
-              style={{ justifyContent: 'space-between' }}\r
-            >\r
-              {['0s', '30s', '1m', '1m 30s', '2m'].map((s) => (\r
-                <small key={s}>{s}</small>\r
-              ))}\r
-            </div>\r
-            <div className="duration" />\r
-          </div>\r
-          {rows.map(([name, label, left, width, time, note], i) => (\r
-            <div key={name} className="lane line">\r
-              <div className="who">\r
-                <Dot i={i} /> {name}\r
-              </div>\r
-              <div className="track">\r
-                <button\r
-                  type="button"\r
-                  className="span"\r
-                  aria-pressed={i === selected}\r
-                  onClick={() => select(i)}\r
-                  title={label + ' · ' + note}\r
-                  style={{\r
-                    color: colors[i % 8],\r
-                    backgroundColor: colors[i % 8] + '21',\r
-                    width: (i === 6 ? 18 - saved / 1.22 : width) + '%',\r
-                    left: (i > 6 ? Number(left) - saved / 1.22 : left) + '%',\r
-                  }}\r
-                >\r
-                  <span>{label}</span>\r
-                </button>\r
-              </div>\r
-              <small className="duration">{time}</small>\r
-            </div>\r
-          ))}\r
-        </div>\r
-        <label className="line foot">\r
-          Shorten translation{' '}\r
-          <input\r
-            type="range"\r
-            value={saved}\r
-            min="0"\r
-            max="20"\r
-            onChange={(e) => save(+e.target.value)}\r
-          />\r
-          Save {saved}s\r
-        </label>\r
-        {selected >= 0 && (\r
-          <Detail close={() => select(-1)}>\r
-            <b>{rows[selected][1]}</b> · {rows[selected][5]}\r
-          </Detail>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-const styles = /* css */ \`.local-critical-path {\r
-  width: 100%;\r
-  max-width: 655px;\r
-  margin: auto;\r
-  container-type: inline-size;\r
-  font:\r
-    500 11px/1.4 "Inter Variable",\r
-    Inter,\r
-    Arial,\r
-    sans-serif;\r
-  letter-spacing: -0.022em;\r
-  color: #ececef;\r
-  color-scheme: dark;\r
-  text-align: left;\r
-  --line: #343438;\r
-  --shade: #2b2b2e;\r
-  --gray: #a0a0a6;\r
-  --blue: #57b3ff;\r
-  --green: #64d991;\r
-  --orange: #ffb347;\r
-  --red: #f37077;\r
-  * {\r
-    box-sizing: border-box;\r
-    min-width: 0;\r
-  }\r
-  .surface {\r
-    background: #1d1d20;\r
-    border-radius: 1em;\r
-    padding: 1em;\r
-    border: 1px solid #29292d;\r
-    overflow-wrap: anywhere;\r
-  }\r
-  button,\r
-  input,\r
-  select,\r
-  textarea {\r
-    font: inherit;\r
-    letter-spacing: inherit;\r
-    color: inherit;\r
-    border: none;\r
-    background: transparent;\r
-    padding: 0;\r
-    text-align: inherit;\r
-  }\r
-  button,\r
-  select {\r
-    cursor: pointer;\r
-    border-radius: 0.45em;\r
-  }\r
-  button:enabled:hover,\r
-  button[aria-pressed="true"] {\r
-    background-color: #ffffff12;\r
-    color: white;\r
-  }\r
-  button:disabled {\r
-    opacity: 0.52;\r
-  }\r
-  button:focus-visible,\r
-  input:focus-visible {\r
-    outline: 2px solid var(--blue);\r
-  }\r
-  input:not([type="checkbox"]),\r
-  textarea,\r
-  select {\r
-    background: var(--shade);\r
-    padding: 0.45em 0.7em;\r
-    border-radius: 0.5em;\r
-  }\r
-  svg {\r
-    flex-shrink: 0;\r
-  }\r
-  b,\r
-  strong {\r
-    font-weight: 620;\r
-  }\r
-  small {\r
-    font-size: 0.87em;\r
-    color: var(--gray);\r
-  }\r
-  .line {\r
-    display: flex;\r
-    align-items: center;\r
-    gap: 0.6em;\r
-  }\r
-  .fill {\r
-    flex: 1;\r
-  }\r
-  .end {\r
-    margin-left: auto;\r
-  }\r
-  .chip,\r
-  code,\r
-  kbd {\r
-    display: inline-flex;\r
-    align-items: center;\r
-    gap: 0.4em;\r
-    padding: 0.2em 0.5em;\r
-    border-radius: 0.4em;\r
-    background: var(--shade);\r
-    font-size: 0.88em;\r
-  }\r
-  .cta,\r
-  .cta:enabled:hover {\r
-    background: #f2f2f3;\r
-    color: #151518;\r
-    padding: 0.5em 0.85em;\r
-    font-weight: 600;\r
-  }\r
-  .foot {\r
-    border-top: 1px solid var(--line);\r
-    margin-top: 0.8em;\r
-    padding-top: 0.85em;\r
-  }\r
-  .meter i {\r
-    display: block;\r
-    height: 100%;\r
-    border-radius: inherit;\r
-  }\r
-  .cols {\r
-    display: grid;\r
-    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));\r
-    gap: 0.8em;\r
-  }\r
-  .mark {\r
-    display: inline-block;\r
-    flex-shrink: 0;\r
-    width: 0.68em;\r
-    height: 0.68em;\r
-    border-radius: 2px;\r
-    background: currentColor;\r
-  }\r
-  @container (max-width:440px) {\r
-    .surface {\r
-      font-size: min(11px, 4cqw);\r
-      padding: 0.8em;\r
-    }\r
-    .line {\r
-      gap: 0.4em;\r
-    }\r
-    .cols {\r
-      gap: 0.4em;\r
-    }\r
-  }\r
-  .timeline {\r
-    font-size: min(11px, 2.8cqw);\r
-  }\r
-  .who {\r
-    width: 20%;\r
-  }\r
-  .duration {\r
-    width: 10%;\r
-    text-align: right;\r
-  }\r
-  .lane {\r
-    border-bottom: 1px solid #36363a;\r
-  }\r
-  .track {\r
-    position: relative;\r
-    flex: 1;\r
-    height: 3.45em;\r
-    background: repeating-linear-gradient(\r
-      90deg,\r
-      #36363a 0 1px,\r
-      transparent 1px 25%\r
-    );\r
-  }\r
-  .span {\r
-    position: absolute;\r
-    top: 20%;\r
-    height: 60%;\r
-    border: 1px solid currentColor;\r
-    border-radius: 0.35em;\r
-    white-space: nowrap;\r
-    overflow: hidden;\r
-    text-overflow: ellipsis;\r
-    padding: 0 0.45em;\r
-    font-size: 0.91em;\r
-  }\r
-  .span span {\r
-    color: #ededf2;\r
-  }\r
-  .span[aria-pressed="true"] {\r
-    outline: 1px solid currentColor;\r
-  }\r
-  .track {\r
-    height: 2.65em;\r
-  }\r
-  .span {\r
-    font-size: 0.85em;\r
-  }\r
-}\r
-\`\r
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { X } from 'lucide-react'
+const colors = [
+  '#44adff',
+  '#b282ff',
+  '#f451a5',
+  '#ffad4f',
+  '#3bcbba',
+  '#65d593',
+  '#f77961',
+  '#8e97ff',
+]
+function Badge({ children, color = '#b5b5bb' }) {
+  return (
+    <span className="chip" style={{ color, background: color + '1a' }}>
+      {children}
+    </span>
+  )
+}
+function Dot({ i = 0 }) {
+  return <span className="mark" style={{ color: colors[i % colors.length] }} />
+}
+function Detail({ children, close }) {
+  return (
+    <div className="foot line" role="status">
+      <span className="fill">{children}</span>
+      <button type="button" aria-label="Close details" onClick={close}>
+        <X size="1.2em" />
+      </button>
+    </div>
+  )
+}
+const rows = [
+  [
+    'Plan the report',
+    'Opus 5.5',
+    '0',
+    '9',
+    '$0.04',
+    '4.1k in · 960 out · 3.0s',
+  ],
+  ['Researcher', 'Gemini', '9', '7', '$0.03', '38.4k in · 1.3k out · 8.5s'],
+  [
+    'Write the report',
+    'Opus 5.5',
+    '16',
+    '54',
+    '$0.25',
+    '21.8k in · 5.6k out · 7.5s',
+  ],
+  ['Reviewer', 'Haiku 5.5', '70', '7', '$0.03', '26k in · 700 out · 3.3s'],
+  [
+    'Apply review',
+    'Sonnet 5.5',
+    '77',
+    '22',
+    '$0.10',
+    '24.5k in · 1.9k out · 2.8s',
+  ],
+  ['Save report', 'Notion', '99', '1', '$0.01', '875ms'],
+]
+
+export default function CostWaterfall() {
+  const [selected, select] = useState(-1)
+  const [tokens, setTokens] = useState(false)
+  return (
+    <div className="local-cost-waterfall">
+      <style>{styles}</style>
+      <div className="surface">
+        <div className="line">
+          <b>✧ Run cost</b>
+          <small className="fill">Report on LLM API prices in 2026</small>
+          {['Cost', 'Tokens'].map((s, i) => (
+            <button
+              type="button"
+              key={s}
+              className="chip"
+              aria-pressed={!!i === tokens}
+              onClick={() => setTokens(!!i)}
+            >
+              {s}
+            </button>
+          ))}
+          <Badge color="#65d593">Done</Badge>
+        </div>
+        <div className="cols foot head">
+          {['TOTAL COST', 'TOTAL TOKENS', 'MOST EXPENSIVE'].map((s, i) => (
+            <div key={s}>
+              <small>{s}</small>
+              <br />
+              <b>{['$0.46', '125k', 'Write the report · $0.25'][i]}</b>
+            </div>
+          ))}
+        </div>
+        <div className="timeline">
+          <div className="line">
+            <div className="who" />
+            <div
+              className="line fill"
+              style={{ justifyContent: 'space-between' }}
+            >
+              {['$0', '$0.20', '$0.40'].map((s) => (
+                <small key={s}>{s}</small>
+              ))}
+            </div>
+            <div className="duration" />
+          </div>
+          {rows.map(([name, label, left, width, time, note], i) => (
+            <div key={name} className="lane line">
+              <div className="who">
+                <Dot i={i} /> {name}
+              </div>
+              <div className="track">
+                <button
+                  type="button"
+                  className="span"
+                  aria-pressed={i === selected}
+                  onClick={() => select(i)}
+                  title={label + ' · ' + note}
+                  style={{
+                    left: (tokens ? [0, 4, 36, 58, 79, 99][i] : left) + '%',
+                    width: (tokens ? [4, 32, 22, 21, 20, 1][i] : width) + '%',
+                    backgroundColor: '#514462',
+                    color: '#f2eaff',
+                  }}
+                >
+                  <span>{label}</span>
+                </button>
+              </div>
+              <small className="duration">{time}</small>
+            </div>
+          ))}
+        </div>
+        {selected >= 0 && (
+          <Detail close={() => select(-1)}>
+            <b>{rows[selected][1]}</b> · {rows[selected][5]}
+          </Detail>
+        )}
+      </div>
+    </div>
+  )
+}
+const styles = /* css */ \`.local-cost-waterfall {
+  width: 100%;
+  max-width: 756px;
+  margin: auto;
+  container-type: inline-size;
+  font:
+    500 11px/1.4 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.022em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #343438;
+  --shade: #2b2b2e;
+  --gray: #a0a0a6;
+  --blue: #57b3ff;
+  --green: #64d991;
+  --orange: #ffb347;
+  --red: #f37077;
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    background: #1d1d20;
+    border-radius: 1em;
+    padding: 1em;
+    border: 1px solid #29292d;
+    overflow-wrap: anywhere;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: none;
+    background: transparent;
+    padding: 0;
+    text-align: inherit;
+  }
+  button,
+  select {
+    cursor: pointer;
+    border-radius: 0.45em;
+  }
+  button:enabled:hover,
+  button[aria-pressed="true"] {
+    background-color: #ffffff12;
+    color: white;
+  }
+  button:disabled {
+    opacity: 0.52;
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--blue);
+  }
+  input:not([type="checkbox"]),
+  textarea,
+  select {
+    background: var(--shade);
+    padding: 0.45em 0.7em;
+    border-radius: 0.5em;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  b,
+  strong {
+    font-weight: 620;
+  }
+  small {
+    font-size: 0.87em;
+    color: var(--gray);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .fill {
+    flex: 1;
+  }
+  .chip,
+  code,
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.2em 0.5em;
+    border-radius: 0.4em;
+    background: var(--shade);
+    font-size: 0.88em;
+  }
+  .cta,
+  .cta:enabled:hover {
+    background: #f2f2f3;
+    color: #151518;
+    padding: 0.5em 0.85em;
+    font-weight: 600;
+  }
+  .foot {
+    border-top: 1px solid var(--line);
+    margin-top: 0.8em;
+    padding-top: 0.85em;
+  }
+  .head {
+    margin-bottom: 0.85em;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
+    gap: 0.8em;
+  }
+  .mark {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.68em;
+    height: 0.68em;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  @container (max-width:440px) {
+    .surface {
+      font-size: min(11px, 4cqw);
+      padding: 0.8em;
+    }
+    .line {
+      gap: 0.4em;
+    }
+    .cols {
+      gap: 0.4em;
+    }
+  }
+  .timeline {
+    font-size: min(11px, 2.8cqw);
+  }
+  .who {
+    width: 20%;
+  }
+  .duration {
+    width: 10%;
+    text-align: right;
+  }
+  .lane {
+    border-bottom: 1px solid #36363a;
+  }
+  .track {
+    position: relative;
+    flex: 1;
+    height: 3.45em;
+    background: repeating-linear-gradient(
+      90deg,
+      #36363a 0 1px,
+      transparent 1px 25%
+    );
+  }
+  .span {
+    position: absolute;
+    top: 20%;
+    height: 60%;
+    border: 1px solid currentColor;
+    border-radius: 0.35em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 0.45em;
+    font-size: 0.91em;
+  }
+  .span span {
+    color: #ededf2;
+  }
+  .span[aria-pressed="true"] {
+    outline: 1px solid currentColor;
+  }
+  .who {
+    width: 31%;
+  }
+  .duration {
+    width: 22%;
+  }
+  .span {
+    padding: 0;
+    height: 41%;
+    top: 29%;
+    font-size: 0;
+  }
+  .track {
+    height: 3em;
+  }
+  .lane {
+    border: 0;
+  }
+}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { X } from 'lucide-react'
+const colors = [
+  '#44adff',
+  '#b282ff',
+  '#f451a5',
+  '#ffad4f',
+  '#3bcbba',
+  '#65d593',
+  '#f77961',
+  '#8e97ff',
+]
+function Dot({ i = 0 }) {
+  return <span className="mark" style={{ color: colors[i % colors.length] }} />
+}
+function Detail({ children, close }) {
+  return (
+    <div className="foot line" role="status">
+      <span className="fill">{children}</span>
+      <button type="button" aria-label="Close details" onClick={close}>
+        <X size="1.2em" />
+      </button>
+    </div>
+  )
+}
+const rows = [
+  ['Planner', 'Plan', '0', '9', '11s', 'Issue plan'],
+  ['Researcher', 'Research', '9', '14', '17s', 'Read brief'],
+  ['Coder', 'Write fix', '20', '33', '40s', 'Implementation'],
+  ['Linter', 'Lint', '52', '9', '11s', 'Static checks'],
+  ['Test Runner', 'Run tests', '58', '20', '24s', 'Test suite'],
+  ['Writer', 'Draft changelog', '9', '33', '40s', 'Release summary'],
+  ['Translator', 'Translate', '42', '18', '22s', 'Localize summary'],
+  ['Screenshot Bot', 'Screenshots', '60', '20', '24s', 'Verify UI'],
+  ['Reviewer', 'Review', '80', '18', '22s', 'Final approval'],
+]
+
+export default function CriticalPath() {
+  const [selected, select] = useState(-1)
+  const [saved, save] = useState(0)
+  return (
+    <div className="local-critical-path">
+      <style>{styles}</style>
+      <div className="surface">
+        <div className="line">
+          <div>
+            <b>Ship v2.4</b>
+            <br />
+            <small>Critical path · 8 spans · {126 - saved}s vs 126s</small>
+          </div>
+          <button type="button" className="end" onClick={() => save(0)}>
+            ↻ Reset
+          </button>
+        </div>
+        <div className="timeline">
+          <div className="line">
+            <div className="who" />
+            <div
+              className="line fill"
+              style={{ justifyContent: 'space-between' }}
+            >
+              {['0s', '30s', '1m', '1m 30s', '2m'].map((s) => (
+                <small key={s}>{s}</small>
+              ))}
+            </div>
+            <div className="duration" />
+          </div>
+          {rows.map(([name, label, left, width, time, note], i) => (
+            <div key={name} className="lane line">
+              <div className="who">
+                <Dot i={i} /> {name}
+              </div>
+              <div className="track">
+                <button
+                  type="button"
+                  className="span"
+                  aria-pressed={i === selected}
+                  onClick={() => select(i)}
+                  title={label + ' · ' + note}
+                  style={{
+                    color: colors[i % 8],
+                    backgroundColor: colors[i % 8] + '21',
+                    width: (i === 6 ? 18 - saved / 1.22 : width) + '%',
+                    left: (i > 6 ? Number(left) - saved / 1.22 : left) + '%',
+                  }}
+                >
+                  <span>{label}</span>
+                </button>
+              </div>
+              <small className="duration">{time}</small>
+            </div>
+          ))}
+        </div>
+        <label className="line foot">
+          Shorten translation{' '}
+          <input
+            type="range"
+            value={saved}
+            min="0"
+            max="20"
+            onChange={(e) => save(+e.target.value)}
+          />
+          Save {saved}s
+        </label>
+        {selected >= 0 && (
+          <Detail close={() => select(-1)}>
+            <b>{rows[selected][1]}</b> · {rows[selected][5]}
+          </Detail>
+        )}
+      </div>
+    </div>
+  )
+}
+const styles = /* css */ \`.local-critical-path {
+  width: 100%;
+  max-width: 655px;
+  margin: auto;
+  container-type: inline-size;
+  font:
+    500 11px/1.4 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.022em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #343438;
+  --shade: #2b2b2e;
+  --gray: #a0a0a6;
+  --blue: #57b3ff;
+  --green: #64d991;
+  --orange: #ffb347;
+  --red: #f37077;
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    background: #1d1d20;
+    border-radius: 1em;
+    padding: 1em;
+    border: 1px solid #29292d;
+    overflow-wrap: anywhere;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: none;
+    background: transparent;
+    padding: 0;
+    text-align: inherit;
+  }
+  button,
+  select {
+    cursor: pointer;
+    border-radius: 0.45em;
+  }
+  button:enabled:hover,
+  button[aria-pressed="true"] {
+    background-color: #ffffff12;
+    color: white;
+  }
+  button:disabled {
+    opacity: 0.52;
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--blue);
+  }
+  input:not([type="checkbox"]),
+  textarea,
+  select {
+    background: var(--shade);
+    padding: 0.45em 0.7em;
+    border-radius: 0.5em;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  b,
+  strong {
+    font-weight: 620;
+  }
+  small {
+    font-size: 0.87em;
+    color: var(--gray);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .fill {
+    flex: 1;
+  }
+  .end {
+    margin-left: auto;
+  }
+  .chip,
+  code,
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.2em 0.5em;
+    border-radius: 0.4em;
+    background: var(--shade);
+    font-size: 0.88em;
+  }
+  .cta,
+  .cta:enabled:hover {
+    background: #f2f2f3;
+    color: #151518;
+    padding: 0.5em 0.85em;
+    font-weight: 600;
+  }
+  .foot {
+    border-top: 1px solid var(--line);
+    margin-top: 0.8em;
+    padding-top: 0.85em;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
+    gap: 0.8em;
+  }
+  .mark {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.68em;
+    height: 0.68em;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  @container (max-width:440px) {
+    .surface {
+      font-size: min(11px, 4cqw);
+      padding: 0.8em;
+    }
+    .line {
+      gap: 0.4em;
+    }
+    .cols {
+      gap: 0.4em;
+    }
+  }
+  .timeline {
+    font-size: min(11px, 2.8cqw);
+  }
+  .who {
+    width: 20%;
+  }
+  .duration {
+    width: 10%;
+    text-align: right;
+  }
+  .lane {
+    border-bottom: 1px solid #36363a;
+  }
+  .track {
+    position: relative;
+    flex: 1;
+    height: 3.45em;
+    background: repeating-linear-gradient(
+      90deg,
+      #36363a 0 1px,
+      transparent 1px 25%
+    );
+  }
+  .span {
+    position: absolute;
+    top: 20%;
+    height: 60%;
+    border: 1px solid currentColor;
+    border-radius: 0.35em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 0.45em;
+    font-size: 0.91em;
+  }
+  .span span {
+    color: #ededf2;
+  }
+  .span[aria-pressed="true"] {
+    outline: 1px solid currentColor;
+  }
+  .track {
+    height: 2.65em;
+  }
+  .span {
+    font-size: 0.85em;
+  }
+}
+\`
 `},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 const marks = {

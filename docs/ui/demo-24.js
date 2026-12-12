@@ -1,4 +1,4 @@
-System.register(["./runtime.js"],(function(v,re){"use strict";var m,e,N,_,T;return{setters:[w=>{m=w.r,e=w.j,N=w.e,_=w.m,T=w.a1}],execute:(function(){const w=`.demo-running-now {
+System.register(["./runtime.js"],(function(v,re){"use strict";var m,e,N,_,T;return{setters:[w=>{m=w.r,e=w.j,N=w.e,_=w.m,T=w.a8}],execute:(function(){const w=`.demo-running-now {
   container-type: inline-size;
   color-scheme: dark;
   max-width: 510px;

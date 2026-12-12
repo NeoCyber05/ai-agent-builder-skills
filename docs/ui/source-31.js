@@ -1,275 +1,275 @@
-System.register([],(function(e,r){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  FileText,\r
-} from 'lucide-react'\r
-\r
-export default function AppShellScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function search(label = 'Search…') {\r
-    return (\r
-      <input\r
-        type="search"\r
-        style={{ width: 175 }}\r
-        placeholder={label}\r
-        aria-label={label}\r
-        value={state.query || ''}\r
-        onChange={(e) => put('query', e.target.value)}\r
-      />\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-\r
-  return (\r
-    <div className="workspace-app-shell">\r
-      <style>{\`.workspace-app-shell{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-&:has(.hidden) .details{display:none}}[data-theme=light] .workspace-app-shell{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'New chat') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'New chat' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body workspace">\r
-          <div className={state.hidden ? 'bar hidden' : 'bar'}>\r
-            New chat{' '}\r
-            <button onClick={() => put('hidden', !state.hidden)}>\r
-              <PanelLeft size={14} /> Tools\r
-            </button>\r
-          </div>\r
-          <div\r
-            style={{\r
-              display: 'grid',\r
-              placeContent: 'center',\r
-              height: '86%',\r
-              textAlign: 'center',\r
-            }}\r
-          >\r
-            <div>\r
-              <FileText size={25} />\r
-              <h2>{state.tool || 'Your page goes here'}</h2>\r
-              <p className="sub">\r
-                {state.tool\r
-                  ? 'Acme / ' + state.tool\r
-                  : 'This shell brings both sidebars and the scroll container.'}\r
-              </p>\r
-              {state.tool && (\r
-                <button onClick={() => put('tool', null)}>Close</button>\r
-              )}\r
-            </div>\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <div className="between">\r
-            New tab{' '}\r
-            <button\r
-              onClick={() => put('hidden', true)}\r
-              aria-label="Close tools"\r
-            >\r
-              <X size={14} />\r
-            </button>\r
-          </div>\r
-          {search('Search or enter URL')}\r
-          {['Tools', 'Suggested'].map((x, i) => (\r
-            <div key={x}>\r
-              <small>{x}</small>\r
-              {(i\r
-                ? [\r
-                    'GEO: Generative Engine Optimization',\r
-                    'Design tokens · naming guide',\r
-                    'Q3 launch checklist',\r
-                    'Q3 launch budget',\r
-                  ]\r
-                : ['Terminal', 'Browser', 'Notes']\r
-              )\r
-                .filter(matches)\r
-                .map((s, j) => (\r
-                  <button\r
-                    className="item"\r
-                    key={s}\r
-                    onClick={() => put('tool', s)}\r
-                  >\r
-                    {mark(s, j)}\r
-                    {s}\r
-                  </button>\r
-                ))}\r
-            </div>\r
-          ))}\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to New chat</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
+System.register([],(function(e,t){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  FileText,
+} from 'lucide-react'
+
+export default function AppShellScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function search(label = 'Search…') {
+    return (
+      <input
+        type="search"
+        style={{ width: 175 }}
+        placeholder={label}
+        aria-label={label}
+        value={state.query || ''}
+        onChange={(e) => put('query', e.target.value)}
+      />
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+
+  return (
+    <div className="workspace-app-shell">
+      <style>{\`.workspace-app-shell{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+&:has(.hidden) .details{display:none}}[data-theme=light] .workspace-app-shell{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'New chat') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'New chat' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body workspace">
+          <div className={state.hidden ? 'bar hidden' : 'bar'}>
+            New chat{' '}
+            <button onClick={() => put('hidden', !state.hidden)}>
+              <PanelLeft size={14} /> Tools
+            </button>
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              placeContent: 'center',
+              height: '86%',
+              textAlign: 'center',
+            }}
+          >
+            <div>
+              <FileText size={25} />
+              <h2>{state.tool || 'Your page goes here'}</h2>
+              <p className="sub">
+                {state.tool
+                  ? 'Acme / ' + state.tool
+                  : 'This shell brings both sidebars and the scroll container.'}
+              </p>
+              {state.tool && (
+                <button onClick={() => put('tool', null)}>Close</button>
+              )}
+            </div>
+          </div>
+        </section>
+        <aside className="details stack">
+          <div className="between">
+            New tab{' '}
+            <button
+              onClick={() => put('hidden', true)}
+              aria-label="Close tools"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          {search('Search or enter URL')}
+          {['Tools', 'Suggested'].map((x, i) => (
+            <div key={x}>
+              <small>{x}</small>
+              {(i
+                ? [
+                    'GEO: Generative Engine Optimization',
+                    'Design tokens · naming guide',
+                    'Q3 launch checklist',
+                    'Q3 launch budget',
+                  ]
+                : ['Terminal', 'Browser', 'Notes']
+              )
+                .filter(matches)
+                .map((s, j) => (
+                  <button
+                    className="item"
+                    key={s}
+                    onClick={() => put('tool', s)}
+                  >
+                    {mark(s, j)}
+                    {s}
+                  </button>
+                ))}
+            </div>
+          ))}
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to New chat</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 `},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import {
@@ -674,1007 +674,1007 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-} from 'lucide-react'\r
-\r
-export default function EvalsScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function meter(value, i = 0) {\r
-    return (\r
-      <div className="rail">\r
-        <span\r
-          style={{ width: value + '%', background: colors[i % colors.length] }}\r
-        />\r
-      </div>\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function chart(n = 1, h = 165) {\r
-    return (\r
-      <svg\r
-        width="100%"\r
-        height={h}\r
-        viewBox="0 0 600 180"\r
-        preserveAspectRatio="none"\r
-        role="img"\r
-        aria-label="Weekly trend"\r
-      >\r
-        {[30, 75, 120, 165].map((y) => (\r
-          <path\r
-            key={y}\r
-            d={'M0 ' + y + 'H600'}\r
-            stroke="var(--line)"\r
-            strokeWidth=".7"\r
-          />\r
-        ))}\r
-        {Array.from({ length: n }, (_, i) => {\r
-          let points = Array.from({ length: 13 }, (_, j) =>\r
-            [\r
-              j * 50,\r
-              Math.min(\r
-                170,\r
-                Math.max(\r
-                  8,\r
-                  (n === 1 ? 148 : 46 + i * 27) -\r
-                    j * (n === 1 ? 9 : 1.7) +\r
-                    Math.sin(j * 0.84 + i * 2) * 12 +\r
-                    Math.cos(j * 2.1) * 5 +\r
-                    (state.tab || 0) * Math.cos(j) * 8,\r
-                ),\r
-              ),\r
-            ].join(','),\r
-          ).join(' ')\r
-          return (\r
-            <g key={i}>\r
-              <polygon\r
-                points={'0,180 ' + points + ' 600,180'}\r
-                fill={colors[i]}\r
-                opacity={n === 1 ? 0.08 : 0.025}\r
-              />\r
-              <polyline\r
-                points={points}\r
-                stroke={colors[i]}\r
-                strokeWidth="1.55"\r
-                fill="none"\r
-              />\r
-            </g>\r
-          )\r
-        })}\r
-      </svg>\r
-    )\r
-  }\r
-  function stats(labels) {\r
-    return (\r
-      <div className="grid" style={{ '--unit': '110px' }}>\r
-        {labels.split('|').map((item, i) => {\r
-          let [k, v, d] = item.split(':')\r
-          return (\r
-            <div className="box" key={k}>\r
-              <small>{k}</small>\r
-              <div className="row wrap">\r
-                <h2>{v}</h2>\r
-                <small\r
-                  style={{\r
-                    color: d?.startsWith('-') ? 'var(--red)' : 'var(--green)',\r
-                  }}\r
-                >\r
-                  {d}\r
-                </small>\r
-              </div>\r
-            </div>\r
-          )\r
-        })}\r
-      </div>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Where is my order?|Can I get a refund?|How do I change my address?|My invoice shows the wrong VAT|The app crashes when I upload|How do I add team members?'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  return (\r
-    <div className="workspace-evals">\r
-      <style>{\`.workspace-evals{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-evals{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Home|Chat|Evals|Datasets|Analytics|#Prompts|Support reply|Ticket triage'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={(state.nav || 'Evals') === x ? 'active' : 'ghost'}\r
-                  onClick={() => put('nav', x === 'Evals' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="bar">\r
-            <b>Evals / Support reply prompt</b>\r
-            <button className="primary" onClick={() => put('ran', true)}>\r
-              {state.ran ? 'Completed' : 'Run eval'}\r
-            </button>\r
-          </div>\r
-          <div className="stack ">\r
-            {stats(\r
-              'Pass rate:92%:+4%|Avg score:4.6:+0.3|Latency p50:1.2s:+0.2s|Cost per 1k runs:$1.84:-4%',\r
-            )}\r
-            <div className="row wrap">\r
-              <div className="box fill">\r
-                <small>Pass rate by version</small>\r
-                <h1>92%</h1>\r
-                {chart(1, 150)}\r
-                <div className="between">\r
-                  <small>v1</small>\r
-                  <small>v12</small>\r
-                </div>\r
-              </div>\r
-              <div className="box stack" style={{ width: '32%' }}>\r
-                <b>Changes in v12</b>\r
-                <p>\r
-                  Whenever a customer asks about a purchase,{' '}\r
-                  <span style={{ color: 'var(--green)' }}>\r
-                    cite the order number\r
-                  </span>{' '}\r
-                  and the expected delivery date.{' '}\r
-                  <del style={{ color: 'var(--red)' }}>Apologize first.</del>\r
-                </p>\r
-                <button onClick={() => put('accept', !state.accept)}>\r
-                  {state.accept ? 'Accepted' : 'Accept all'}\r
-                </button>\r
-              </div>\r
-            </div>\r
-            <div className="between">\r
-              <h3>Test cases</h3>\r
-              {tabs('All|Pass|Partial|Fail')}\r
-            </div>\r
-            <div className="list">\r
-              {data.map((x, j) =>\r
-                tab &&\r
-                tab !== (state.ran ? 1 : [1, 1, 1, 2, 1, 3][j]) ? null : (\r
-                  <button\r
-                    key={x}\r
-                    className={'item ' + (state.selected === j ? 'active' : '')}\r
-                    onClick={() => {\r
-                      put('selected', j)\r
-                      notify(x + ' · ' + (80 - j * 9) + ' runs in this period')\r
-                    }}\r
-                  >\r
-                    {mark(x, j)}\r
-                    <span className="fill">{x}</span>\r
-                    <div className="fill">{meter(91 - j * 13, j)}</div>\r
-                    {pill(\r
-                      state.ran\r
-                        ? 'Pass'\r
-                        : ['Pass', 'Pass', 'Pass', 'Partial', 'Pass', 'Fail'][\r
-                            j\r
-                          ],\r
-                      state.ran || j < 3 ? 2 : 3,\r
-                    )}\r
-                  </button>\r
-                ),\r
-              )}\r
-            </div>\r
-          </div>\r
-        </section>\r
-\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Evals</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  FileText,\r
-} from 'lucide-react'\r
-\r
-export default function FilesScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function search(label = 'Search…') {\r
-    return (\r
-      <input\r
-        type="search"\r
-        style={{ width: 175 }}\r
-        placeholder={label}\r
-        aria-label={label}\r
-        value={state.query || ''}\r
-        onChange={(e) => put('query', e.target.value)}\r
-      />\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Brand assets|Hiring|Q3 Campaign|Research'.split('|'),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  return (\r
-    <div className="workspace-files">\r
-      <style>{\`.workspace-files{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-files{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'Folders') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'Folders' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <h1>Files</h1>\r
-          <p className="sub">\r
-            Manage files saved in folders and recently used in chats.\r
-          </p>\r
-          <h3>FOLDERS</h3>\r
-          <div className="bar">\r
-            {tabs('All|Shared|Private')}\r
-            <button className="primary" onClick={() => put('dialog', true)}>\r
-              <Plus size={13} />\r
-              Create folder\r
-            </button>\r
-            {state.dialog && (\r
-              <div className="pop">\r
-                <form\r
-                  className="box stack"\r
-                  onSubmit={(e) => {\r
-                    e.preventDefault()\r
-                    if (state.name?.trim())\r
-                      setState((s) => ({\r
-                        ...s,\r
-                        added: [...(s.added || []), s.name.trim()],\r
-                        selected: data.length,\r
-                        dialog: false,\r
-                        name: '',\r
-                        query: '',\r
-                        tab: 0,\r
-                      }))\r
-                  }}\r
-                >\r
-                  <h2>Create folder</h2>\r
-                  <input\r
-                    autoFocus\r
-                    aria-label="Name"\r
-                    placeholder="Name"\r
-                    required\r
-                    value={state.name || ''}\r
-                    onChange={(e) => put('name', e.target.value)}\r
-                  />\r
-                  <div className="between">\r
-                    <button type="button" onClick={() => put('dialog', false)}>\r
-                      Cancel\r
-                    </button>\r
-                    <button className="primary">Create</button>\r
-                  </div>\r
-                </form>\r
-              </div>\r
-            )}\r
-          </div>\r
-          <div className="grid">\r
-            {data.map(\r
-              (x, i) =>\r
-                (!tab || i % 2 === tab - 1) && (\r
-                  <button\r
-                    key={i}\r
-                    onClick={() => put('folder', state.folder === x ? null : x)}\r
-                  >\r
-                    <Folder color="#36bcff" fill="#36bcff" />\r
-                    {x}\r
-                  </button>\r
-                ),\r
-            )}\r
-          </div>\r
-          <h3>{state.folder || 'FILE TEMPLATES'}</h3>\r
-          {search('Search files')}\r
-          {(() => {\r
-            const data = [\r
-              'Brand-Guidelines',\r
-              'Campaign-Budget',\r
-              'Design-Deck',\r
-              'Weekly-Report',\r
-            ].filter(\r
-              (_, i) => !state.folder || i % 2 === state.folder.length % 2,\r
-            )\r
-            const current = data[selected]\r
-            return (\r
-              <>\r
-                <div className="grid">\r
-                  {data.map(\r
-                    (x, i) =>\r
-                      matches(x) && (\r
-                        <button\r
-                          className="ghost"\r
-                          style={{ display: 'block', textAlign: 'left' }}\r
-                          key={i}\r
-                          onClick={() => {\r
-                            put('selected', i)\r
-                            put('viewing', true)\r
-                          }}\r
-                        >\r
-                          <div\r
-                            className="box stack"\r
-                            style={{\r
-                              alignItems: 'center',\r
-                              padding: 26,\r
-                              marginBottom: 8,\r
-                            }}\r
-                          >\r
-                            <FileText size={36} />\r
-                            {pill(\r
-                              ['DOC', 'PDF', 'XLS'][i % 3],\r
-                              i % 3 === 1 ? 4 : i % 3,\r
-                            )}\r
-                          </div>\r
-                          <b>{x}</b>\r
-                          <small>Updated {i + 1} hours ago</small>\r
-                        </button>\r
-                      ),\r
-                  )}\r
-                </div>\r
-                {state.viewing && (\r
-                  <div className="pop">\r
-                    <div className="box stack">\r
-                      <h2>{current}</h2>\r
-                      <textarea\r
-                        placeholder="Add notes"\r
-                        value={state['note' + selected] || ''}\r
-                        onChange={(e) => put('note' + selected, e.target.value)}\r
-                      />\r
-                      <button onClick={() => put('viewing', false)}>\r
-                        Done\r
-                      </button>\r
-                    </div>\r
-                  </div>\r
-                )}\r
-              </>\r
-            )\r
-          })()}\r
-        </section>\r
-\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Folders</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  FileText,\r
-} from 'lucide-react'\r
-\r
-export default function FolderScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Campaign-Brief|Launch-Plan|Media-Budget|Ad-Copy|Results-Q2'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  return (\r
-    <div className="workspace-folder">\r
-      <style>{\`.workspace-folder{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-folder{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'Q3 Campaign') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'Q3 Campaign' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <small>Files / Q3 Campaign</small>\r
-          <div className="bar">\r
-            <h1>\r
-              <Folder fill="#32baff" stroke="none" /> Q3 Campaign\r
-            </h1>\r
-            <button onClick={() => put('shared', !state.shared)}>\r
-              {state.shared ? 'Shared ✓' : 'Share'}\r
-            </button>\r
-            <label\r
-              className="primary"\r
-              style={{ padding: 6, borderRadius: 6, cursor: 'pointer' }}\r
-            >\r
-              Upload files\r
-              <input\r
-                type="file"\r
-                multiple\r
-                hidden\r
-                onChange={(e) =>\r
-                  put('added', [\r
-                    ...(state.added || []),\r
-                    ...Array.from(e.target.files, (f) => f.name),\r
-                  ])\r
-                }\r
-              />\r
-            </label>\r
-          </div>\r
-          <div className="grid">\r
-            {data.map(\r
-              (x, i) =>\r
-                matches(x) && (\r
-                  <button\r
-                    className="ghost"\r
-                    style={{ display: 'block', textAlign: 'left' }}\r
-                    key={i}\r
-                    onClick={() => {\r
-                      put('selected', i)\r
-                      put('viewing', true)\r
-                    }}\r
-                  >\r
-                    <div\r
-                      className="box stack"\r
-                      style={{\r
-                        alignItems: 'center',\r
-                        padding: 26,\r
-                        marginBottom: 8,\r
-                      }}\r
-                    >\r
-                      <FileText size={36} />\r
-                      {pill(\r
-                        ['DOC', 'PDF', 'XLS'][i % 3],\r
-                        i % 3 === 1 ? 4 : i % 3,\r
-                      )}\r
-                    </div>\r
-                    <b>{x}</b>\r
-                    <small>Updated {i + 1} hours ago</small>\r
-                  </button>\r
-                ),\r
-            )}\r
-          </div>\r
-          {state.viewing && (\r
-            <div className="pop">\r
-              <div className="box stack">\r
-                <h2>{current}</h2>\r
-                <textarea\r
-                  placeholder="Add notes"\r
-                  value={state['note' + selected] || ''}\r
-                  onChange={(e) => put('note' + selected, e.target.value)}\r
-                />\r
-                <button onClick={() => put('viewing', false)}>Done</button>\r
-              </div>\r
-            </div>\r
-          )}\r
-        </section>\r
-\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>\r
-                Return to Q3 Campaign\r
-              </button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+} from 'lucide-react'
+
+export default function EvalsScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function meter(value, i = 0) {
+    return (
+      <div className="rail">
+        <span
+          style={{ width: value + '%', background: colors[i % colors.length] }}
+        />
+      </div>
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  function chart(n = 1, h = 165) {
+    return (
+      <svg
+        width="100%"
+        height={h}
+        viewBox="0 0 600 180"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Weekly trend"
+      >
+        {[30, 75, 120, 165].map((y) => (
+          <path
+            key={y}
+            d={'M0 ' + y + 'H600'}
+            stroke="var(--line)"
+            strokeWidth=".7"
+          />
+        ))}
+        {Array.from({ length: n }, (_, i) => {
+          let points = Array.from({ length: 13 }, (_, j) =>
+            [
+              j * 50,
+              Math.min(
+                170,
+                Math.max(
+                  8,
+                  (n === 1 ? 148 : 46 + i * 27) -
+                    j * (n === 1 ? 9 : 1.7) +
+                    Math.sin(j * 0.84 + i * 2) * 12 +
+                    Math.cos(j * 2.1) * 5 +
+                    (state.tab || 0) * Math.cos(j) * 8,
+                ),
+              ),
+            ].join(','),
+          ).join(' ')
+          return (
+            <g key={i}>
+              <polygon
+                points={'0,180 ' + points + ' 600,180'}
+                fill={colors[i]}
+                opacity={n === 1 ? 0.08 : 0.025}
+              />
+              <polyline
+                points={points}
+                stroke={colors[i]}
+                strokeWidth="1.55"
+                fill="none"
+              />
+            </g>
+          )
+        })}
+      </svg>
+    )
+  }
+  function stats(labels) {
+    return (
+      <div className="grid" style={{ '--unit': '110px' }}>
+        {labels.split('|').map((item, i) => {
+          let [k, v, d] = item.split(':')
+          return (
+            <div className="box" key={k}>
+              <small>{k}</small>
+              <div className="row wrap">
+                <h2>{v}</h2>
+                <small
+                  style={{
+                    color: d?.startsWith('-') ? 'var(--red)' : 'var(--green)',
+                  }}
+                >
+                  {d}
+                </small>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Where is my order?|Can I get a refund?|How do I change my address?|My invoice shows the wrong VAT|The app crashes when I upload|How do I add team members?'.split(
+        '|',
+      ),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  return (
+    <div className="workspace-evals">
+      <style>{\`.workspace-evals{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-evals{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'Home|Chat|Evals|Datasets|Analytics|#Prompts|Support reply|Ticket triage'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={(state.nav || 'Evals') === x ? 'active' : 'ghost'}
+                  onClick={() => put('nav', x === 'Evals' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div className="bar">
+            <b>Evals / Support reply prompt</b>
+            <button className="primary" onClick={() => put('ran', true)}>
+              {state.ran ? 'Completed' : 'Run eval'}
+            </button>
+          </div>
+          <div className="stack ">
+            {stats(
+              'Pass rate:92%:+4%|Avg score:4.6:+0.3|Latency p50:1.2s:+0.2s|Cost per 1k runs:$1.84:-4%',
+            )}
+            <div className="row wrap">
+              <div className="box fill">
+                <small>Pass rate by version</small>
+                <h1>92%</h1>
+                {chart(1, 150)}
+                <div className="between">
+                  <small>v1</small>
+                  <small>v12</small>
+                </div>
+              </div>
+              <div className="box stack" style={{ width: '32%' }}>
+                <b>Changes in v12</b>
+                <p>
+                  Whenever a customer asks about a purchase,{' '}
+                  <span style={{ color: 'var(--green)' }}>
+                    cite the order number
+                  </span>{' '}
+                  and the expected delivery date.{' '}
+                  <del style={{ color: 'var(--red)' }}>Apologize first.</del>
+                </p>
+                <button onClick={() => put('accept', !state.accept)}>
+                  {state.accept ? 'Accepted' : 'Accept all'}
+                </button>
+              </div>
+            </div>
+            <div className="between">
+              <h3>Test cases</h3>
+              {tabs('All|Pass|Partial|Fail')}
+            </div>
+            <div className="list">
+              {data.map((x, j) =>
+                tab &&
+                tab !== (state.ran ? 1 : [1, 1, 1, 2, 1, 3][j]) ? null : (
+                  <button
+                    key={x}
+                    className={'item ' + (state.selected === j ? 'active' : '')}
+                    onClick={() => {
+                      put('selected', j)
+                      notify(x + ' · ' + (80 - j * 9) + ' runs in this period')
+                    }}
+                  >
+                    {mark(x, j)}
+                    <span className="fill">{x}</span>
+                    <div className="fill">{meter(91 - j * 13, j)}</div>
+                    {pill(
+                      state.ran
+                        ? 'Pass'
+                        : ['Pass', 'Pass', 'Pass', 'Partial', 'Pass', 'Fail'][
+                            j
+                          ],
+                      state.ran || j < 3 ? 2 : 3,
+                    )}
+                  </button>
+                ),
+              )}
+            </div>
+          </div>
+        </section>
+
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Evals</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  FileText,
+} from 'lucide-react'
+
+export default function FilesScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  function search(label = 'Search…') {
+    return (
+      <input
+        type="search"
+        style={{ width: 175 }}
+        placeholder={label}
+        aria-label={label}
+        value={state.query || ''}
+        onChange={(e) => put('query', e.target.value)}
+      />
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Brand assets|Hiring|Q3 Campaign|Research'.split('|'),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  return (
+    <div className="workspace-files">
+      <style>{\`.workspace-files{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-files{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'Folders') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'Folders' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <h1>Files</h1>
+          <p className="sub">
+            Manage files saved in folders and recently used in chats.
+          </p>
+          <h3>FOLDERS</h3>
+          <div className="bar">
+            {tabs('All|Shared|Private')}
+            <button className="primary" onClick={() => put('dialog', true)}>
+              <Plus size={13} />
+              Create folder
+            </button>
+            {state.dialog && (
+              <div className="pop">
+                <form
+                  className="box stack"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (state.name?.trim())
+                      setState((s) => ({
+                        ...s,
+                        added: [...(s.added || []), s.name.trim()],
+                        selected: data.length,
+                        dialog: false,
+                        name: '',
+                        query: '',
+                        tab: 0,
+                      }))
+                  }}
+                >
+                  <h2>Create folder</h2>
+                  <input
+                    autoFocus
+                    aria-label="Name"
+                    placeholder="Name"
+                    required
+                    value={state.name || ''}
+                    onChange={(e) => put('name', e.target.value)}
+                  />
+                  <div className="between">
+                    <button type="button" onClick={() => put('dialog', false)}>
+                      Cancel
+                    </button>
+                    <button className="primary">Create</button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+          <div className="grid">
+            {data.map(
+              (x, i) =>
+                (!tab || i % 2 === tab - 1) && (
+                  <button
+                    key={i}
+                    onClick={() => put('folder', state.folder === x ? null : x)}
+                  >
+                    <Folder color="#36bcff" fill="#36bcff" />
+                    {x}
+                  </button>
+                ),
+            )}
+          </div>
+          <h3>{state.folder || 'FILE TEMPLATES'}</h3>
+          {search('Search files')}
+          {(() => {
+            const data = [
+              'Brand-Guidelines',
+              'Campaign-Budget',
+              'Design-Deck',
+              'Weekly-Report',
+            ].filter(
+              (_, i) => !state.folder || i % 2 === state.folder.length % 2,
+            )
+            const current = data[selected]
+            return (
+              <>
+                <div className="grid">
+                  {data.map(
+                    (x, i) =>
+                      matches(x) && (
+                        <button
+                          className="ghost"
+                          style={{ display: 'block', textAlign: 'left' }}
+                          key={i}
+                          onClick={() => {
+                            put('selected', i)
+                            put('viewing', true)
+                          }}
+                        >
+                          <div
+                            className="box stack"
+                            style={{
+                              alignItems: 'center',
+                              padding: 26,
+                              marginBottom: 8,
+                            }}
+                          >
+                            <FileText size={36} />
+                            {pill(
+                              ['DOC', 'PDF', 'XLS'][i % 3],
+                              i % 3 === 1 ? 4 : i % 3,
+                            )}
+                          </div>
+                          <b>{x}</b>
+                          <small>Updated {i + 1} hours ago</small>
+                        </button>
+                      ),
+                  )}
+                </div>
+                {state.viewing && (
+                  <div className="pop">
+                    <div className="box stack">
+                      <h2>{current}</h2>
+                      <textarea
+                        placeholder="Add notes"
+                        value={state['note' + selected] || ''}
+                        onChange={(e) => put('note' + selected, e.target.value)}
+                      />
+                      <button onClick={() => put('viewing', false)}>
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )
+          })()}
+        </section>
+
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Folders</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  FileText,
+} from 'lucide-react'
+
+export default function FolderScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Campaign-Brief|Launch-Plan|Media-Budget|Ad-Copy|Results-Q2'.split(
+        '|',
+      ),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  return (
+    <div className="workspace-folder">
+      <style>{\`.workspace-folder{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-folder{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'Q3 Campaign') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'Q3 Campaign' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <small>Files / Q3 Campaign</small>
+          <div className="bar">
+            <h1>
+              <Folder fill="#32baff" stroke="none" /> Q3 Campaign
+            </h1>
+            <button onClick={() => put('shared', !state.shared)}>
+              {state.shared ? 'Shared ✓' : 'Share'}
+            </button>
+            <label
+              className="primary"
+              style={{ padding: 6, borderRadius: 6, cursor: 'pointer' }}
+            >
+              Upload files
+              <input
+                type="file"
+                multiple
+                hidden
+                onChange={(e) =>
+                  put('added', [
+                    ...(state.added || []),
+                    ...Array.from(e.target.files, (f) => f.name),
+                  ])
+                }
+              />
+            </label>
+          </div>
+          <div className="grid">
+            {data.map(
+              (x, i) =>
+                matches(x) && (
+                  <button
+                    className="ghost"
+                    style={{ display: 'block', textAlign: 'left' }}
+                    key={i}
+                    onClick={() => {
+                      put('selected', i)
+                      put('viewing', true)
+                    }}
+                  >
+                    <div
+                      className="box stack"
+                      style={{
+                        alignItems: 'center',
+                        padding: 26,
+                        marginBottom: 8,
+                      }}
+                    >
+                      <FileText size={36} />
+                      {pill(
+                        ['DOC', 'PDF', 'XLS'][i % 3],
+                        i % 3 === 1 ? 4 : i % 3,
+                      )}
+                    </div>
+                    <b>{x}</b>
+                    <small>Updated {i + 1} hours ago</small>
+                  </button>
+                ),
+            )}
+          </div>
+          {state.viewing && (
+            <div className="pop">
+              <div className="box stack">
+                <h2>{current}</h2>
+                <textarea
+                  placeholder="Add notes"
+                  value={state['note' + selected] || ''}
+                  onChange={(e) => put('note' + selected, e.target.value)}
+                />
+                <button onClick={() => put('viewing', false)}>Done</button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>
+                Return to Q3 Campaign
+              </button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 `},Symbol.toStringTag,{value:"Module"}))),e("i",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import {
@@ -1999,623 +1999,623 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("k",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-} from 'lucide-react'\r
-\r
-export default function KanbanScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Reset password flow issue|Session tokens expire too early|Checkout fails on Safari|WebSocket disconnects|Avatar upload ignores crop|Broken password reset link|Video calls drop after 10 minutes|Mobile app crash on login|Export settings to CSV|Slow dashboard load|Webhook retries pile up'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  const columns = 'Low priority|Medium priority|High priority|Completed'.split(\r
-      '|',\r
-    ),\r
-    col = (x, j) => state[x] ?? j % columns.length,\r
-    notes =\r
-      'Google sign-in fails during recovery.|Sessions end after 20 minutes.|Customers cannot complete checkout.|Live updates stopped.|The cropped image is missing.|The reset email contains an invalid link.|Calls terminate early.|App closes before loading.|Include all filters.|Reduce the initial load time.|Failed deliveries keep stacking up.'.split(\r
-        '|',\r
-      )\r
-  return (\r
-    <div className="workspace-kanban">\r
-      <style>{\`.workspace-kanban{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-kanban{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Inbox|Activity|My issues|Board|Projects|#References|Password reset tests|Payments'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={(state.nav || 'Board') === x ? 'active' : 'ghost'}\r
-                  onClick={() => put('nav', x === 'Board' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="bar">\r
-            {tabs('All tasks|Open|Completed')}\r
-            <span className="fill" />\r
-            <button onClick={() => put('list', !state.list)}>\r
-              {state.list ? 'Board' : 'List'}\r
-            </button>\r
-            <button className="primary" onClick={() => put('dialog', true)}>\r
-              <Plus size={13} />\r
-              New task\r
-            </button>\r
-            {state.dialog && (\r
-              <div className="pop">\r
-                <form\r
-                  className="box stack"\r
-                  onSubmit={(e) => {\r
-                    e.preventDefault()\r
-                    if (state.name?.trim())\r
-                      setState((s) => ({\r
-                        ...s,\r
-                        added: [...(s.added || []), s.name.trim()],\r
-                        selected: data.length,\r
-                        dialog: false,\r
-                        name: '',\r
-                        query: '',\r
-                        tab: 0,\r
-                      }))\r
-                  }}\r
-                >\r
-                  <h2>New task</h2>\r
-                  <input\r
-                    autoFocus\r
-                    aria-label="Name"\r
-                    placeholder="Name"\r
-                    required\r
-                    value={state.name || ''}\r
-                    onChange={(e) => put('name', e.target.value)}\r
-                  />\r
-                  <div className="between">\r
-                    <button type="button" onClick={() => put('dialog', false)}>\r
-                      Cancel\r
-                    </button>\r
-                    <button className="primary">Create</button>\r
-                  </div>\r
-                </form>\r
-              </div>\r
-            )}\r
-          </div>\r
-          <div\r
-            className={state.list ? 'stack' : 'grid'}\r
-            style={{ '--unit': '145px', minHeight: '88%' }}\r
-          >\r
-            {columns.map((c, k) =>\r
-              (tab === 1 && k === columns.length - 1) ||\r
-              (tab === 2 && k !== columns.length - 1) ? null : (\r
-                <div\r
-                  className="box stack"\r
-                  style={{ padding: 8 }}\r
-                  key={c}\r
-                  onDragOver={(e) => e.preventDefault()}\r
-                  onDrop={(e) => {\r
-                    e.preventDefault()\r
-                    put(e.dataTransfer.getData('text/plain'), k)\r
-                  }}\r
-                >\r
-                  <div className="bar">\r
-                    <b>{c}</b>\r
-                    {data.filter((x, j) => col(x, j) === k).length}\r
-                  </div>\r
-                  {data.map(\r
-                    (x, j) =>\r
-                      col(x, j) === k && (\r
-                        <div\r
-                          className="stack box soft"\r
-                          key={j}\r
-                          draggable\r
-                          onDragStart={(e) =>\r
-                            e.dataTransfer.setData('text/plain', x)\r
-                          }\r
-                        >\r
-                          <button\r
-                            className="item"\r
-                            style={{ padding: 0 }}\r
-                            onClick={() => put('selected', j)}\r
-                          >\r
-                            {x}\r
-                          </button>\r
-                          <small>{notes[j] || 'New task for review'}</small>\r
-                          <div className="between">\r
-                            <button\r
-                              className="ghost"\r
-                              onClick={() => put(x, (k + 1) % columns.length)}\r
-                            >\r
-                              {k === columns.length - 1 ? 'Reopen' : 'Move →'}\r
-                            </button>\r
-                            {pill('#' + (482 + j), k)}\r
-                          </div>\r
-                        </div>\r
-                      ),\r
-                  )}\r
-                </div>\r
-              ),\r
-            )}\r
-          </div>\r
-        </section>\r
-\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Board</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),e("o",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-} from 'lucide-react'\r
-\r
-export default function OnboardingScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function meter(value, i = 0) {\r
-    return (\r
-      <div className="rail">\r
-        <span\r
-          style={{ width: value + '%', background: colors[i % colors.length] }}\r
-        />\r
-      </div>\r
-    )\r
-  }\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Slack|Notion|Google Drive|HubSpot|Linear|Google Calendar'.split('|'),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  const steps = [\r
-      'Workspace',\r
-      'Connect your tools',\r
-      'Invite your team',\r
-      'Your first agent',\r
-    ],\r
-    step = state.step ?? 1\r
-  return (\r
-    <div className="workspace-onboarding">\r
-      <style>{\`.workspace-onboarding{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-onboarding{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'Onboarding') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'Onboarding' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="center grid" style={{ '--unit': '220px' }}>\r
-            <div className="stack">\r
-              <h2>Welcome to Acme, Alex</h2>\r
-              {meter(step * 25)}\r
-              {steps.map((x, j) => (\r
-                <button\r
-                  className={'item ' + (step === j ? 'active' : '')}\r
-                  key={x}\r
-                  onClick={() => put('step', j)}\r
-                >\r
-                  {j < step ? '✓' : '○'} {x}\r
-                </button>\r
-              ))}\r
-            </div>\r
-            <div className="stack">\r
-              <small>Step {step + 1} of 4</small>\r
-              <h1>{steps[step]}</h1>\r
-              {step === 1 ? (\r
-                <div className="list">\r
-                  {data.map((x, j) => (\r
-                    <div className="item" key={x}>\r
-                      {mark(x, j)}\r
-                      <span className="fill">\r
-                        {x}\r
-                        <small>\r
-                          {\r
-                            [\r
-                              'Share updates with your team',\r
-                              'Read your workspace notes',\r
-                              'Access files and docs',\r
-                              'Update your CRM',\r
-                              'Track issues',\r
-                              'Schedule events',\r
-                            ][j]\r
-                          }\r
-                        </small>\r
-                      </span>\r
-                      {toggle(x, !j)}\r
-                    </div>\r
-                  ))}\r
-                </div>\r
-              ) : (\r
-                <input\r
-                  placeholder={\r
-                    ['Workspace name', '', 'Teammate email', 'Agent name'][step]\r
-                  }\r
-                  value={state[step] || ''}\r
-                  onChange={(e) => put(step, e.target.value)}\r
-                />\r
-              )}\r
-              <div className="between">\r
-                <button disabled={!step} onClick={() => put('step', step - 1)}>\r
-                  Back\r
-                </button>\r
-                <button\r
-                  className="primary"\r
-                  onClick={() =>\r
-                    step === 3\r
-                      ? notify('Workspace ready')\r
-                      : put('step', step + 1)\r
-                  }\r
-                >\r
-                  Continue →\r
-                </button>\r
-              </div>\r
-            </div>\r
-          </div>\r
-        </section>\r
-\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Acme ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Onboarding</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
+`},Symbol.toStringTag,{value:"Module"}))),e("k",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+} from 'lucide-react'
+
+export default function KanbanScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Reset password flow issue|Session tokens expire too early|Checkout fails on Safari|WebSocket disconnects|Avatar upload ignores crop|Broken password reset link|Video calls drop after 10 minutes|Mobile app crash on login|Export settings to CSV|Slow dashboard load|Webhook retries pile up'.split(
+        '|',
+      ),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  const columns = 'Low priority|Medium priority|High priority|Completed'.split(
+      '|',
+    ),
+    col = (x, j) => state[x] ?? j % columns.length,
+    notes =
+      'Google sign-in fails during recovery.|Sessions end after 20 minutes.|Customers cannot complete checkout.|Live updates stopped.|The cropped image is missing.|The reset email contains an invalid link.|Calls terminate early.|App closes before loading.|Include all filters.|Reduce the initial load time.|Failed deliveries keep stacking up.'.split(
+        '|',
+      )
+  return (
+    <div className="workspace-kanban">
+      <style>{\`.workspace-kanban{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-kanban{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'Inbox|Activity|My issues|Board|Projects|#References|Password reset tests|Payments'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={(state.nav || 'Board') === x ? 'active' : 'ghost'}
+                  onClick={() => put('nav', x === 'Board' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div className="bar">
+            {tabs('All tasks|Open|Completed')}
+            <span className="fill" />
+            <button onClick={() => put('list', !state.list)}>
+              {state.list ? 'Board' : 'List'}
+            </button>
+            <button className="primary" onClick={() => put('dialog', true)}>
+              <Plus size={13} />
+              New task
+            </button>
+            {state.dialog && (
+              <div className="pop">
+                <form
+                  className="box stack"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (state.name?.trim())
+                      setState((s) => ({
+                        ...s,
+                        added: [...(s.added || []), s.name.trim()],
+                        selected: data.length,
+                        dialog: false,
+                        name: '',
+                        query: '',
+                        tab: 0,
+                      }))
+                  }}
+                >
+                  <h2>New task</h2>
+                  <input
+                    autoFocus
+                    aria-label="Name"
+                    placeholder="Name"
+                    required
+                    value={state.name || ''}
+                    onChange={(e) => put('name', e.target.value)}
+                  />
+                  <div className="between">
+                    <button type="button" onClick={() => put('dialog', false)}>
+                      Cancel
+                    </button>
+                    <button className="primary">Create</button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+          <div
+            className={state.list ? 'stack' : 'grid'}
+            style={{ '--unit': '145px', minHeight: '88%' }}
+          >
+            {columns.map((c, k) =>
+              (tab === 1 && k === columns.length - 1) ||
+              (tab === 2 && k !== columns.length - 1) ? null : (
+                <div
+                  className="box stack"
+                  style={{ padding: 8 }}
+                  key={c}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    put(e.dataTransfer.getData('text/plain'), k)
+                  }}
+                >
+                  <div className="bar">
+                    <b>{c}</b>
+                    {data.filter((x, j) => col(x, j) === k).length}
+                  </div>
+                  {data.map(
+                    (x, j) =>
+                      col(x, j) === k && (
+                        <div
+                          className="stack box soft"
+                          key={j}
+                          draggable
+                          onDragStart={(e) =>
+                            e.dataTransfer.setData('text/plain', x)
+                          }
+                        >
+                          <button
+                            className="item"
+                            style={{ padding: 0 }}
+                            onClick={() => put('selected', j)}
+                          >
+                            {x}
+                          </button>
+                          <small>{notes[j] || 'New task for review'}</small>
+                          <div className="between">
+                            <button
+                              className="ghost"
+                              onClick={() => put(x, (k + 1) % columns.length)}
+                            >
+                              {k === columns.length - 1 ? 'Reopen' : 'Move →'}
+                            </button>
+                            {pill('#' + (482 + j), k)}
+                          </div>
+                        </div>
+                      ),
+                  )}
+                </div>
+              ),
+            )}
+          </div>
+        </section>
+
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Board</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("o",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+} from 'lucide-react'
+
+export default function OnboardingScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function meter(value, i = 0) {
+    return (
+      <div className="rail">
+        <span
+          style={{ width: value + '%', background: colors[i % colors.length] }}
+        />
+      </div>
+    )
+  }
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Slack|Notion|Google Drive|HubSpot|Linear|Google Calendar'.split('|'),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  const steps = [
+      'Workspace',
+      'Connect your tools',
+      'Invite your team',
+      'Your first agent',
+    ],
+    step = state.step ?? 1
+  return (
+    <div className="workspace-onboarding">
+      <style>{\`.workspace-onboarding{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-onboarding{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'Onboarding') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'Onboarding' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div className="center grid" style={{ '--unit': '220px' }}>
+            <div className="stack">
+              <h2>Welcome to Acme, Alex</h2>
+              {meter(step * 25)}
+              {steps.map((x, j) => (
+                <button
+                  className={'item ' + (step === j ? 'active' : '')}
+                  key={x}
+                  onClick={() => put('step', j)}
+                >
+                  {j < step ? '✓' : '○'} {x}
+                </button>
+              ))}
+            </div>
+            <div className="stack">
+              <small>Step {step + 1} of 4</small>
+              <h1>{steps[step]}</h1>
+              {step === 1 ? (
+                <div className="list">
+                  {data.map((x, j) => (
+                    <div className="item" key={x}>
+                      {mark(x, j)}
+                      <span className="fill">
+                        {x}
+                        <small>
+                          {
+                            [
+                              'Share updates with your team',
+                              'Read your workspace notes',
+                              'Access files and docs',
+                              'Update your CRM',
+                              'Track issues',
+                              'Schedule events',
+                            ][j]
+                          }
+                        </small>
+                      </span>
+                      {toggle(x, !j)}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <input
+                  placeholder={
+                    ['Workspace name', '', 'Teammate email', 'Agent name'][step]
+                  }
+                  value={state[step] || ''}
+                  onChange={(e) => put(step, e.target.value)}
+                />
+              )}
+              <div className="between">
+                <button disabled={!step} onClick={() => put('step', step - 1)}>
+                  Back
+                </button>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    step === 3
+                      ? notify('Workspace ready')
+                      : put('step', step + 1)
+                  }
+                >
+                  Continue →
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Onboarding</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 `},Symbol.toStringTag,{value:"Module"})))})}}));

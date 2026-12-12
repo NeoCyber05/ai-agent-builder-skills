@@ -1,1658 +1,1658 @@
-System.register([],(function(e,r){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-} from 'lucide-react'\r
-\r
-export default function AgentActivityScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function search(label = 'Search…') {\r
-    return (\r
-      <input\r
-        type="search"\r
-        style={{ width: 175 }}\r
-        placeholder={label}\r
-        aria-label={label}\r
-        value={state.query || ''}\r
-        onChange={(e) => put('query', e.target.value)}\r
-      />\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Sent the weekly update to Priya Shah|Refunded 20 € to Hannah Kim|Posted the staging link in #platform|Opened pull request #4821|Booked a review call with Tom Becker|Created the launch checklist|Merged #479|Sent an invoice reminder|Added Jen Tucker to staging keys'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  const apps =\r
-      'Gmail|Stripe|Slack|GitHub|Calendar|Drive|GitHub|Gmail|Slack'.split('|'),\r
-    time = '13:24|12:58|12:37|11:21|10:30|16:35|13:12|08:35|08:30'.split('|')\r
-  const undo = (x, j) =>\r
-    j % 3 === 1 ? (\r
-      <small>Final</small>\r
-    ) : state[x] ? (\r
-      pill('Undone', 2)\r
-    ) : (\r
-      <button onClick={() => put(x, true)}>↶ Undo</button>\r
-    )\r
-  return (\r
-    <div className="workspace-agent-activity">\r
-      <style>{\`.workspace-agent-activity{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agent-activity{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Thread|Inbox|Tasks|Memory|Agents|Skills|#Workspace|Schedules|Activity|Usage|Permissions|Settings'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'Activity') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'Activity' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="bar">\r
-            <b>Activity</b>\r
-            {tabs('All|On its own|You approved|Undone')}\r
-            {search('Search activity…')}\r
-          </div>\r
-          {data.map((x, j) =>\r
-            !matches(x) ||\r
-            (tab && tab !== (state[x] ? 3 : 2 - (j % 2))) ? null : (\r
-              <React.Fragment key={x}>\r
-                {[0, 5].includes(j) && <h3>{j ? 'Yesterday' : 'Today'}</h3>}\r
-                <div\r
-                  className={'row ' + (selected === j ? 'active' : '')}\r
-                  style={{ borderRadius: 8, paddingRight: 8 }}\r
-                >\r
-                  <button\r
-                    className="item fill"\r
-                    onClick={() => put('selected', j)}\r
-                  >\r
-                    <small>{time[j]}</small>\r
-                    {mark(apps[j], j)}\r
-                    <span\r
-                      style={{ textDecoration: state[x] ? 'line-through' : '' }}\r
-                    >\r
-                      {x}\r
-                      <small>\r
-                        {j % 2 ? 'On its own' : 'You approved'} · {apps[j]}\r
-                      </small>\r
-                    </span>\r
-                  </button>\r
-                  {undo(x, j)}\r
-                </div>\r
-              </React.Fragment>\r
-            ),\r
-          )}\r
-        </section>\r
-        <aside className="details stack">\r
-          <div className="row">\r
-            {mark(current, selected)}\r
-            <b>{current}</b>\r
-          </div>\r
-          <p>{apps[selected]} · alex@example.com</p>\r
-          <h3>What happened</h3>\r
-          <p>\r
-            {current} at {time[selected]}.\r
-          </p>\r
-          <h3>Why it could</h3>\r
-          <p>\r
-            {selected % 2\r
-              ? 'Allowed by workspace rules'\r
-              : 'You approved this action'}\r
-          </p>\r
-          <h3>Taking it back</h3>\r
-          {undo(current, selected)}\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Fieldwork ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Activity</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Check,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-} from 'lucide-react'\r
-\r
-export default function AgentExecutionsScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Weekly support digest|Ticket #5012 · Refund request|Look up order #1043|Review digest|Ticket #4922 · Forward message|Refund $240 · order #1043|Carrier tracking #4622|Ticket #4420 · invoice copy|Competitor pricing scan|Reply · invoice copy|Reply · refund #4132'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  return (\r
-    <div className="workspace-agent-executions">\r
-      <style>{\`.workspace-agent-executions{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agent-executions{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Northwind ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Overview|Agents|Executions|Workflows|Runs|Workload|Guardrails|Releases'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'Executions') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'Executions' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="bar">\r
-            <b>Support Ops</b>\r
-            <button onClick={() => put('paused', !state.paused)}>\r
-              {state.paused ? 'Resume' : 'Pause'} run\r
-            </button>\r
-          </div>\r
-          <div className="">\r
-            <div className="between" style={{ paddingLeft: '39%' }}>\r
-              {Array.from({ length: 6 }, (_, j) => (\r
-                <small key={j}>{j * 10}s</small>\r
-              ))}\r
-            </div>\r
-            {data.map((x, j) => (\r
-              <div\r
-                className={'row ' + (selected === j ? 'active' : '')}\r
-                key={j}\r
-              >\r
-                <button\r
-                  className="item fill"\r
-                  style={{ paddingBlock: 8 }}\r
-                  onClick={() => put('selected', j)}\r
-                >\r
-                  <span style={{ width: '38%', paddingLeft: (j % 3) * 5 }}>\r
-                    {x}\r
-                  </span>\r
-                  <div\r
-                    className="fill"\r
-                    style={{\r
-                      background:\r
-                        'repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 20%)',\r
-                    }}\r
-                  >\r
-                    <div\r
-                      style={{\r
-                        marginLeft: (j * 75) / data.length + '%',\r
-                        width: 5 + ((j * 7) % 18) + '%',\r
-                        height: 13,\r
-                        borderRadius: 3,\r
-                        background: colors[j % 6] + '55',\r
-                        borderLeft: '2px solid ' + colors[j % 6],\r
-                      }}\r
-                    />\r
-                  </div>\r
-                  <small>\r
-                    {state.paused ? 'Paused' : ((j * 2) % 9) + 1 + 's'}\r
-                  </small>\r
-                </button>\r
-              </div>\r
-            ))}\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <div className="row">\r
-            {mark(current, selected)}\r
-            <b>{current}</b>\r
-          </div>\r
-          <p>Time · 14:35:22</p>\r
-          <p>Trigger · Handoff</p>\r
-          <p>Cost · $0.22 · 1.7k tokens</p>\r
-          <p className="box soft">\r
-            The request exceeds the automatic approval limit.\r
-          </p>\r
-          {state[current] ? (\r
-            pill(state[current], 2)\r
-          ) : (\r
-            <div className="row">\r
-              <button onClick={() => put(current, 'Rejected')}>Reject</button>\r
-              <button\r
-                className="primary"\r
-                onClick={() => put(current, 'Approved')}\r
-              >\r
-                <Check size={13} />\r
-                Approve\r
-              </button>\r
-            </div>\r
-          )}\r
-          <h3>Steps</h3>\r
-          <p>Check policy</p>\r
-          <p>Ask for approval</p>\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Northwind ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Executions</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  Check,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-} from 'lucide-react'\r
-\r
-export default function AgentGuardrailsScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function meter(value, i = 0) {\r
-    return (\r
-      <div className="rail">\r
-        <span\r
-          style={{ width: value + '%', background: colors[i % colors.length] }}\r
-        />\r
-      </div>\r
-    )\r
-  }\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  function bars(n = 22, i = 0, height = 80) {\r
-    return (\r
-      <div className="row" style={{ height, alignItems: 'end', gap: 4 }}>\r
-        {Array.from({ length: n }, (_, j) => (\r
-          <div\r
-            key={j}\r
-            className="fill"\r
-            style={{\r
-              height:\r
-                12 + Math.abs(Math.sin(j * 35 + 4) * 50) + (j * 27) / n + '%',\r
-              background: colors[i],\r
-              opacity: j < n / 2 ? 0.35 : 0.85,\r
-              borderRadius: 2,\r
-            }}\r
-          />\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function choose(key, options) {\r
-    return (\r
-      <select\r
-        aria-label={key}\r
-        value={state[key] ?? options.split('|')[0]}\r
-        onChange={(e) => put(key, e.target.value)}\r
-      >\r
-        {options.split('|').map((o) => (\r
-          <option key={o}>{o}</option>\r
-        ))}\r
-      </select>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Credit numbers & IBANs|Prompt injection|Refund limit|Delivery promises|Read-only research|Spend cap|Competitor mentions'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  return (\r
-    <div className="workspace-agent-guardrails">\r
-      <style>{\`.workspace-agent-guardrails{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agent-guardrails{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Northwind ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Overview|Agents|Executions|Workflows|Runs|Workload|Guardrails|Releases'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={\r
-                    (state.nav || 'Guardrails') === x ? 'active' : 'ghost'\r
-                  }\r
-                  onClick={() => put('nav', x === 'Guardrails' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="bar">\r
-            <b>Guardrails</b>\r
-            <button className="primary" onClick={() => put('dialog', true)}>\r
-              <Plus size={13} />\r
-              New rule\r
-            </button>\r
-            {state.dialog && (\r
-              <div className="pop">\r
-                <form\r
-                  className="box stack"\r
-                  onSubmit={(e) => {\r
-                    e.preventDefault()\r
-                    if (state.name?.trim())\r
-                      setState((s) => ({\r
-                        ...s,\r
-                        added: [...(s.added || []), s.name.trim()],\r
-                        selected: data.length,\r
-                        dialog: false,\r
-                        name: '',\r
-                        query: '',\r
-                        tab: 0,\r
-                      }))\r
-                  }}\r
-                >\r
-                  <h2>New rule</h2>\r
-                  <input\r
-                    autoFocus\r
-                    aria-label="Name"\r
-                    placeholder="Name"\r
-                    required\r
-                    value={state.name || ''}\r
-                    onChange={(e) => put('name', e.target.value)}\r
-                  />\r
-                  <div className="between">\r
-                    <button type="button" onClick={() => put('dialog', false)}>\r
-                      Cancel\r
-                    </button>\r
-                    <button className="primary">Create</button>\r
-                  </div>\r
-                </form>\r
-              </div>\r
-            )}\r
-          </div>\r
-          <div className="">\r
-            <h3>1,310 checks in the last hour</h3>\r
-            {meter(88)}\r
-            <small>Passed 1,255　 Flagged 33　 Blocked 22</small>\r
-            <h3>Rules</h3>\r
-            {data.map((x, j) => (\r
-              <div\r
-                className={'row ' + (selected === j ? 'active' : '')}\r
-                key={j}\r
-              >\r
-                <button\r
-                  className="item fill"\r
-                  style={{ paddingBlock: 8 }}\r
-                  onClick={() => put('selected', j)}\r
-                >\r
-                  <span style={{ width: '38%', paddingLeft: (j % 3) * 5 }}>\r
-                    {x}\r
-                    <small>Checks before every action</small>\r
-                  </span>\r
-                  <div className="fill">{bars(16, j % 5, 12)}</div>\r
-                  {pill(['Block', 'Monitor', 'Ask you'][j % 3], (j % 3) + 1)}\r
-                </button>\r
-                {toggle(x, true)}\r
-              </div>\r
-            ))}\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <div className="row">\r
-            {mark(current, selected)}\r
-            <b>{current}</b>\r
-          </div>\r
-          <p>Ask before a refund over $200.</p>\r
-          {choose(current + 'mode', 'Enforce|Monitor only')}\r
-          <div className="box soft stack">\r
-            <p>Refund $240 for order #1043 · arrived damaged</p>\r
-            {state[current] ? (\r
-              pill(state[current], 2)\r
-            ) : (\r
-              <div className="row">\r
-                <button onClick={() => put(current, 'Rejected')}>Reject</button>\r
-                <button\r
-                  className="primary"\r
-                  onClick={() => put(current, 'Approved')}\r
-                >\r
-                  <Check size={13} />\r
-                  Approve\r
-                </button>\r
-              </div>\r
-            )}\r
-          </div>\r
-          <h3>Test this rule</h3>\r
-          <input\r
-            type="number"\r
-            placeholder="Amount"\r
-            onChange={(e) => put('amount', +e.target.value)}\r
-          />\r
-          {state.amount > 200 ? 'Requires approval' : 'Within limit'}\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Northwind ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Guardrails</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Plus,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-} from 'lucide-react'\r
-\r
-export default function AgentsScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function toggle(key, initial = false) {\r
-    let on = state[key] ?? initial\r
-    return (\r
-      <button\r
-        type="button"\r
-        role="switch"\r
-        aria-checked={on}\r
-        aria-label={key}\r
-        className="toggle"\r
-        onClick={() => put(key, !on)}\r
-      />\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  function bars(n = 22, i = 0, height = 80) {\r
-    return (\r
-      <div className="row" style={{ height, alignItems: 'end', gap: 4 }}>\r
-        {Array.from({ length: n }, (_, j) => (\r
-          <div\r
-            key={j}\r
-            className="fill"\r
-            style={{\r
-              height:\r
-                12 + Math.abs(Math.sin(j * 35 + 4) * 50) + (j * 27) / n + '%',\r
-              background: colors[i],\r
-              opacity: j < n / 2 ? 0.35 : 0.85,\r
-              borderRadius: 2,\r
-            }}\r
-          />\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Builder|Reviewer|Writer|Ops|Researcher|Support'.split('|'),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  const roles =\r
-    'Writes and ships code|Reviews pull requests|Drafts posts, emails and notes|Keeps tools and systems tidy|Reads widely and briefs|Answers customer questions'.split(\r
-      '|',\r
-    )\r
-  const status = (j) =>\r
-    state[data[j]] ? ['Paused', 3] : j < 2 ? ['Working', 1] : ['Idle', 2]\r
-  return (\r
-    <div className="workspace-agents">\r
-      <style>{\`.workspace-agents{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-agents{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Thread|Inbox|Tasks|Memory|Agents|Skills|#Workspace|Schedules|Activity|Usage|Permissions|Settings'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={(state.nav || 'Agents') === x ? 'active' : 'ghost'}\r
-                  onClick={() => put('nav', x === 'Agents' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div className="bar">\r
-            {tabs('All agents|Working|Idle|Paused')}\r
-            <button className="primary" onClick={() => put('dialog', true)}>\r
-              <Plus size={13} />\r
-              New agent\r
-            </button>\r
-            {state.dialog && (\r
-              <div className="pop">\r
-                <form\r
-                  className="box stack"\r
-                  onSubmit={(e) => {\r
-                    e.preventDefault()\r
-                    if (state.name?.trim())\r
-                      setState((s) => ({\r
-                        ...s,\r
-                        added: [...(s.added || []), s.name.trim()],\r
-                        selected: data.length,\r
-                        dialog: false,\r
-                        name: '',\r
-                        query: '',\r
-                        tab: 0,\r
-                      }))\r
-                  }}\r
-                >\r
-                  <h2>New agent</h2>\r
-                  <input\r
-                    autoFocus\r
-                    aria-label="Name"\r
-                    placeholder="Name"\r
-                    required\r
-                    value={state.name || ''}\r
-                    onChange={(e) => put('name', e.target.value)}\r
-                  />\r
-                  <div className="between">\r
-                    <button type="button" onClick={() => put('dialog', false)}>\r
-                      Cancel\r
-                    </button>\r
-                    <button className="primary">Create</button>\r
-                  </div>\r
-                </form>\r
-              </div>\r
-            )}\r
-          </div>\r
-          <div className="grid" style={{ '--unit': '220px' }}>\r
-            {data.map((x, j) =>\r
-              !matches(x) || (tab && status(j)[1] !== tab) ? null : (\r
-                <div className="box stack" key={j}>\r
-                  <div className="row">\r
-                    <button\r
-                      className="item fill"\r
-                      style={{ padding: 0 }}\r
-                      onClick={() => put('selected', j)}\r
-                    >\r
-                      {mark(x, j)}\r
-                      <b>{x}</b>\r
-                    </button>\r
-                    {pill(...status(j))}\r
-                  </div>\r
-                  <button\r
-                    className="item"\r
-                    style={{ padding: 0 }}\r
-                    onClick={() => put('selected', j)}\r
-                  >\r
-                    <small>{roles[j] || 'Ready to configure'}</small>\r
-                  </button>\r
-                  <div className="between">\r
-                    <small>◈ Access to {3 + j} apps</small>\r
-                    <small>{38 - j * 3} runs</small>\r
-                  </div>\r
-                </div>\r
-              ),\r
-            )}\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <div className="row">\r
-            {mark(current, selected)}\r
-            <b>{current}</b>\r
-          </div>\r
-          <p className="sub">{roles[selected]}</p>\r
-          <div className="between">Pause agent {toggle(current)}</div>\r
-          <p>Model · Opus 5.5</p>\r
-          <p>Reports to · Alex Morgan</p>\r
-          <h3>Runs · Last two weeks</h3>\r
-          {bars(14, selected % 5)}\r
-          <h3>Instructions</h3>\r
-          <textarea\r
-            rows={4}\r
-            aria-label="Instructions"\r
-            value={state['text' + current] ?? roles[selected] ?? ''}\r
-            onChange={(e) => put('text' + current, e.target.value)}\r
-          />\r
-          <h3>Recent runs</h3>\r
-          <p>Weekly update</p>\r
-          <p>Onboarding emails</p>\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Fieldwork ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Agents</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
-`},Symbol.toStringTag,{value:"Module"}))),e("i",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
-import React, { useState } from 'react'\r
-import {\r
-  Check,\r
-  X,\r
-  PanelLeft,\r
-  LayoutGrid,\r
-  Inbox,\r
-  Layers,\r
-  Folder,\r
-  Users,\r
-  Settings,\r
-  UserRound,\r
-  Clock,\r
-  Circle,\r
-} from 'lucide-react'\r
-\r
-export default function InboxScreen() {\r
-  const [state, setState] = useState({})\r
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))\r
-  const notify = (message) => put('notice', message)\r
-  const colors = [\r
-    '#379cfc',\r
-    '#bb7af6',\r
-    '#28b998',\r
-    '#f5a550',\r
-    '#ef6e98',\r
-    '#748aff',\r
-  ]\r
-  function mark(name, i = 0) {\r
-    const c = colors[i % colors.length]\r
-    return (\r
-      <span\r
-        aria-hidden\r
-        className="mark"\r
-        style={{ color: c, background: c + '21' }}\r
-      >\r
-        {name.slice(0, 1).toUpperCase()}\r
-      </span>\r
-    )\r
-  }\r
-  function pill(text, i = 0) {\r
-    return (\r
-      <span className="tag" style={{ color: colors[i % colors.length] }}>\r
-        {text}\r
-      </span>\r
-    )\r
-  }\r
-  function tabs(labels, key = 'tab') {\r
-    return (\r
-      <div className="row wrap" style={{ gap: 2 }}>\r
-        {labels.split('|').map((x, i) => (\r
-          <button\r
-            key={x}\r
-            aria-pressed={(state[key] || 0) === i}\r
-            className={(state[key] || 0) === i ? 'active' : 'ghost'}\r
-            onClick={() => put(key, i)}\r
-          >\r
-            {x}\r
-          </button>\r
-        ))}\r
-      </div>\r
-    )\r
-  }\r
-  const selected = state.selected || 0,\r
-    tab = state.tab || 0\r
-  const matches = (x) =>\r
-    x.toLowerCase().includes((state.query || '').toLowerCase())\r
-  const data = [\r
-      ...'Which queue should the ingest service use?|Which empty state for the dashboard?|Send the weekly update to Northwind?|What tone should the launch post have?|Keep the old API until March?'.split(\r
-        '|',\r
-      ),\r
-      ...(state.added || []),\r
-    ],\r
-    current = data[selected]\r
-  const projects =\r
-      'Ingest pipeline|Client dashboard|Weekly update|Onboarding emails|Billing webhooks|API migration|Support triage|Launch post|Benchmark suite'.split(\r
-        '|',\r
-      ),\r
-    options = [\r
-      ['Kafka', 'SQS', 'Postgres queue'],\r
-      ['Getting started guide', 'Sample data', 'Blank canvas'],\r
-      ['Send now', 'Save draft', 'Schedule tomorrow'],\r
-      ['Personal', 'Concise', 'Technical'],\r
-      ['Extend support', 'Retire early', 'Ask the team'],\r
-    ],\r
-    descriptions = [\r
-      'Events arrive in bursts of up to 20k a minute. We need to preserve order and replay a day of events.',\r
-      'New accounts have no records yet.',\r
-      'All six sections are ready for review.',\r
-      'The launch audience is mostly developers.',\r
-      'Two clients are still using the previous API.',\r
-    ]\r
-  return (\r
-    <div className="workspace-inbox">\r
-      <style>{\`.workspace-inbox{\r
-& , & *{box-sizing:border-box;min-width:0}\r
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;\r
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;\r
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;\r
-& :is(p,h1,h2,h3,h4){margin:0}\r
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}\r
-& :is(button,select){cursor:pointer}\r
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}\r
-& button:hover{filter:brightness(1.24);background-color:var(--line)}\r
-& button:disabled{opacity:.55;cursor:default}\r
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}\r
-& svg{flex-shrink:0}\r
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}\r
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}\r
-& .body{background:var(--page);flex:1}\r
-& .details{background:var(--tile);width:27%;flex-shrink:0}\r
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}\r
-& .side button{justify-content:flex-start;width:100%;text-align:left}\r
-& .side.compact{width:40px;padding:4px}\r
-& .side.compact button{justify-content:center}\r
-& .side.compact :is(span,small,input){display:none}\r
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}\r
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}\r
-& .bar{margin-bottom:17px}\r
-& .wrap{flex-wrap:wrap}\r
-& .stack{display:flex;flex-direction:column;gap:10px}\r
-& .fill{flex:1}\r
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}\r
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}\r
-& .list{padding:4px 12px}\r
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}\r
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}\r
-& .soft,& .active{color:var(--ink);background:var(--high)}\r
-& .ghost{background:transparent;color:var(--sub)}\r
-& .primary{background:var(--ink);color:var(--back);font-weight:650}\r
-& .primary:hover{background:var(--ink);filter:brightness(.88)}\r
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}\r
-& .label,& small,& .sub{color:var(--sub)}\r
-& small{display:block;font-size:.92em;font-weight:450}\r
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}\r
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}\r
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}\r
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}\r
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}\r
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}\r
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}\r
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}\r
-& .center{max-width:680px;margin:3cqw auto}\r
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}\r
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}\r
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}\r
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}\r
-& .only-small{display:none}\r
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}\r
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}\r
-}[data-theme=light] .workspace-inbox{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>\r
-      <div\r
-        className="frame"\r
-        onKeyDown={(e) => {\r
-          if (e.key === 'Escape')\r
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))\r
-        }}\r
-      >\r
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>\r
-          <button\r
-            className="ghost"\r
-            aria-label="Toggle sidebar"\r
-            onClick={() => put('compact', !(state.compact ?? false))}\r
-          >\r
-            <PanelLeft size={14} />\r
-            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>\r
-          </button>\r
-          <input\r
-            type="search"\r
-            aria-label="Search navigation"\r
-            placeholder="Search…"\r
-            value={state.navSearch || ''}\r
-            onChange={(e) => put('navSearch', e.target.value)}\r
-          />\r
-          {'Thread|Inbox|Tasks|Memory|Agents|Skills|#Workspace|Schedules|Activity|Usage|Permissions|Settings'\r
-            .split('|')\r
-            .map((x, j) => {\r
-              const Icon = [\r
-                LayoutGrid,\r
-                Inbox,\r
-                Layers,\r
-                Folder,\r
-                Users,\r
-                Settings,\r
-                Clock,\r
-              ][j % 7]\r
-              return x.startsWith('#') ? (\r
-                <small key={x} style={{ margin: '16px 7px 3px' }}>\r
-                  {x.slice(1)}\r
-                </small>\r
-              ) : x\r
-                  .toLowerCase()\r
-                  .includes((state.navSearch || '').toLowerCase()) ? (\r
-                <button\r
-                  title={x}\r
-                  key={x}\r
-                  className={(state.nav || 'Inbox') === x ? 'active' : 'ghost'}\r
-                  onClick={() => put('nav', x === 'Inbox' ? null : x)}\r
-                >\r
-                  <Icon size={14} />\r
-                  <span>{x}</span>\r
-                </button>\r
-              ) : null\r
-            })}\r
-          <span className="fill" />\r
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>\r
-            <UserRound size={14} />\r
-            <span>Alex Morgan</span>\r
-          </button>\r
-        </nav>\r
-        <section className="body ">\r
-          <div\r
-            className="row"\r
-            style={{ alignItems: 'stretch', height: '100%' }}\r
-          >\r
-            <div\r
-              className="hide-small"\r
-              style={{\r
-                width: '36%',\r
-                borderRight: '1px solid var(--line)',\r
-                paddingRight: 10,\r
-              }}\r
-            >\r
-              <div className="bar">Inbox {tabs('Open|Done')}</div>\r
-              {data.map(\r
-                (x, j) =>\r
-                  Number(!!state[x]) === tab && (\r
-                    <button\r
-                      key={x}\r
-                      className={'item ' + (selected === j ? 'active' : '')}\r
-                      onClick={() => put('selected', j)}\r
-                    >\r
-                      {mark(x, j)}\r
-                      <span>\r
-                        {x}\r
-                        <small>{projects[j]}</small>\r
-                      </span>\r
-                    </button>\r
-                  ),\r
-              )}\r
-            </div>\r
-            <div\r
-              className="fill center stack"\r
-              style={{ padding: '4%', alignSelf: 'center' }}\r
-            >\r
-              <small>{projects[selected]} · ready for review</small>\r
-              <h1>{current}</h1>\r
-              <p className="sub">{descriptions[selected]}</p>\r
-              <div className="list">\r
-                {options[selected].map((x, j) => (\r
-                  <button\r
-                    key={x}\r
-                    className={\r
-                      'item ' + ((state.choice || 0) === j ? 'active' : '')\r
-                    }\r
-                    onClick={() => put('choice', j)}\r
-                  >\r
-                    {j + 1} {x} {j === 0 && pill('Recommended')}\r
-                  </button>\r
-                ))}\r
-              </div>\r
-              <div className="row">\r
-                <input\r
-                  className="fill"\r
-                  placeholder="Or tell it something else…"\r
-                  value={state.other || ''}\r
-                  onChange={(e) => put('other', e.target.value)}\r
-                />\r
-                <button\r
-                  onClick={() => put('selected', (selected + 1) % data.length)}\r
-                >\r
-                  Later\r
-                </button>\r
-                <button\r
-                  className="primary"\r
-                  onClick={() =>\r
-                    setState((s) => ({\r
-                      ...s,\r
-                      [current]: s.other || options[selected][s.choice || 0],\r
-                      other: '',\r
-                      choice: 0,\r
-                      selected: (selected + 1) % data.length,\r
-                    }))\r
-                  }\r
-                >\r
-                  Send\r
-                </button>\r
-              </div>\r
-              {state[current] && <p>Sent · {state[current]}</p>}\r
-            </div>\r
-          </div>\r
-        </section>\r
-        <aside className="details stack">\r
-          <b>{projects[selected]}</b>\r
-          <p>{descriptions[selected]}</p>\r
-          <p>State · {state[current] || 'Waiting on you'}</p>\r
-          <h3>Steps</h3>\r
-          {[\r
-            'Draft the exact schema',\r
-            'Load test at 20k a minute',\r
-            'Pick a queue',\r
-            'Deploy to staging',\r
-          ].map((x, i) => (\r
-            <div className="row" key={x}>\r
-              {i < 2 || state[current] === 'Approved' ? (\r
-                <Check size={13} color="var(--blue)" />\r
-              ) : (\r
-                <Circle size={12} />\r
-              )}{' '}\r
-              {x}\r
-            </div>\r
-          ))}\r
-          <h3>Artifacts</h3>\r
-          <div className="row wrap">\r
-            {pill('ingest-design.md')} {pill('load-test-results.csv', 2)}{' '}\r
-            {pill('events.json', 3)}\r
-          </div>\r
-        </aside>\r
-        {state.nav && (\r
-          <div className="pop" onClick={() => put('nav', null)}>\r
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>\r
-              <div className="between">\r
-                <h2>{state.nav}</h2>\r
-                <button aria-label="Close" onClick={() => put('nav', null)}>\r
-                  <X size={14} />\r
-                </button>\r
-              </div>\r
-              <p className="sub">\r
-                Fieldwork ·{' '}\r
-                {state.nav === 'Alex Morgan'\r
-                  ? 'alex@example.com'\r
-                  : 'Workspace shortcuts'}\r
-              </p>\r
-              <button onClick={() => setState({})}>Return to Inbox</button>\r
-            </div>\r
-          </div>\r
-        )}\r
-        {state.notice && (\r
-          <button className="toast" role="status" onClick={() => notify(null)}>\r
-            {state.notice}\r
-            <X size={12} />\r
-          </button>\r
-        )}\r
-      </div>\r
-    </div>\r
-  )\r
-}\r
+System.register([],(function(e,t){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+} from 'lucide-react'
+
+export default function AgentActivityScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  function search(label = 'Search…') {
+    return (
+      <input
+        type="search"
+        style={{ width: 175 }}
+        placeholder={label}
+        aria-label={label}
+        value={state.query || ''}
+        onChange={(e) => put('query', e.target.value)}
+      />
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Sent the weekly update to Priya Shah|Refunded 20 € to Hannah Kim|Posted the staging link in #platform|Opened pull request #4821|Booked a review call with Tom Becker|Created the launch checklist|Merged #479|Sent an invoice reminder|Added Jen Tucker to staging keys'.split(
+        '|',
+      ),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  const apps =
+      'Gmail|Stripe|Slack|GitHub|Calendar|Drive|GitHub|Gmail|Slack'.split('|'),
+    time = '13:24|12:58|12:37|11:21|10:30|16:35|13:12|08:35|08:30'.split('|')
+  const undo = (x, j) =>
+    j % 3 === 1 ? (
+      <small>Final</small>
+    ) : state[x] ? (
+      pill('Undone', 2)
+    ) : (
+      <button onClick={() => put(x, true)}>↶ Undo</button>
+    )
+  return (
+    <div className="workspace-agent-activity">
+      <style>{\`.workspace-agent-activity{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-agent-activity{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'Thread|Inbox|Tasks|Memory|Agents|Skills|#Workspace|Schedules|Activity|Usage|Permissions|Settings'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'Activity') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'Activity' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div className="bar">
+            <b>Activity</b>
+            {tabs('All|On its own|You approved|Undone')}
+            {search('Search activity…')}
+          </div>
+          {data.map((x, j) =>
+            !matches(x) ||
+            (tab && tab !== (state[x] ? 3 : 2 - (j % 2))) ? null : (
+              <React.Fragment key={x}>
+                {[0, 5].includes(j) && <h3>{j ? 'Yesterday' : 'Today'}</h3>}
+                <div
+                  className={'row ' + (selected === j ? 'active' : '')}
+                  style={{ borderRadius: 8, paddingRight: 8 }}
+                >
+                  <button
+                    className="item fill"
+                    onClick={() => put('selected', j)}
+                  >
+                    <small>{time[j]}</small>
+                    {mark(apps[j], j)}
+                    <span
+                      style={{ textDecoration: state[x] ? 'line-through' : '' }}
+                    >
+                      {x}
+                      <small>
+                        {j % 2 ? 'On its own' : 'You approved'} · {apps[j]}
+                      </small>
+                    </span>
+                  </button>
+                  {undo(x, j)}
+                </div>
+              </React.Fragment>
+            ),
+          )}
+        </section>
+        <aside className="details stack">
+          <div className="row">
+            {mark(current, selected)}
+            <b>{current}</b>
+          </div>
+          <p>{apps[selected]} · alex@example.com</p>
+          <h3>What happened</h3>
+          <p>
+            {current} at {time[selected]}.
+          </p>
+          <h3>Why it could</h3>
+          <p>
+            {selected % 2
+              ? 'Allowed by workspace rules'
+              : 'You approved this action'}
+          </p>
+          <h3>Taking it back</h3>
+          {undo(current, selected)}
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Fieldwork ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Activity</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Check,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+} from 'lucide-react'
+
+export default function AgentExecutionsScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Weekly support digest|Ticket #5012 · Refund request|Look up order #1043|Review digest|Ticket #4922 · Forward message|Refund $240 · order #1043|Carrier tracking #4622|Ticket #4420 · invoice copy|Competitor pricing scan|Reply · invoice copy|Reply · refund #4132'.split(
+        '|',
+      ),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  return (
+    <div className="workspace-agent-executions">
+      <style>{\`.workspace-agent-executions{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-agent-executions{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Northwind ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'Overview|Agents|Executions|Workflows|Runs|Workload|Guardrails|Releases'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'Executions') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'Executions' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div className="bar">
+            <b>Support Ops</b>
+            <button onClick={() => put('paused', !state.paused)}>
+              {state.paused ? 'Resume' : 'Pause'} run
+            </button>
+          </div>
+          <div className="">
+            <div className="between" style={{ paddingLeft: '39%' }}>
+              {Array.from({ length: 6 }, (_, j) => (
+                <small key={j}>{j * 10}s</small>
+              ))}
+            </div>
+            {data.map((x, j) => (
+              <div
+                className={'row ' + (selected === j ? 'active' : '')}
+                key={j}
+              >
+                <button
+                  className="item fill"
+                  style={{ paddingBlock: 8 }}
+                  onClick={() => put('selected', j)}
+                >
+                  <span style={{ width: '38%', paddingLeft: (j % 3) * 5 }}>
+                    {x}
+                  </span>
+                  <div
+                    className="fill"
+                    style={{
+                      background:
+                        'repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 20%)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        marginLeft: (j * 75) / data.length + '%',
+                        width: 5 + ((j * 7) % 18) + '%',
+                        height: 13,
+                        borderRadius: 3,
+                        background: colors[j % 6] + '55',
+                        borderLeft: '2px solid ' + colors[j % 6],
+                      }}
+                    />
+                  </div>
+                  <small>
+                    {state.paused ? 'Paused' : ((j * 2) % 9) + 1 + 's'}
+                  </small>
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+        <aside className="details stack">
+          <div className="row">
+            {mark(current, selected)}
+            <b>{current}</b>
+          </div>
+          <p>Time · 14:35:22</p>
+          <p>Trigger · Handoff</p>
+          <p>Cost · $0.22 · 1.7k tokens</p>
+          <p className="box soft">
+            The request exceeds the automatic approval limit.
+          </p>
+          {state[current] ? (
+            pill(state[current], 2)
+          ) : (
+            <div className="row">
+              <button onClick={() => put(current, 'Rejected')}>Reject</button>
+              <button
+                className="primary"
+                onClick={() => put(current, 'Approved')}
+              >
+                <Check size={13} />
+                Approve
+              </button>
+            </div>
+          )}
+          <h3>Steps</h3>
+          <p>Check policy</p>
+          <p>Ask for approval</p>
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Northwind ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Executions</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  Check,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+} from 'lucide-react'
+
+export default function AgentGuardrailsScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function meter(value, i = 0) {
+    return (
+      <div className="rail">
+        <span
+          style={{ width: value + '%', background: colors[i % colors.length] }}
+        />
+      </div>
+    )
+  }
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function bars(n = 22, i = 0, height = 80) {
+    return (
+      <div className="row" style={{ height, alignItems: 'end', gap: 4 }}>
+        {Array.from({ length: n }, (_, j) => (
+          <div
+            key={j}
+            className="fill"
+            style={{
+              height:
+                12 + Math.abs(Math.sin(j * 35 + 4) * 50) + (j * 27) / n + '%',
+              background: colors[i],
+              opacity: j < n / 2 ? 0.35 : 0.85,
+              borderRadius: 2,
+            }}
+          />
+        ))}
+      </div>
+    )
+  }
+  function choose(key, options) {
+    return (
+      <select
+        aria-label={key}
+        value={state[key] ?? options.split('|')[0]}
+        onChange={(e) => put(key, e.target.value)}
+      >
+        {options.split('|').map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Credit numbers & IBANs|Prompt injection|Refund limit|Delivery promises|Read-only research|Spend cap|Competitor mentions'.split(
+        '|',
+      ),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  return (
+    <div className="workspace-agent-guardrails">
+      <style>{\`.workspace-agent-guardrails{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-agent-guardrails{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Northwind ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'Overview|Agents|Executions|Workflows|Runs|Workload|Guardrails|Releases'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={
+                    (state.nav || 'Guardrails') === x ? 'active' : 'ghost'
+                  }
+                  onClick={() => put('nav', x === 'Guardrails' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div className="bar">
+            <b>Guardrails</b>
+            <button className="primary" onClick={() => put('dialog', true)}>
+              <Plus size={13} />
+              New rule
+            </button>
+            {state.dialog && (
+              <div className="pop">
+                <form
+                  className="box stack"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (state.name?.trim())
+                      setState((s) => ({
+                        ...s,
+                        added: [...(s.added || []), s.name.trim()],
+                        selected: data.length,
+                        dialog: false,
+                        name: '',
+                        query: '',
+                        tab: 0,
+                      }))
+                  }}
+                >
+                  <h2>New rule</h2>
+                  <input
+                    autoFocus
+                    aria-label="Name"
+                    placeholder="Name"
+                    required
+                    value={state.name || ''}
+                    onChange={(e) => put('name', e.target.value)}
+                  />
+                  <div className="between">
+                    <button type="button" onClick={() => put('dialog', false)}>
+                      Cancel
+                    </button>
+                    <button className="primary">Create</button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+          <div className="">
+            <h3>1,310 checks in the last hour</h3>
+            {meter(88)}
+            <small>Passed 1,255　 Flagged 33　 Blocked 22</small>
+            <h3>Rules</h3>
+            {data.map((x, j) => (
+              <div
+                className={'row ' + (selected === j ? 'active' : '')}
+                key={j}
+              >
+                <button
+                  className="item fill"
+                  style={{ paddingBlock: 8 }}
+                  onClick={() => put('selected', j)}
+                >
+                  <span style={{ width: '38%', paddingLeft: (j % 3) * 5 }}>
+                    {x}
+                    <small>Checks before every action</small>
+                  </span>
+                  <div className="fill">{bars(16, j % 5, 12)}</div>
+                  {pill(['Block', 'Monitor', 'Ask you'][j % 3], (j % 3) + 1)}
+                </button>
+                {toggle(x, true)}
+              </div>
+            ))}
+          </div>
+        </section>
+        <aside className="details stack">
+          <div className="row">
+            {mark(current, selected)}
+            <b>{current}</b>
+          </div>
+          <p>Ask before a refund over $200.</p>
+          {choose(current + 'mode', 'Enforce|Monitor only')}
+          <div className="box soft stack">
+            <p>Refund $240 for order #1043 · arrived damaged</p>
+            {state[current] ? (
+              pill(state[current], 2)
+            ) : (
+              <div className="row">
+                <button onClick={() => put(current, 'Rejected')}>Reject</button>
+                <button
+                  className="primary"
+                  onClick={() => put(current, 'Approved')}
+                >
+                  <Check size={13} />
+                  Approve
+                </button>
+              </div>
+            )}
+          </div>
+          <h3>Test this rule</h3>
+          <input
+            type="number"
+            placeholder="Amount"
+            onChange={(e) => put('amount', +e.target.value)}
+          />
+          {state.amount > 200 ? 'Requires approval' : 'Within limit'}
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Northwind ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Guardrails</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+} from 'lucide-react'
+
+export default function AgentsScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  function bars(n = 22, i = 0, height = 80) {
+    return (
+      <div className="row" style={{ height, alignItems: 'end', gap: 4 }}>
+        {Array.from({ length: n }, (_, j) => (
+          <div
+            key={j}
+            className="fill"
+            style={{
+              height:
+                12 + Math.abs(Math.sin(j * 35 + 4) * 50) + (j * 27) / n + '%',
+              background: colors[i],
+              opacity: j < n / 2 ? 0.35 : 0.85,
+              borderRadius: 2,
+            }}
+          />
+        ))}
+      </div>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Builder|Reviewer|Writer|Ops|Researcher|Support'.split('|'),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  const roles =
+    'Writes and ships code|Reviews pull requests|Drafts posts, emails and notes|Keeps tools and systems tidy|Reads widely and briefs|Answers customer questions'.split(
+      '|',
+    )
+  const status = (j) =>
+    state[data[j]] ? ['Paused', 3] : j < 2 ? ['Working', 1] : ['Idle', 2]
+  return (
+    <div className="workspace-agents">
+      <style>{\`.workspace-agents{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-agents{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'Thread|Inbox|Tasks|Memory|Agents|Skills|#Workspace|Schedules|Activity|Usage|Permissions|Settings'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={(state.nav || 'Agents') === x ? 'active' : 'ghost'}
+                  onClick={() => put('nav', x === 'Agents' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div className="bar">
+            {tabs('All agents|Working|Idle|Paused')}
+            <button className="primary" onClick={() => put('dialog', true)}>
+              <Plus size={13} />
+              New agent
+            </button>
+            {state.dialog && (
+              <div className="pop">
+                <form
+                  className="box stack"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (state.name?.trim())
+                      setState((s) => ({
+                        ...s,
+                        added: [...(s.added || []), s.name.trim()],
+                        selected: data.length,
+                        dialog: false,
+                        name: '',
+                        query: '',
+                        tab: 0,
+                      }))
+                  }}
+                >
+                  <h2>New agent</h2>
+                  <input
+                    autoFocus
+                    aria-label="Name"
+                    placeholder="Name"
+                    required
+                    value={state.name || ''}
+                    onChange={(e) => put('name', e.target.value)}
+                  />
+                  <div className="between">
+                    <button type="button" onClick={() => put('dialog', false)}>
+                      Cancel
+                    </button>
+                    <button className="primary">Create</button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+          <div className="grid" style={{ '--unit': '220px' }}>
+            {data.map((x, j) =>
+              !matches(x) || (tab && status(j)[1] !== tab) ? null : (
+                <div className="box stack" key={j}>
+                  <div className="row">
+                    <button
+                      className="item fill"
+                      style={{ padding: 0 }}
+                      onClick={() => put('selected', j)}
+                    >
+                      {mark(x, j)}
+                      <b>{x}</b>
+                    </button>
+                    {pill(...status(j))}
+                  </div>
+                  <button
+                    className="item"
+                    style={{ padding: 0 }}
+                    onClick={() => put('selected', j)}
+                  >
+                    <small>{roles[j] || 'Ready to configure'}</small>
+                  </button>
+                  <div className="between">
+                    <small>◈ Access to {3 + j} apps</small>
+                    <small>{38 - j * 3} runs</small>
+                  </div>
+                </div>
+              ),
+            )}
+          </div>
+        </section>
+        <aside className="details stack">
+          <div className="row">
+            {mark(current, selected)}
+            <b>{current}</b>
+          </div>
+          <p className="sub">{roles[selected]}</p>
+          <div className="between">Pause agent {toggle(current)}</div>
+          <p>Model · Opus 5.5</p>
+          <p>Reports to · Alex Morgan</p>
+          <h3>Runs · Last two weeks</h3>
+          {bars(14, selected % 5)}
+          <h3>Instructions</h3>
+          <textarea
+            rows={4}
+            aria-label="Instructions"
+            value={state['text' + current] ?? roles[selected] ?? ''}
+            onChange={(e) => put('text' + current, e.target.value)}
+          />
+          <h3>Recent runs</h3>
+          <p>Weekly update</p>
+          <p>Onboarding emails</p>
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Fieldwork ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Agents</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("i",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Check,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  Circle,
+} from 'lucide-react'
+
+export default function InboxScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Which queue should the ingest service use?|Which empty state for the dashboard?|Send the weekly update to Northwind?|What tone should the launch post have?|Keep the old API until March?'.split(
+        '|',
+      ),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  const projects =
+      'Ingest pipeline|Client dashboard|Weekly update|Onboarding emails|Billing webhooks|API migration|Support triage|Launch post|Benchmark suite'.split(
+        '|',
+      ),
+    options = [
+      ['Kafka', 'SQS', 'Postgres queue'],
+      ['Getting started guide', 'Sample data', 'Blank canvas'],
+      ['Send now', 'Save draft', 'Schedule tomorrow'],
+      ['Personal', 'Concise', 'Technical'],
+      ['Extend support', 'Retire early', 'Ask the team'],
+    ],
+    descriptions = [
+      'Events arrive in bursts of up to 20k a minute. We need to preserve order and replay a day of events.',
+      'New accounts have no records yet.',
+      'All six sections are ready for review.',
+      'The launch audience is mostly developers.',
+      'Two clients are still using the previous API.',
+    ]
+  return (
+    <div className="workspace-inbox">
+      <style>{\`.workspace-inbox{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.92em;font-weight:450}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-inbox{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'Thread|Inbox|Tasks|Memory|Agents|Skills|#Workspace|Schedules|Activity|Usage|Permissions|Settings'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={(state.nav || 'Inbox') === x ? 'active' : 'ghost'}
+                  onClick={() => put('nav', x === 'Inbox' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div
+            className="row"
+            style={{ alignItems: 'stretch', height: '100%' }}
+          >
+            <div
+              className="hide-small"
+              style={{
+                width: '36%',
+                borderRight: '1px solid var(--line)',
+                paddingRight: 10,
+              }}
+            >
+              <div className="bar">Inbox {tabs('Open|Done')}</div>
+              {data.map(
+                (x, j) =>
+                  Number(!!state[x]) === tab && (
+                    <button
+                      key={x}
+                      className={'item ' + (selected === j ? 'active' : '')}
+                      onClick={() => put('selected', j)}
+                    >
+                      {mark(x, j)}
+                      <span>
+                        {x}
+                        <small>{projects[j]}</small>
+                      </span>
+                    </button>
+                  ),
+              )}
+            </div>
+            <div
+              className="fill center stack"
+              style={{ padding: '4%', alignSelf: 'center' }}
+            >
+              <small>{projects[selected]} · ready for review</small>
+              <h1>{current}</h1>
+              <p className="sub">{descriptions[selected]}</p>
+              <div className="list">
+                {options[selected].map((x, j) => (
+                  <button
+                    key={x}
+                    className={
+                      'item ' + ((state.choice || 0) === j ? 'active' : '')
+                    }
+                    onClick={() => put('choice', j)}
+                  >
+                    {j + 1} {x} {j === 0 && pill('Recommended')}
+                  </button>
+                ))}
+              </div>
+              <div className="row">
+                <input
+                  className="fill"
+                  placeholder="Or tell it something else…"
+                  value={state.other || ''}
+                  onChange={(e) => put('other', e.target.value)}
+                />
+                <button
+                  onClick={() => put('selected', (selected + 1) % data.length)}
+                >
+                  Later
+                </button>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    setState((s) => ({
+                      ...s,
+                      [current]: s.other || options[selected][s.choice || 0],
+                      other: '',
+                      choice: 0,
+                      selected: (selected + 1) % data.length,
+                    }))
+                  }
+                >
+                  Send
+                </button>
+              </div>
+              {state[current] && <p>Sent · {state[current]}</p>}
+            </div>
+          </div>
+        </section>
+        <aside className="details stack">
+          <b>{projects[selected]}</b>
+          <p>{descriptions[selected]}</p>
+          <p>State · {state[current] || 'Waiting on you'}</p>
+          <h3>Steps</h3>
+          {[
+            'Draft the exact schema',
+            'Load test at 20k a minute',
+            'Pick a queue',
+            'Deploy to staging',
+          ].map((x, i) => (
+            <div className="row" key={x}>
+              {i < 2 || state[current] === 'Approved' ? (
+                <Check size={13} color="var(--blue)" />
+              ) : (
+                <Circle size={12} />
+              )}{' '}
+              {x}
+            </div>
+          ))}
+          <h3>Artifacts</h3>
+          <div className="row wrap">
+            {pill('ingest-design.md')} {pill('load-test-results.csv', 2)}{' '}
+            {pill('events.json', 3)}
+          </div>
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Fieldwork ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Inbox</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 `},Symbol.toStringTag,{value:"Module"}))),e("t",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState, useId } from 'react'
 function Row({ children, ...p }) {
