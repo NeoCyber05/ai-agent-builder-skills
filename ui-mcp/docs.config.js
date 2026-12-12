@@ -49,6 +49,30 @@ export default defineConfig({
   plugins: [
     ...base.plugins,
     {
+      // Document listeners see the shadow host, not the clicked menu item.
+      // Adapt only the running preview. Raw downloads stay byte-for-byte intact.
+      name: 'shadow-menu-events',
+      enforce: 'pre',
+      transform(code, id) {
+        if (
+          !/\/vendor\/affectui\/components\/(context|dropdown)-menu(-clean)?\.tsx$/.test(
+            id,
+          )
+        )
+          return
+        return code
+          .replaceAll(
+            'document.activeElement',
+            '(document.activeElement?.shadowRoot?.activeElement ?? document.activeElement)',
+          )
+          .replace('!inside(e.target)', '!inside(e.composedPath()[0])')
+          .replace(
+            '!anchor.current?.contains(e.target as Node)',
+            '!e.composedPath().includes(anchor.current!)',
+          )
+      },
+    },
+    {
       name: 'docs-ui',
       resolveId(id) {
         if (id === 'virtual:library-items') return '\0library-items'

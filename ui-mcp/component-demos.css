@@ -1,0 +1,234 @@
+/* Shared by the standalone preview and the docs shadow root. */
+.demoPanel,
+.demoNotify {
+  --surface: var(--panel, var(--main));
+  --stroke: var(--line, var(--border2));
+  --tint: var(--llm, light-dark(#08766c, #62e5d8));
+  --wash: color-mix(in srgb, var(--tint) 10%, transparent);
+  --aui-surface: var(--surface);
+  --aui-border: var(--stroke);
+  --aui-ink: var(--text);
+  --aui-muted: var(--muted);
+  --aui-shadow-card: none;
+  text-align: left;
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 10px 28px -16px #0004;
+  overflow: hidden;
+}
+.demoPanel {
+  width: min(100%, 390px);
+  margin: auto;
+  container-type: inline-size;
+}
+.demoPanel button,
+.demoNotify {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.16s;
+}
+.demoPanel button {
+  border: none;
+  background: none;
+}
+.demoPanel button:focus-visible,
+.demoNotify:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: -3px;
+}
+.demoPanel > header,
+.demoEntry,
+.demoPanel > footer,
+.resolved {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+}
+.demoPanel > header,
+.resolved {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.demoPanel > header {
+  border-bottom: 1px solid var(--stroke);
+}
+.demoPanel strong,
+.demoPanel > footer button,
+.demoNotify {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.demoPanel > header strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.demoPanel > header strong svg,
+.demoPanel > footer button,
+.demoFile,
+.demoNotify svg:first-child {
+  color: var(--tint);
+}
+.demoPanel small,
+.demoPanel > footer {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.demoEntry {
+  width: 100%;
+  text-align: left;
+  min-height: 62px;
+  padding-block: 11px;
+  overflow-wrap: anywhere;
+}
+.demoEntry > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.demoEntry small {
+  margin-top: 2px;
+}
+.demoEntry:hover,
+.demoEntry[aria-expanded='true'],
+.demoNotify:hover {
+  background: color-mix(in srgb, var(--tint) 8%, var(--surface));
+}
+.demoTick,
+.demoFile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--stroke);
+  border-radius: 6px;
+}
+[aria-pressed='true'] > .demoTick {
+  color: var(--surface);
+  background: var(--tint);
+  border-color: transparent;
+}
+.demoFile {
+  width: 38px;
+  height: 42px;
+  background: var(--wash);
+  border: 0;
+  border-radius: 10px;
+}
+.fileMenu .demoEntry:nth-of-type(2) .demoFile {
+  color: var(--code, #67adfc);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.fileMenu .demoEntry:nth-of-type(3) .demoFile {
+  color: var(--data, #36ae83);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.demoPanel > footer {
+  display: flex;
+  border-top: 1px solid var(--stroke);
+  gap: 7px;
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+.demoPanel > footer button {
+  margin-left: auto;
+}
+.demoNotify {
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 11px;
+  width: 220px;
+  max-width: 100%;
+}
+.demoNotify svg:last-child {
+  margin-left: auto;
+}
+.demoNotify[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.demoPeriod {
+  display: flex;
+  background: var(--bg);
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+  padding: 3px;
+}
+.demoPeriod button {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+.demoPeriod button:hover,
+.demoPeriod button[aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--tint);
+}
+.supportReport {
+  width: 100%;
+}
+.resolved {
+  padding-block: 20px;
+  border-bottom: 1px solid var(--stroke);
+  background: linear-gradient(to top, var(--wash), transparent);
+}
+.resolved b {
+  font-size: 32px;
+  font-weight: 640;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+.resolved em {
+  color: var(--tint);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 13px;
+  margin-left: 4px;
+}
+.dailyBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2%;
+  width: 48%;
+  height: 54px;
+}
+.dailyBars i {
+  flex: 1;
+  background: color-mix(in srgb, var(--tint) 40%, transparent);
+  border-radius: 3px 3px 0 0;
+}
+.dailyBars i:is(:last-child, :hover) {
+  background: var(--tint);
+}
+.supportReport section {
+  border-radius: 0;
+}
+@container (max-width: 320px) {
+  .demoEntry,
+  .demoPanel > header,
+  .resolved,
+  .demoPanel > footer {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .demoPanel > header strong {
+    font-size: 14px;
+  }
+  .dailyBars {
+    width: 42%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demoPanel button,
+  .demoNotify {
+    transition: none;
+  }
+}

@@ -1,3 +1,4 @@
+@import './component-demos.css';
 :host {
   display: block;
   min-width: 0;
@@ -15,6 +16,25 @@
 }
 [hidden] {
   display: none !important;
+}
+/* A .dark ancestor can override a light page. Use the component's own dark
+   tokens in that case instead of inheriting the light shell palette. */
+[data-theme]:not(.dark) > .library :is(
+  [data-example='comment-thread'],
+  [data-example='dropdown-menu'],
+  [data-example='context-menu']
+) {
+  --aui-surface: var(--panel);
+  --aui-overlay: var(--panel);
+  --aui-border: var(--line);
+  --aui-border-strong: var(--line2);
+  --aui-muted: var(--ink2);
+  --aui-ink: var(--ink);
+  --aui-placeholder: var(--ink3);
+  --aui-primary: var(--solid);
+  --aui-on-primary: var(--on-solid);
+  --aui-focus: var(--code);
+  --aui-subtle: var(--panel2);
 }
 @scope (.library) to (.sample > *) {
   a,
@@ -77,7 +97,6 @@
   .links a,
   .crumb,
   .crumb a,
-  footer a,
   .links,
   .actions,
   .pages {
@@ -275,61 +294,145 @@
   .caption span {
     margin: 0 2px;
   }
+  .refine {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    margin: -6px 0 20px;
+  }
+  .refine .layout {
+    grid-area: 1 / 2;
+    align-self: start;
+    min-height: 38px;
+  }
   .topics {
+    grid-area: 1 / 1 / 2 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .topic-toggle, .topics a, .pages a {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    margin: -6px 0 22px;
-  }
-  .topics-label {
-    margin-right: 6px;
-    color: var(--ink3);
-    font: 12px var(--mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .topics a {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 34px;
-    padding: 0 11px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
+    gap: 9px;
+    min-height: 40px;
+    padding: 0 12px;
     color: var(--ink2);
-    font-size: 0.86rem;
-    transition:
-      background 0.16s,
-      color 0.16s,
-      border-color 0.16s;
+    font-size: 14px;
+    font-weight: 550;
+    border-radius: 9px;
+    transition: background .16s, color .16s;
+  }
+  .topic-toggle {
+    justify-self: start;
+    border: 1px solid var(--line2);
+    background: var(--panel);
+    min-width: 0;
+  }
+  .topic-toggle strong {
+    color: var(--llm);
+    font-weight: 600;
+    border-left: 1px solid var(--line2);
+    padding-left: 10px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .topic-toggle[aria-expanded=true] svg:last-child {
+    transform: rotate(180deg);
+  }
+  #topic-list {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 12px;
+    padding: 6px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
   }
   .topics a b {
+    margin-left: auto;
     color: var(--ink3);
     font: 12px var(--mono);
   }
-  .topics a[aria-current] {
-    border-color: var(--accent);
-    background: var(--soft);
+  .topics a[aria-current], .topics a[aria-current] b {
     color: var(--llm);
+    background: var(--soft);
   }
-  .topics a[aria-current] b {
-    color: inherit;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .topics a:hover {
-      border-color: var(--line2);
-      color: var(--ink);
-    }
+  .topics button:hover, .topics a:not([aria-current]):hover, .pages a[href]:not([aria-current]):hover {
+    color: var(--ink);
+    background: var(--panel2);
   }
   .caption .icon {
     border-radius: 50%;
   }
   .pages {
-    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     margin: 28px 0 8px;
-    gap: 18px;
-    color: var(--ink3);
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .pages > a {
+    justify-self: start;
+  }
+  .pages > a:last-child {
+    justify-self: end;
+  }
+  .pages a[aria-disabled=true] {
+    color: var(--mute);
+    opacity: .65;
+  }
+  .pages div {
+    display: flex;
+    gap: 3px;
+  }
+  .pages div a {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .pages [aria-current] {
+    background: var(--solid);
+    color: var(--on-solid);
+  }
+  @container (max-width: 800px) {
+    #topic-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pages {
+      grid-template-columns: 1fr 1fr;
+    }
+    .pages div {
+      grid-area: 1 / 1 / 2 / -1;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: min(100%, calc(var(--per-row) * 47px - 3px));
+      justify-self: center;
+    }
+    .pages a, .topics a, .topic-toggle {
+      min-height: 44px;
+    }
+    .pages div a {
+      width: calc((100% + 3px) / var(--per-row) - 3px);
+    }
+  }
+  @container (max-width: 520px) {
+    #topic-list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .refine:has(.clear-category) .layout {
+      grid-area: auto / 1 / auto / -1;
+    }
+    .refine {
+      gap: 6px;
+    }
+    .topic-toggle {
+      padding: 0 8px;
+      gap: 6px;
+    }
   }
   .empty {
     display: grid;
@@ -345,8 +448,7 @@
   }
   .empty a,
   .links a,
-  .crumb a:hover,
-  footer a:hover {
+  .crumb a:hover {
     color: var(--llm);
   }
   .crumb {
@@ -419,8 +521,7 @@
   .links {
     gap: 14px;
   }
-  .links a svg,
-  footer a svg {
+  .links a svg {
     width: 14px;
     height: 14px;
   }
@@ -650,10 +751,6 @@
     margin-bottom: 8px;
     color: var(--warn);
   }
-  footer {
-    padding-top: 32px;
-    color: var(--ink3);
-  }
   @container (max-width:999px) {
     .density {
       display: none;
@@ -859,13 +956,6 @@
   padding-left: 20px;
   text-align: left;
 }
-.demoMenu {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  text-align: left;
-}
 .demoLive {
   padding: 2px 8px;
   border-radius: 999px;
@@ -893,15 +983,6 @@
 .full [popover] {
   zoom: calc(1 / var(--preview-zoom, var(--auto-zoom, 1)));
 }
-.demoTarget {
-  min-width: 260px;
-  padding: 12px;
-  border: 1px dashed var(--line2, var(--border2));
-  border-radius: 12px;
-}
-.demoTarget small {
-  opacity: 0.65;
-}
 .demoHover {
   display: grid;
   gap: 4px;
@@ -921,4 +1002,18 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
+}
+
+/* Give large diagrams room for all their nodes before scaling the card. */
+.mini:is([data-example='agent-overlap-map'], [data-example='agent-metro-map'],
+  [data-example='token-flow'], [data-example='threat-model']) > .scene {
+  width: 820px;
+}
+.mini[data-section='blocks'][data-example='logo-marquee'] > .scene {
+  top: 50%;
+  transform-origin: center;
+  transform: translate(-50%, -50%) scale(var(--scale, 0.6));
+}
+.demoFrame {
+  max-width: 100%;
 }

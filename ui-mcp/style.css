@@ -1,3 +1,4 @@
+@import './component-demos.css';
 * {
   box-sizing: border-box;
 }
@@ -1095,13 +1096,6 @@
   padding-left: 20px;
   text-align: left;
 }
-.demoMenu {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  text-align: left;
-}
 .demoLive {
   padding: 2px 8px;
   border-radius: 999px;
@@ -1125,15 +1119,6 @@
 .demoStats small {
   opacity: 0.65;
 }
-.demoTarget {
-  min-width: 260px;
-  padding: 12px;
-  border: 1px dashed var(--line2, var(--border2));
-  border-radius: 12px;
-}
-.demoTarget small {
-  opacity: 0.65;
-}
 .demoHover {
   display: grid;
   gap: 4px;
@@ -1153,4 +1138,18 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
+}
+
+/* Give large diagrams room for all their nodes before scaling the card. */
+.mini:is([data-example='agent-overlap-map'], [data-example='agent-metro-map'],
+  [data-example='token-flow'], [data-example='threat-model']) > .scene {
+  width: 820px;
+}
+.mini[data-section='blocks'][data-example='logo-marquee'] > .scene {
+  top: 50%;
+  transform-origin: center;
+  transform: translate(-50%, -50%) scale(var(--scale, 0.6));
+}
+.demoFrame {
+  max-width: 100%;
 }

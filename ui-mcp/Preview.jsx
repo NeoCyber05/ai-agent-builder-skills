@@ -3,21 +3,30 @@ import {
   Plus,
   Copy,
   Check,
-  ExternalLink,
-  RotateCw,
-  CopyPlus,
-  Share2,
-  Link,
+  CalendarClock,
+  FileText,
+  FolderOpen,
+  Sparkles,
+  Orbit,
+  Hexagon,
+  Layers,
+  Waves,
+  Eclipse,
+  Mountain,
   Mail,
-  MessageSquare,
-  Bell,
   Trash2,
-  ChevronRight,
   Bot,
   Pencil,
   ArrowRight,
   Play,
 } from 'lucide-react'
+import {
+  ReviewerPicker,
+  SupportReport,
+  ReviewThread,
+  FileMenu,
+  Notifications,
+} from './ComponentDemos'
 import { fileOf } from './catalog'
 const modules = import.meta.glob([
   './vendor/affectui/*/*.tsx',
@@ -86,57 +95,68 @@ const art = (i) =>
       team[i][0] +
       '</text></svg>',
   )
-const menu = (notify, toggle) => [
-  { label: 'Open run', icon: <ExternalLink size={16} />, shortcut: '⌘O' },
-  { label: 'Rerun', icon: <RotateCw size={16} />, shortcut: '⌘R' },
-  { label: 'Duplicate', icon: <CopyPlus size={16} />, shortcut: '⌘D' },
-  {
-    label: 'Share',
-    icon: <Share2 size={16} />,
-    submenu: [
-      { label: 'Copy link', icon: <Link size={16} /> },
-      { label: 'Send to Slack', icon: <MessageSquare size={16} /> },
-      { label: 'Email summary', icon: <Mail size={16} /> },
-    ],
-  },
-  {
-    label: 'Notify when done',
-    icon: <Bell size={16} />,
-    checked: notify,
-    type: 'checkbox',
-    keepOpen: true,
-    divider: true,
-    onSelect: toggle,
-  },
-  {
-    label: 'Delete run',
-    icon: <Trash2 size={16} />,
-    danger: true,
-    shortcut: '⌫',
-    divider: true,
-  },
+// Original vector artwork keeps the cover demo self-contained offline.
+function cover(i) {
+  const [sky, haze, ink] = [
+    ['#431934', '#ff896c', '#391d3e'],
+    ['#0c3f67', '#74d6dd', '#0f2f52'],
+    ['#ad3e28', '#ffc473', '#562136'],
+    ['#104646', '#b3dfaa', '#103632'],
+    ['#182659', '#cf97be', '#182142'],
+  ][i]
+  const hills = Array.from({ length: 7 }, (_, j) => {
+    const y = 128 + j * 16,
+      peak = 42 + ((i + j * 3) % 5) * 28
+    return (
+      '<path d="M0 ' +
+      y +
+      ' Q' +
+      peak +
+      ' ' +
+      (y - 62) +
+      ' 135 ' +
+      y +
+      ' T270 ' +
+      (y - 12) +
+      ' V260H0Z" fill="' +
+      ink +
+      '" opacity="' +
+      (0.18 + j * 0.11) +
+      '"/>'
+    )
+  }).join('')
+  return (
+    'data:image/svg+xml,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="' +
+        sky +
+        '"/><stop offset=".62" stop-color="' +
+        haze +
+        '"/></linearGradient></defs><rect width="256" height="256" fill="url(#a)"/><circle cx="' +
+        (65 + i * 30) +
+        '" cy="95" r="43" fill="#fff4db"/>' +
+        hills +
+        '</svg>',
+    )
+  )
+}
+const plan = [
+  'Read 42 tickets',
+  'Group them by topic',
+  'Draft the weekly summary',
 ]
-const plan = ['Read 42 tickets', 'Group them by topic', 'Draft the weekly summary']
 const tabs = ['All', 'Active', 'Paused'].map((label) => ({
   value: label,
   label,
   id: label,
 }))
-function Demo({ id, m, mini, look = 'clean' }) {
+function Demo({ id, m, mini }) {
   const [page, setPage] = useState(2),
     [open, setOpen] = useState(false),
-    [menuOpen, setMenuOpen] = useState(false),
     [shown, setShown] = useState(true)
   // Overlays start open so the preview shows them; thumbnails can't be closed.
   const overlay = { open: mini || shown, onOpenChange: setShown }
   const anchor = useRef(null)
-  // Open the menu once the preview has settled, so it lines up with its trigger.
-  useEffect(() => {
-    // Narrow screens have no room beside the trigger: the menu would cover the toolbar.
-    if (id !== 'dropdown-menu' || mini || innerWidth < 760) return
-    const timer = setTimeout(() => setMenuOpen(true), 450)
-    return () => clearTimeout(timer)
-  }, [id, mini])
   const button = (label, action = () => setOpen(!open)) => (
     <button className="demoButton" ref={anchor} onClick={action}>
       {label}
@@ -197,13 +217,7 @@ function Demo({ id, m, mini, look = 'clean' }) {
         </div>
       )
     case 'avatar':
-      return (
-        <m.AvatarGroup>
-          {team.map((name) => (
-            <m.Avatar key={name} name={name} status="online" />
-          ))}
-        </m.AvatarGroup>
-      )
+      return <ReviewerPicker Avatar={m.Avatar} AvatarGroup={m.AvatarGroup} />
     case 'breadcrumb':
       return (
         <Component
@@ -275,14 +289,7 @@ function Demo({ id, m, mini, look = 'clean' }) {
         </m.Card>
       )
     case 'change-summary':
-      return (
-        <Component
-          changes={[
-            { label: 'Sessions', change: '+15%', tone: 'good' },
-            { label: 'Latency', change: '−43ms', tone: 'good' },
-          ]}
-        />
-      )
+      return <SupportReport Summary={Component} />
     case 'checkbox':
       return (
         <Component
@@ -302,34 +309,19 @@ function Demo({ id, m, mini, look = 'clean' }) {
         />
       )
     case 'comment-thread':
-      return (
-        <Component
-          currentUser={{ name: team[1] }}
-          messages={[
-            {
-              id: '1',
-              author: { name: team[0] },
-              text: 'Can we send this today?',
-              createdAt: Date.now() - 360000,
-            },
-          ]}
-        />
-      )
+      return <ReviewThread Thread={Component} />
     case 'context-menu':
-      return (
-        <Component items={menu(!open, () => setOpen(!open))}>
-          <div className="demoList demoTarget">
-            <small>Right-click a run</small>
-            {tasks.slice(0, 4).map((t) => (
-              <span key={t}>{t}</span>
-            ))}
-          </div>
-        </Component>
-      )
+      return <FileMenu Menu={Component} />
     case 'decision-inbox':
       return (
         <Component
-          decisions={rows.map((r) => ({
+          decisions={rows.slice(0, 3).map((r, i) => ({
+            collapsed: i > 0,
+            detail: [
+              '12 invoices are ready for review.',
+              'Send replies to the support queue.',
+              'Publish to the team channel.',
+            ][i],
             ...r,
             title: r.label,
             primary: 'Approve',
@@ -370,28 +362,18 @@ function Demo({ id, m, mini, look = 'clean' }) {
         </div>
       )
     case 'dropdown-menu':
-      return (
-        <div className="demoMenu">
-          <Component
-            items={menu(!open, () => setOpen(!open))}
-            title="Run #482"
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            trigger={({ triggerProps }) => (
-              <button className="demoButton" {...triggerProps}>
-                Run actions
-              </button>
-            )}
-          />
-          {/* The live menu opens in the top layer, which a scaled thumbnail can't hold; draw it in place instead. */}
-          {mini && <MenuPicture items={menu(true)} c={look === 'clean' ? 'ui-dmc' : 'ui-dm'} />}
-        </div>
-      )
+      return <Notifications Menu={Component} mini={mini} />
     case 'empty-state':
       return (
         <Component
-          title="No scheduled runs"
-          description="Schedule a run to see it here."
+          icon={<CalendarClock size={24} />}
+          title={open ? 'Weekly report scheduled' : 'No scheduled runs'}
+          text={
+            open
+              ? 'Next run on Monday at 9 AM.'
+              : 'Set a time for your weekly report.'
+          }
+          action={button(open ? 'Remove schedule' : 'Schedule report')}
         />
       )
     case 'filter-menu':
@@ -435,7 +417,32 @@ function Demo({ id, m, mini, look = 'clean' }) {
         </div>
       )
     case 'otp-input':
-      return <Component label="Verification code" defaultValue="4829" />
+      return (
+        <div style={{ textAlign: 'center', width: 'min(100%,360px)' }}>
+          <Mail size={24} color="#58a9ff" />
+          <h3 style={{ margin: '6px 0 14px' }}>Verify your email</h3>
+          <Component
+            align="center"
+            separator
+            label="Verification code"
+            defaultValue="4829"
+            autoFocus={false}
+          />
+        </div>
+      )
+    case 'reaction-bar':
+      return (
+        <Component
+          reactions={{
+            like: { count: 42, active: true },
+            comment: { count: 8 },
+            repost: { count: 3 },
+            share: { count: 12 },
+          }}
+        />
+      )
+    case 'time-picker':
+      return <Component label="Start time" defaultValue="09:30" />
     case 'rating':
       return (
         <div className="demoRow">
@@ -457,9 +464,23 @@ function Demo({ id, m, mini, look = 'clean' }) {
       )
     case 'message-actions':
       return (
-        <div>
-          Found four new reports.
-          <Component text="Found four new reports." />
+        <div style={{ width: 'min(100%, 335px)', textAlign: 'left' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 7,
+              alignItems: 'center',
+              color: 'var(--ink3)',
+            }}
+          >
+            <Sparkles size={16} color="#43c6ae" />
+            Research assistant
+          </div>
+          <p style={{ margin: '10px 0' }}>
+            I found four new reports. Two cover the pricing changes you asked
+            about.
+          </p>
+          <Component text="I found four new reports. Two cover the pricing changes you asked about." />
         </div>
       )
     case 'notification-stack':
@@ -525,18 +546,39 @@ function Demo({ id, m, mini, look = 'clean' }) {
             <m.ResizableHandle withHandle />
             <m.ResizablePanel>
               <b>Preview</b>
-              <p>Invoices for March are synced. 14 ticket replies are drafted and waiting for review.</p>
+              <p>
+                Invoices for March are synced. 14 ticket replies are drafted and
+                waiting for review.
+              </p>
             </m.ResizablePanel>
           </m.ResizablePanelGroup>
         </div>
       )
     case 'scroll-area':
       return (
-        <Component style={{ height: 145 }}>
-          {tasks.map((t) => (
-            <p key={t}>{t}</p>
-          ))}
-        </Component>
+        <div className="demoList" style={{ maxWidth: '100%' }}>
+          <strong>Recent runs</strong>
+          <Component type="always" fade style={{ height: 164 }}>
+            {tasks.map((t, i) => (
+              <div
+                key={t}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '10px 16px 10px 0',
+                  borderBottom: '1px solid #8883',
+                }}
+              >
+                <Check size={16} color="#32bc93" />
+                {t}
+                <small style={{ marginLeft: 'auto', opacity: 0.67 }}>
+                  {i * 5 + 2}m
+                </small>
+              </div>
+            ))}
+          </Component>
+        </div>
       )
     case 'segmented-control':
     case 'select':
@@ -553,22 +595,51 @@ function Demo({ id, m, mini, look = 'clean' }) {
       )
     case 'skeleton':
       return (
-        <div style={{ width: '90%' }}>
-          <Component width="65%" height={19} />
-          <br />
-          <Component height={14} />
+        <div style={{ display: 'grid', gap: 16, width: 'min(100%,360px)' }}>
+          {[78, 56, 69].map((width) => (
+            <div
+              key={width}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '40px 1fr',
+                alignItems: 'center',
+                gap: 12,
+              }}
+            >
+              <Component width={40} height={40} radius="50%" />
+              <div style={{ display: 'grid', gap: 8 }}>
+                <Component width={width + '%'} height={13} />
+                <Component width="95%" height={10} />
+              </div>
+            </div>
+          ))}
         </div>
       )
     case 'smart-recommendation':
       return (
         <Component
-          options={tabs.map((t, i) => ({
-            ...t,
-            reason: ['Includes archived runs', 'Most relevant', 'Review later'][
-              i
-            ],
-            signal: i + 1,
-          }))}
+          title="Sync strategy"
+          options={[
+            {
+              id: 'changes',
+              label: 'incremental sync',
+              reason:
+                'Just 14 files changed since Monday. Sync those and skip the other 1,190.',
+              signal: 3,
+            },
+            {
+              id: 'all',
+              label: 'full sync',
+              reason: 'Rebuild the index from all 1,204 files.',
+              signal: 1,
+            },
+            {
+              id: 'later',
+              label: 'nightly sync',
+              reason: 'Wait until the team is offline.',
+              signal: 2,
+            },
+          ]}
         />
       )
     case 'switch':
@@ -576,12 +647,21 @@ function Demo({ id, m, mini, look = 'clean' }) {
     case 'tag-input':
       return (
         <Component
+          label="Project tags"
           placeholder="Add a tag"
           defaultValue={['Design', 'Review']}
         />
       )
     case 'text-area':
-      return <Component placeholder="Give the agent some context…" />
+      return (
+        <Component
+          label="Agent instructions"
+          defaultValue="Review the latest support tickets and summarize the top three issues."
+          counter
+          maxLength={240}
+          minRows={3}
+        />
+      )
     case 'text-field':
       return (
         <Component
@@ -593,12 +673,34 @@ function Demo({ id, m, mini, look = 'clean' }) {
     case 'tips-panel':
       return (
         <Component
-          tips={rows.slice(0, 3).map((r) => ({
-            ...r,
-            title: r.label,
-            description: 'Set up a recurring run.',
-            action: 'Schedule',
-          }))}
+          title="Set up your first agent"
+          tips={[
+            {
+              id: 'sources',
+              title: 'Connect files',
+              description: 'Read project documents.',
+              action: 'Connect',
+              primary: true,
+            },
+            {
+              id: 'invite',
+              title: 'Add a reviewer',
+              description: 'Share drafts with Mira.',
+              action: 'Invite',
+            },
+            {
+              id: 'digest',
+              title: 'Weekly digest',
+              description: 'Get a summary on Fridays.',
+              action: 'Schedule',
+            },
+            {
+              id: 'alerts',
+              title: 'Failure alerts',
+              description: 'Know when a run stops.',
+              action: 'Enable',
+            },
+          ]}
         />
       )
     case 'toggle-group':
@@ -631,10 +733,31 @@ function Demo({ id, m, mini, look = 'clean' }) {
       )
     case 'tree-view':
       return (
-        <Component
-          items={[{ label: 'Workspace', id: 'root', children: rows }]}
-          defaultExpanded={['root']}
-        />
+        <div style={{ width: 'min(100%,320px)' }}>
+          <Component
+            items={[
+              {
+                label: 'Workspace',
+                id: 'root',
+                icon: <FolderOpen size={16} color="#62afff" />,
+                children: ['Research', 'Reports'].map((label, i) => ({
+                  label,
+                  id: label,
+                  icon: <FolderOpen size={16} color="#62afff" />,
+                  children: (i
+                    ? ['Weekly brief.md', 'Usage.csv']
+                    : ['Interviews.md', 'Survey results.csv']
+                  ).map((name) => ({
+                    id: name,
+                    label: name,
+                    icon: <FileText size={15} />,
+                  })),
+                })),
+              },
+            ]}
+            defaultExpanded={['root', 'Research', 'Reports']}
+          />
+        </div>
       )
     case 'number-input':
       return <Component label="Max retries" defaultValue={3} min={0} max={10} />
@@ -650,44 +773,74 @@ function Demo({ id, m, mini, look = 'clean' }) {
       return <Component defaultValue="#0190FE" {...overlay} />
     case 'logo-marquee':
       return (
-        <div style={{ width: 460 }}>
+        <div style={{ width: 'min(100%,640px)', padding: '25px 0' }}>
           <Component
             labels="beside"
-            logos={['Northwind', 'Wavelength', 'Oslo Labs', 'Ridge', 'Beacon', 'Lumen'].map(
-              (name, i) => ({
+            rows={2}
+            grayscale={false}
+            gap={40}
+            logos={[
+              'Northwind',
+              'Wavelength',
+              'Oslo Labs',
+              'Ridge',
+              'Beacon',
+              'Lumen',
+              'Tide',
+              'Summit',
+              'Orbit',
+              'Layer',
+            ].map((name, i) => {
+              const Mark = [
+                Orbit,
+                Waves,
+                Hexagon,
+                Mountain,
+                Eclipse,
+                Sparkles,
+                Waves,
+                Mountain,
+                Orbit,
+                Layers,
+              ][i]
+              return {
                 name,
-                color: ['#5aa9ff', '#ff8a5c', '#57d39a', '#c58cff', '#ffc552', '#ff6f9c'][i],
-                svg: (
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                    <rect x="2" y="2" width="20" height="20" rx={i % 2 ? 10 : 6} />
-                  </svg>
-                ),
-              }),
-            )}
+                color: ['#5aa9ff', '#ff8a5c', '#35bb92', '#a88aec', '#e3a042'][
+                  i % 5
+                ],
+                svg: <Mark strokeWidth={2.4} />,
+              }
+            })}
           />
         </div>
       )
     case 'testimonial-wall':
       return (
         <div style={{ width: 520, '--ui-twc-height': '330px' }}>
-        <Component
-          columns={2}
-          items={team.map((name, i) => ({
-            name,
-            avatar: art(i),
-            role: ['Ops lead', 'Support', 'Finance', 'Product', 'Founder'][i],
-            company: ['Northwind', 'Wavelength', 'Oslo Labs', 'Ridge', 'Beacon'][i],
-            rating: 5,
-            verified: i % 2 === 0,
-            quote: [
-              'My reports are ready before standup.',
-              'I can review each step.',
-              'Our daily digest fits on one screen.',
-              'The new dashboard saves me time.',
-              'I love the approval flow.',
-            ][i],
-          }))}
-        />
+          <Component
+            columns={2}
+            items={team.map((name, i) => ({
+              name,
+              avatar: art(i),
+              role: ['Ops lead', 'Support', 'Finance', 'Product', 'Founder'][i],
+              company: [
+                'Northwind',
+                'Wavelength',
+                'Oslo Labs',
+                'Ridge',
+                'Beacon',
+              ][i],
+              rating: 5,
+              verified: i % 2 === 0,
+              quote: [
+                'My reports are ready before standup.',
+                'I can review each step.',
+                'Our daily digest fits on one screen.',
+                'The new dashboard saves me time.',
+                'I love the approval flow.',
+              ][i],
+            }))}
+          />
         </div>
       )
     case 'agent-team':
@@ -707,7 +860,13 @@ function Demo({ id, m, mini, look = 'clean' }) {
     case 'cover-flow':
       return (
         <Component
-          items={team.map((title, id) => ({ title, id, image: art(id) }))}
+          items={[
+            'Afterlight',
+            'Low tide',
+            'Solstice',
+            'Sierra',
+            'Midnight',
+          ].map((title, id) => ({ title, id, image: cover(id) }))}
         />
       )
     case 'grid-background':
@@ -735,41 +894,6 @@ function Demo({ id, m, mini, look = 'clean' }) {
       return <Component />
   }
 }
-function MenuPicture({ items, c }) {
-  return (
-    <span className={c}>
-      <div className={c + '__panel'} style={{ position: 'static' }}>
-        <span className={c + '__title'}>Run #482</span>
-        <div className={c + '__list'}>
-          {items.map((item) => (
-            <React.Fragment key={item.label}>
-              {item.divider && <span className={c + '__sep'} />}
-              <div className={c + '__item'} data-danger={item.danger}>
-                <span className={c + '__icon'}>{item.icon}</span>
-                <span className={c + '__label'}>
-                  <span className={c + '__text'}>{item.label}</span>
-                </span>
-                {item.shortcut && (
-                  <kbd className={c + '__kbd'}>{item.shortcut}</kbd>
-                )}
-                {item.submenu && (
-                  <span className={c + '__more'}>
-                    <ChevronRight size={14} />
-                  </span>
-                )}
-                {item.checked && (
-                  <span className={c + '__check'}>
-                    <Check size={14} />
-                  </span>
-                )}
-              </div>
-            </React.Fragment>
-          ))}
-        </div>
-      </div>
-    </span>
-  )
-}
 class Boundary extends React.Component {
   state = { failed: false }
   static getDerivedStateFromError() {
@@ -791,9 +915,7 @@ const demos = Object.fromEntries(
       return file.endsWith('.jsx')
         ? m
         : {
-            default: ({ id, mini, look }) => (
-              <Demo id={id} m={m} mini={mini} look={look} />
-            ),
+            default: ({ id, mini }) => <Demo id={id} m={m} mini={mini} />,
           }
     }),
   ]),
@@ -837,7 +959,12 @@ export function Preview({ item, style, mini = false }) {
         item.section === 'components' &&
         (target.clientHeight * 0.9) / height < 0.45
       target.toggleAttribute('data-tall', tall)
-      const zoom = { screens: 1.25, blocks: 0.96 }[item.section] || (tall && 0.9)
+      const zoom =
+        item.section === 'screens'
+          ? 1
+          : item.section === 'blocks'
+            ? 0.96
+            : tall && 0.9
       const scale = zoom
         ? Math.min(1, (target.clientWidth * zoom) / width)
         : Math.min(
@@ -886,7 +1013,7 @@ export function Preview({ item, style, mini = false }) {
           >
             <Boundary>
               <Suspense fallback={<span>Loading…</span>}>
-                <View id={item.id} mini={mini} look={style} />
+                <View id={item.id} mini={mini} />
               </Suspense>
             </Boundary>
           </div>

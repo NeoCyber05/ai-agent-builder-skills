@@ -28,6 +28,23 @@ export default defineConfig({
   },
   plugins: [
     {
+      // The upstream CSS disables animations, but its JS scrolls smoothly.
+      name: 'thread-reduced-motion',
+      enforce: 'pre',
+      transform(code, id) {
+        if (
+          !/\/vendor\/affectui\/components\/comment-thread(-clean)?\.tsx$/.test(
+            id,
+          )
+        )
+          return
+        return code.replace(
+          'behavior: "smooth"',
+          'behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"',
+        )
+      },
+    },
+    {
       name: 'selected-logos',
       enforce: 'pre',
       resolveId(id) {

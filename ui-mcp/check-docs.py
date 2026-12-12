@@ -85,7 +85,14 @@ def check_navigation(page, base):
     expect(page.locator('.filename')).to_have_text('badge-clean.tsx')
     page.locator('.actions select').select_option('classic')
     expect(page.locator('.filename')).to_have_text('badge.tsx')
-    expect(page.locator('.source')).to_contain_text('MIT License')
+    expect(page.locator('.source')).to_contain_text('export function Badge')
+    expect(page.locator('.source')).not_to_contain_text('MIT License')
+    page.locator('.actions .primary').click()
+    expect(page.locator('.actions .primary')).to_have_text('Copied')
+    assert 'MIT License' in page.evaluate('navigator.clipboard.readText()')
+    with page.expect_download() as result:
+        page.locator('.actions [download]').click()
+    assert 'MIT License' in result.value.path().read_text('utf8')
     page.evaluate("location.hash='/ui/testimonial-wall'")
     page.locator('.crumb a').get_by_text('Social proof').click()
     expect(page.locator('.results')).to_have_text('2 examples')
@@ -108,6 +115,124 @@ def check_navigation(page, base):
     for width in [320, 390, 768, 1024, 1440]:
         page.set_viewport_size({'width': width, 'height': 900})
         assert page.evaluate('document.body.scrollWidth <= innerWidth'), width
+
+
+def check_library(page):
+    page.evaluate('location.hash = "/ui?section=components&page=2"')
+    expect(page.locator('.library > footer')).to_have_count(0)
+    page.locator('.pages').get_by_role('link', name='Page 4', exact=True).click()
+    expect(page.locator('.pages [aria-current]')).to_have_text('4')
+    assert 'section=components' in page.url
+    page.locator('.topic-toggle').click()
+    page.locator('#topic-list a[href*="set=chat"]').click()
+    expect(page.locator('.topic-toggle')).to_contain_text('Chat & answers')
+    assert 'page=' not in page.url
+    page.evaluate('location.hash = "/ui?q=dropdown%20menu"')
+    expect(page.locator('.mini[data-example="dropdown-menu"]')).to_contain_text('Mentions only')
+    expect(page.locator('.topics, .mini .demoNotify')).to_have_count(0)
+
+    def visit(slug):
+        page.evaluate('slug => location.hash = "/ui/" + slug', slug)
+        return page.locator(f'.full[data-example="{slug}"] .sample')
+
+    team = visit('avatar')
+    team.get_by_role('button', name='Ivy Tran').click()
+    expect(team).to_contain_text('4 selected')
+    expect(team).to_contain_text('+1')
+    report = visit('change-summary')
+    report.get_by_role('button', name='30 days').click()
+    expect(report.locator('.dailyBars i')).to_have_count(30)
+    expect(report).to_contain_text('vs. prior 30 days')
+
+    for style in ('clean', 'classic'):
+        dropdown = visit('dropdown-menu')
+        page.locator('.actions select').select_option(style)
+        dropdown.locator('.demoNotify').click()
+        dropdown.get_by_role('menuitemradio').first.click()
+        expect(dropdown.locator('.demoNotify')).to_have_text('All activity')
+        files = visit('context-menu')
+        page.locator('.actions select').select_option(style)
+        files.locator('.demoEntry').nth(1).click(button='right')
+        files.get_by_role('menuitem', name='Pin to top').click()
+        expect(files.locator('.demoEntry').first).to_contain_text('Cover art')
+        files.get_by_role('button', name='Undo').click()
+        files.locator('.demoEntry').first.press('Shift+F10')
+        page.keyboard.press('ArrowDown')
+        page.keyboard.press('Enter')
+        expect(files).to_contain_text('Launch brief copy')
+        files.locator('.demoEntry').last.click()
+        files.get_by_role('menuitem', name='Move to trash').click()
+        expect(files.locator('.demoEntry')).to_have_count(3)
+
+        page.emulate_media(reduced_motion='reduce' if style == 'classic' else 'no-preference')
+        thread = visit('comment-thread')
+        page.locator('.actions select').select_option(style)
+        if style == 'clean':
+            card = thread.locator('section')
+            expect(card).to_be_visible()
+            light = card.evaluate('e => getComputedStyle(e).backgroundColor')
+            page.evaluate('document.documentElement.classList.add("dark")')
+            expect(card).not_to_have_css('background-color', light)
+            page.evaluate('document.documentElement.classList.remove("dark")')
+            expect(card).to_have_css('background-color', light)
+        status = thread.get_by_role('button', name='Checked 6 items')
+        details = thread.locator('[class$="__details"]')
+        expect(status).to_have_attribute('aria-expanded', 'false')
+        expect(details).to_have_attribute('inert', '')
+        status.press('Enter')
+        expect(status).to_have_attribute('aria-expanded', 'true')
+        expect(details).not_to_have_attribute('inert', '')
+        expect(thread.locator('[aria-live="polite"]')).to_be_visible()
+        thread.get_by_role('textbox').fill('Suggest alt text')
+        thread.get_by_role('textbox').press('Enter')
+        thinking = thread.locator('[class$="__thinking"]')
+        expect(thinking).to_be_visible()
+        animation = thinking.evaluate("""el => getComputedStyle(el,
+            el.tagName === 'SPAN' ? '::after' : null).animationName""")
+        assert (animation == 'none') == (style == 'classic')
+        expect(thread).to_contain_text('Suggested alt text')
+    page.emulate_media(reduced_motion='no-preference')
+
+
+def check_interactions(page):
+    def visit(slug):
+        page.evaluate('slug => location.hash = "/ui/" + slug', slug)
+        sample = page.locator(f'.full[data-example="{slug}"] .sample')
+        expect(sample).to_be_visible()
+        return sample
+
+    chart = visit('context-map')
+    chart.get_by_role('button', name='Compact', exact=True).click()
+    expect(chart.locator('footer')).to_contain_text('47k tokens saved')
+    chart.get_by_role('button', name='Restore').click()
+    expect(chart.locator('.ct-grid button')).to_have_count(6)
+
+    jobs = visit('running-now')
+    jobs.get_by_role('button', name='Pause Weekly report').click()
+    expect(jobs.locator('.run-summary')).to_contain_text('2 running')
+    jobs.get_by_role('button', name='Review', exact=True).click()
+    jobs.get_by_role('button', name='Approve $240').click()
+    expect(jobs.locator('.run-list')).to_contain_text('Refund approved')
+
+    timeline = visit('mission-timeline')
+    timeline.get_by_role('button', name='Failed', exact=True).click()
+    expect(timeline.locator('.mc-lane')).to_have_count(1)
+    timeline.get_by_role('button', name='Retry').click()
+    expect(timeline).to_contain_text('No agents match')
+
+    picker = visit('integration-picker')
+    picker.get_by_placeholder('Search integrations').fill('notion')
+    expect(picker.locator('.service-detail b')).to_have_text('Notion')
+    picker.get_by_role('button', name='Connect', exact=True).click()
+    expect(picker.locator('.service-detail button')).to_have_text('Disconnect')
+
+    for width in (320, 390, 768, 1024, 1440):
+        page.set_viewport_size({'width': width, 'height': 900})
+        for slug in ('agent-timing', 'agent-cursors', 'agent-metro-map',
+                     'context-map', 'running-now', 'mission-timeline', 'threat-model'):
+            sample = visit(slug)
+            expect(sample.locator('section, .editor-panel, .board').first).to_be_visible()
+            assert sample.evaluate('el => el.scrollWidth <= el.clientWidth + 1'), (width, slug)
 
 
 def check_examples(page):
@@ -149,6 +274,8 @@ def main():
                 errors = []
                 page.on('pageerror', lambda error: errors.append((page.url, str(error))))
                 check_navigation(page, f'http://127.0.0.1:{server.server_port}/')
+                check_library(page)
+                check_interactions(page)
                 page.goto((ROOT.parent / 'docs/index.html').as_uri() + '#/ui/testimonial-wall?view=split')
                 expect(page.locator('.filename')).to_have_text('testimonial-wall-clean.tsx')
                 expect(page.locator('.sample')).to_be_visible()

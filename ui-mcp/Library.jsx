@@ -10,7 +10,16 @@ import {
   Bookmark,
   ChevronLeft,
   ChevronRight,
-  ArrowUpRight,
+  ChevronDown,
+  ListFilter,
+  MessagesSquare,
+  UserRoundCheck,
+  Activity,
+  Network,
+  Plug,
+  Brain,
+  Coins,
+  ShieldCheck,
   CodeXml,
   Eye,
   Columns2,
@@ -73,7 +82,7 @@ const labels = {
     count: 'mẫu',
     style: 'Kiểu',
     retry: 'Thử lại',
-    notices: 'Giấy phép',
+    page: 'Trang',
     topics: 'Chủ đề',
     prompt: 'Sao chép prompt',
     promptHint: 'Prompt kèm mã nguồn cho coding agent, không cần MCP',
@@ -109,7 +118,7 @@ const labels = {
     count: 'examples',
     style: 'Style',
     retry: 'Retry',
-    notices: 'Licenses',
+    page: 'Page',
     topics: 'Topics',
     prompt: 'Copy prompt',
     promptHint: 'A prompt with the source for a coding agent, no MCP needed',
@@ -183,6 +192,74 @@ function CardCopy({ item, t, params }) {
     </button>
   )
 }
+const topicIcons = {
+  chat: MessagesSquare,
+  hitl: UserRoundCheck,
+  runs: Activity,
+  multi: Network,
+  tools: Plug,
+  context: Brain,
+  cost: Coins,
+  quality: ShieldCheck,
+}
+
+function TopicFilter({ base, topic, change, t, lang }) {
+  const [expanded, setExpanded] = useState(false)
+  const toggle = useRef(null)
+  const choices = Object.entries(topics)
+    .map(([key, group]) => ({
+      key,
+      label: group[lang],
+      Icon: topicIcons[key],
+      count: base.filter((item) => group.ids.includes(item.id)).length,
+    }))
+    .filter((option) => option.count || option.key === topic)
+  if (!choices.length) return null
+  function close() {
+    setExpanded(false)
+    toggle.current?.focus({ preventScroll: true })
+  }
+  return (
+    <nav
+      className="topics"
+      aria-label={t.topics}
+      onKeyDown={(event) => {
+        if (expanded && event.key === 'Escape') close()
+      }}
+    >
+      <button
+        className="topic-toggle"
+        ref={toggle}
+        aria-expanded={expanded}
+        aria-controls="topic-list"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <ListFilter />
+        {t.topics}
+        <strong>{topic ? topics[topic][lang] : t.all}</strong>
+        <ChevronDown />
+      </button>
+      <div id="topic-list" hidden={!expanded}>
+        {[
+          { key: '', label: t.all, Icon: LayoutGrid, count: base.length },
+          ...choices,
+        ].map(({ key, label, Icon, count }) => (
+          <a
+            key={key}
+            href={change({ set: key })}
+            onClick={close}
+            aria-current={topic === key ? 'true' : undefined}
+          >
+            <Icon />
+            {label}
+            <b>{count}</b>
+          </a>
+        ))}
+      </div>
+    </nav>
+  )
+}
+
 function Gallery(props) {
   const { params, t, saved } = props
   const section = params.get('section') || ''
@@ -244,6 +321,15 @@ function Gallery(props) {
             )
           })}
         </nav>
+      </div>
+      <div className="refine">
+        <TopicFilter
+          base={base}
+          topic={topic}
+          change={change}
+          t={t}
+          lang={props.lang}
+        />
         <div className="layout">
           {category && (
             <a
@@ -280,23 +366,6 @@ function Gallery(props) {
           </div>
         </div>
       </div>
-      <nav className="topics" aria-label={t.topics}>
-        <span className="topics-label">{t.topics}</span>
-        {['', ...Object.keys(topics)].map((key) => (
-          <a
-            key={key}
-            href={change({ set: key || null })}
-            aria-current={key === topic ? 'true' : undefined}
-          >
-            {key ? topics[key][props.lang] : t.all}
-            <b>
-              {key
-                ? base.filter((i) => topics[key].ids.includes(i.id)).length
-                : base.length}
-            </b>
-          </a>
-        ))}
-      </nav>
       <div className="cards" data-cols={count} style={{ '--cols': count }}>
         {matches.slice((page - 1) * size, page * size).map((item) => (
           <article className="tile" key={item.id}>
@@ -327,22 +396,35 @@ function Gallery(props) {
         </div>
       )}
       {pages > 1 && (
-        <nav className="pages">
-          {page > 1 && (
-            <a className="control" href={change({ page: page - 1 })}>
-              <ChevronLeft />
-              {t.back}
-            </a>
-          )}
-          <span>
-            {page} / {pages}
-          </span>
-          {page < pages && (
-            <a className="control" href={change({ page: page + 1 })}>
-              {t.more}
-              <ChevronRight />
-            </a>
-          )}
+        <nav className="pages" aria-label={t.page}>
+          <a
+            href={page > 1 ? change({ page: page - 1 }) : undefined}
+            aria-disabled={page === 1}
+          >
+            <ChevronLeft />
+            {t.back}
+          </a>
+          <div
+            style={{ '--per-row': pages > 7 ? Math.ceil(pages / 2) : pages }}
+          >
+            {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+              <a
+                key={n}
+                href={change({ page: n })}
+                aria-label={t.page + ' ' + n}
+                aria-current={n === page ? 'page' : undefined}
+              >
+                {n}
+              </a>
+            ))}
+          </div>
+          <a
+            href={page < pages ? change({ page: page + 1 }) : undefined}
+            aria-disabled={page === pages}
+          >
+            {t.more}
+            <ChevronRight />
+          </a>
         </nav>
       )}
     </>
@@ -652,7 +734,16 @@ function Detail(props) {
           </section>
           {view !== 'preview' &&
             (text ? (
-              <Code key={name} name={name} text={text} t={t} />
+              <Code
+                key={name}
+                name={name}
+                text={
+                  item.tier === 'Free'
+                    ? text.replace(/^\/\* MIT License[\s\S]*?\*\/\r?\n/, '')
+                    : text
+                }
+                t={t}
+              />
             ) : (
               <div className="empty">
                 {error ? (
@@ -707,12 +798,6 @@ function Library({ id, params, lang }) {
       ) : (
         <Gallery {...props} />
       )}
-      <footer>
-        <a href="ui/licenses.txt" target="_blank" rel="noreferrer">
-          {t.notices}
-          <ArrowUpRight />
-        </a>
-      </footer>
     </div>
   )
 }
@@ -723,15 +808,20 @@ export function mount(host) {
   const container = document.createElement('div')
   shadow.append(css, container)
   const root = createRoot(container)
+  // Mirror theme ancestors across the shadow boundary for the preview components.
   function theme() {
-    container.dataset.theme = document.documentElement.dataset.theme
+    container.classList.toggle('dark', Boolean(host.closest('.dark')))
+    container.dataset.theme =
+      host.closest('[data-theme]')?.dataset.theme || 'light'
   }
   theme()
   const observer = new MutationObserver(theme)
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-theme'],
-  })
+  for (let node = host; node; node = node.parentElement) {
+    observer.observe(node, {
+      attributes: true,
+      attributeFilter: ['data-theme', 'class'],
+    })
+  }
   return {
     show(id, params, lang) {
       const item = items.find((i) => i.id === id)
