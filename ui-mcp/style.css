@@ -1082,7 +1082,7 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 640px;
+  width: min(640px, calc(100vw - 48px));
   height: 330px;
   border: 1px solid var(--line, var(--border));
   border-radius: 14px;

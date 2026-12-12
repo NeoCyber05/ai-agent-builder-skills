@@ -132,7 +132,8 @@ function Demo({ id, m, mini, look = 'clean' }) {
   const anchor = useRef(null)
   // Open the menu once the preview has settled, so it lines up with its trigger.
   useEffect(() => {
-    if (id !== 'dropdown-menu' || mini) return
+    // Narrow screens have no room beside the trigger: the menu would cover the toolbar.
+    if (id !== 'dropdown-menu' || mini || innerWidth < 760) return
     const timer = setTimeout(() => setMenuOpen(true), 450)
     return () => clearTimeout(timer)
   }, [id, mini])
