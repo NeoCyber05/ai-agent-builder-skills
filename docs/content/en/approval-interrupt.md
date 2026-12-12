@@ -32,12 +32,14 @@ Conversational "Are you sure?" prompts keep server workers blocked and break whe
 - Reject actions that exceed hard policy limits. Approval only satisfies a confirmation requirement for an otherwise allowed action.
 - Validate substantive edits and issue a new preview and interrupt before acting. Declines resolve the pending decision without invoking the tool.
 - Record `approver_id`, `timestamp`, `original_args`, and `edited_args` for Tier 1/2 auditability.
+- Set the gate by blast radius, not by tool name: auto-run reversible, low-value actions; require approval for irreversible, external, or over-threshold ones; forbid the rest. Widen autonomy only after measured approval rates on real traffic. Keep a kill switch that pauses all runs of an agent and revokes its pending interrupts.
 
 ## Failure Modes & Mitigations
 
 | Failure Mode | Symptom | Mitigation |
 |---|---|---|
 | Approval bypass via tool alias | Low-risk tool wrapper executes mutation without hitting gate | Classify side-effect risk on *every* tool handler in harness registry |
+| Approval queue fatigue | Approvers accept most requests within seconds | Raise the threshold for low-risk actions, batch similar ones, and sample approved actions for review |
 | Double-click / stale retry executes twice | Two `resume` POSTs run the approved write twice | Bind unique `interrupt_id` + single-use resolved state in DB transaction |
 
 ## Trade-offs

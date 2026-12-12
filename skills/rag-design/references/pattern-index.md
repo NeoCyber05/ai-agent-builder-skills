@@ -19,6 +19,7 @@ Scan this index first and load only the 1–4 leaf cards relevant to your task. 
 | `reranking-and-compression` | Reranking & Context Compression | `ranking` | `T1` | owned/full | Rerank a wide candidate set with a stronger scorer and pass only the passages that fit the context budget. | [reranking-and-compression.md](patterns/reranking-and-compression.md) |
 | `corrective-retrieval` | Corrective Retrieval | `ranking` | `T2` | owned/full | Grade the retrieved set and, when it is weak, retry another source, ask a clarifying question, or abstain. | [corrective-retrieval.md](patterns/corrective-retrieval.md) |
 | `grounded-answers` | Grounded Answers | `generation` | `T1` | owned/full | Bind each claim to a retrieved passage, verify citations in code, and abstain when evidence is insufficient. | [grounded-answers.md](patterns/grounded-answers.md) |
+| `codebase-retrieval` | Codebase Retrieval | `retrieval` | `T1` | owned/full | Retrieve code by its structure, symbols, definitions, and references, and let the agent search and open files, instead of embedding fixed-size text chunks. | [codebase-retrieval.md](patterns/codebase-retrieval.md) |
 | `retrieval-evaluation` | Retrieval Evaluation | `evaluation` | `T0` | owned/full | Measure ranking quality and pipeline gates on a golden set, attribute failures to a stage, and rerun on index changes. | [retrieval-evaluation.md](patterns/retrieval-evaluation.md) |
 
 ## Anti-Patterns

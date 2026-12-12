@@ -21,6 +21,7 @@ Vòng lặp phản ứng từng bước dễ trôi khỏi mục tiêu ban đầu
 ## Nguyên tắc bắt buộc
 - Lưu kế hoạch thành state có cấu trúc (`id`, `status`, `exit_criteria`) thay vì để nó trôi khỏi context.
 - Đặt bộ đếm `max_replans` và `max_steps` rõ ràng trong code của harness.
+- Với lượt chạy dài, mỗi lượt đưa lại kế hoạch hiện tại kèm trạng thái từng bước vào gần cuối context (plan recitation), để mục tiêu vẫn nằm trong phần model chú ý gần nhất sau khi nén context. Harness giữ các trường trạng thái; model chỉ được đề xuất sửa.
 - **Nguyên tắc bảo mật:** Khi đọc văn bản không tin cậy, không bao giờ kết hợp lập lại kế hoạch theo kết quả quan sát với tool ghi hoặc tool gửi ra ngoài không có chốt chặn; chuyển sang `plan-then-execute-cfi`.
 
 ## Lỗi thường gặp và cách xử lý

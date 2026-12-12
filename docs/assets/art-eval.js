@@ -224,4 +224,24 @@
     b += e('M296 300H344', 'warn') + tx(320, 286, 'ship', 'sb');
     return svg(b, 'Mock-only happy path: green in CI, failing in production');
   };
+
+  A['simulated-user-eval'] = () => {
+    const T = 12;
+    let b = cap(320, 22, 'HIDDEN-GOAL USER × AGENT · GRADE THE FINAL STATE · RUN k TIMES');
+    b += person(62, 96, '') + tx(62, 134, 'Simulated user', 'sb') + `<g class="n user"><rect x="10" y="146" width="104" height="44" rx="8"/></g>` + tx(62, 162, 'hidden goal', 'sb') + tx(62, 178, 'refund #812', 'mono');
+    b += box(500, 64, 120, 60, 'Agent', 'llm', 'policy + tools');
+    const to = 'M110 92H496', fro = 'M496 104H110';
+    b += e(to, 'user') + e(fro, 'llm');
+    [['"I want a refund"', 'user', 0, to], ['"Order number?"', 'llm', .12, fro], ['"#812"', 'user', .24, to], ['"Refunded #812"', 'llm', .36, fro]].forEach(([l, tn, a, d]) => {
+      b += pk(d, T, a + .02, a + .1, tn) + win(tx(304, 78 + (d === fro ? 46 : 0), l, 'mono t-' + tn), T, a + .02, a + .12);
+    });
+    const w = 'M560 124V176', g = 'M510 210H430';
+    b += e(w, 'data') + db(510, 178, 100, 64, 'orders', 'data', 'final state') + e(g, 'code');
+    b += box(290, 182, 138, 56, 'Grader', 'code', 'state == expected');
+    b += pk(w, T, .4, .46, 'data') + pk(g, T, .48, .54, 'code') + glow(290, 182, 138, 56, T, .54, .64, 'code');
+    b += `<g class="n mute"><rect x="16" y="264" width="608" height="70" rx="12"/></g>` + tx(32, 286, 'same scenario, k = 4 runs', 'sb l');
+    [1, 1, 0, 1].forEach((v, i) => { b += tx(36 + i * 92, 314, 'run ' + (i + 1), 'mono l') + win(v ? ok(98 + i * 92, 314, .8) : no(98 + i * 92, 314, .8), T, .64 + i * .06, .98); });
+    b += win(tx(420, 302, 'average success 75%', 'mono l') + tx(420, 322, 'pass^4 = 0 (not reliable)', 'mono l t-warn'), T, .88, .98);
+    return svg(b, 'Simulated user evals: a hidden-goal user chats with the agent, the grader checks final state, and k runs give pass^k');
+  };
 })();

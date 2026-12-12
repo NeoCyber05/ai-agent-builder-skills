@@ -29,6 +29,7 @@ Pure step-by-step reactive loops drift from original goals on long tasks, wherea
 
 - Persist the plan as structured state (`id`, `status`, `exit_criteria`) rather than letting it scroll out of context.
 - Enforce explicit `max_replans` and `max_steps` counters in harness code.
+- On long runs, re-inject the current plan with step statuses near the end of the context each turn (plan recitation) so the goal stays in recent attention after compaction. The harness owns the status fields; the model may only propose edits.
 - **Security invariant:** Never combine adaptive post-observation replanning with unguarded write/egress tools when ingesting untrusted text; switch to `plan-then-execute-cfi`.
 
 ## Failure Modes & Mitigations

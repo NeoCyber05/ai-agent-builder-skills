@@ -24,11 +24,13 @@ Hỏi "Bạn chắc chứ?" trong hội thoại giữ worker trên server bị c
 - Từ chối hành động vượt giới hạn cứng của chính sách. Việc duyệt chỉ đáp ứng yêu cầu xác nhận cho một hành động vốn đã được phép.
 - Khi người duyệt sửa nội dung đáng kể, validate lại và tạo bản xem trước cùng interrupt mới trước khi làm. Từ chối thì đóng quyết định đang chờ mà không gọi tool.
 - Ghi lại `approver_id`, `timestamp`, `original_args` và `edited_args` để audit ở Tier 1/2.
+- Đặt cổng duyệt theo mức thiệt hại tối đa (blast radius), không theo tên tool: hành động đảo ngược được và giá trị thấp thì tự chạy; hành động không đảo ngược được, đi ra ngoài hoặc vượt ngưỡng thì cần duyệt; còn lại thì cấm. Chỉ nới quyền tự chủ sau khi đo tỉ lệ duyệt trên traffic thật. Luôn có công tắc dừng khẩn (kill switch) tạm dừng mọi lượt chạy của agent và huỷ các yêu cầu duyệt đang chờ.
 
 ## Lỗi thường gặp và cách xử lý
 | Lỗi | Biểu hiện | Cách xử lý |
 |---|---|---|
 | Lách bước duyệt qua tool bí danh | Một tool bọc "rủi ro thấp" thực hiện thay đổi mà không đi qua cổng duyệt | Phân loại rủi ro side effect cho *mọi* handler tool trong registry của harness |
+| Người duyệt mệt mỏi | Người duyệt bấm đồng ý gần hết yêu cầu chỉ trong vài giây | Nâng ngưỡng cho hành động rủi ro thấp, gộp các yêu cầu giống nhau, và lấy mẫu các hành động đã duyệt để xem lại |
 | Bấm hai lần hoặc retry cũ làm chạy hai lần | Hai request `resume` chạy lần ghi đã duyệt hai lần | Gắn `interrupt_id` duy nhất và trạng thái "đã xử lý" dùng một lần trong transaction database |
 
 ## Đánh đổi

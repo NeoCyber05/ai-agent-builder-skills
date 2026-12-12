@@ -24,6 +24,7 @@ Tách context tạm của từng lượt, checkpoint theo từng thread, và b�
 - Gắn cho mọi bộ nhớ được lưu một `source_type` (`user_explicit | tool_verified | external_untrusted`) và thời hạn TTL.
 - Khi các sự thật mâu thuẫn, dựa vào nguồn gốc và thời điểm có hiệu lực. Ghi thời điểm quan sát riêng nếu có thể có bản sửa tới muộn. Chỉ cho thông tin mới thay thế thông tin cũ khi thẩm quyền và phạm vi của nó cho phép.
 - Khi gọi lại bộ nhớ, đối chiếu với bản ghi hiệu lực đó. Xoá các mục đã xoá hoặc hết hạn khỏi chỉ mục truy xuất và các cache phát sinh theo cùng chính sách lưu trữ. Việc một thông tin từng có hiệu lực không bao giờ là lý do để giữ lại dữ liệu đã bị xoá.
+- Gộp bộ nhớ ngoài đường chạy chính. Một job nền giữa các phiên gộp ghi chú trùng, xử lý các fact đã bị thay thế và bỏ mục hết hạn, để lượt chạy thật chỉ việc đọc. Lần ghi khi gộp cũng đi qua cùng kiểm tra nguồn gốc và độ tin cậy như lần ghi trực tiếp.
 
 ## Lỗi thường gặp và cách xử lý
 | Lỗi | Biểu hiện | Cách xử lý |

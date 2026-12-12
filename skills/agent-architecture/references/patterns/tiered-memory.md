@@ -32,6 +32,7 @@ Dumping everything into a vector DB or cramming all past sessions into chat hist
 - Tag every persisted memory with `source_type` (`user_explicit | tool_verified | external_untrusted`) and TTL expiration.
 - Use provenance and effective time when facts disagree. Record observation time separately if late-arriving corrections are possible. Let newer reports supersede earlier facts only when their authority and scope support the change.
 - Resolve active recall against that validity record. Remove deleted or expired entries from retrieval indexes and derived caches under the same retention policy. Historical validity never grants permission to retain erased data.
+- Consolidate off the hot path. A background job merges duplicate notes, resolves superseded facts, and drops expired ones between sessions, so the live turn only reads. Consolidation writes go through the same provenance and trust checks as live writes.
 
 ## Failure Modes & Mitigations
 

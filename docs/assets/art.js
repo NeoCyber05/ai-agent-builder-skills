@@ -349,4 +349,59 @@
     b += win(tx(120, 316, 'where tenant_id = A', 'mono t-data'), T, .6, .9);
     return svg(b, 'Tiered memory: turn context, thread checkpoints, and tenant-scoped long-term records');
   };
+
+  A['clarify-before-acting'] = () => {
+    const T = 10;
+    let b = cap(320, 22, 'REQUIRED SLOT MISSING? ASK ONE QUESTION, THEN ACT');
+    b += person(56, 186, 'Request');
+    b += `<g class="n code"><rect x="150" y="96" width="210" height="150" rx="12"/></g>` + tx(166, 118, 'task slots', 'sb l');
+    b += K.code(166, 146, ['account: acme', ['date:    inferred', 't-user']], 26);
+    b += win(K.code(166, 198, [['env:     ? missing', 't-warn']]), T, 0, .62) + win(K.code(166, 198, [['env:     staging', 't-data']]), T, .64, .98);
+    b += tx(166, 228, 'required: account, env', 'sb l');
+    const req = 'M86 186H146', ask = 'M360 140C380 140 380 88 396 88', back = 'M400 76C260 44 100 60 64 158', act = 'M360 220C380 220 380 262 396 262';
+    b += e(req, 'user') + e(ask, 'code') + `<path class="e user fl" d="${back}" marker-end="url(#H)"/>` + e(act, 'code');
+    b += box(400, 60, 220, 56, 'Ask one question', 'user', 'prod or staging?') + box(400, 234, 220, 56, 'Call tool', 'code', 'env = staging');
+    b += tx(510, 140, 'no tool call yet', 'sb');
+    b += pk(req, T, .02, .1, 'user') + glow(150, 96, 210, 150, T, .1, .22, 'code') + glow(150, 182, 210, 30, T, .14, .5, 'warn', 8);
+    b += pk(ask, T, .22, .3, 'code') + glow(400, 60, 220, 56, T, .3, .42, 'user');
+    b += pk(back, T, .42, .54, 'user') + pk(req, T, .55, .63, 'user');
+    b += pk(act, T, .68, .76, 'code') + glow(400, 234, 220, 56, T, .76, .9, 'code') + win(ok(606, 234), T, .8, .98);
+    return svg(b, 'Clarify before acting: a missing required slot triggers one question before any tool call');
+  };
+
+  A['test-time-compute'] = () => {
+    const T = 9, ys = [76, 132, 188, 244], ans = ['A', 'A', 'B', 'A'];
+    let b = cap(320, 22, 'HARD REQUEST: SAMPLE N, CHECK, KEEP THE BEST');
+    b += box(14, 160, 80, 56, 'Request', 'user') + e('M94 188H110') + dia(130, 188, 18) + tx(130, 222, 'hard?', 'sb');
+    b += e('M130 170V64H186', 'llm') + box(188, 36, 120, 48, '1 call', 'llm', 'easy') + tx(130, 54, 'no', 'sb');
+    ys.forEach((y, i) => {
+      const cy = y + 22 + 30, din = `M148 188C176 188 172 ${cy} 206 ${cy}`, dout = `M330 ${cy}C356 ${cy} 352 214 386 214`;
+      b += e(din, 'llm') + box(208, y + 30, 122, 44, 'Sample ' + (i + 1), 'llm', 'answer ' + ans[i]) + e(dout, 'llm');
+      b += pk(din, T, .08, .2, 'llm') + pk(dout, T, .34 + i * .03, .46 + i * .03, ans[i] === 'B' ? 'warn' : 'llm');
+      b += win(ans[i] === 'B' ? no(330, y + 30) : ok(330, y + 30), T, .6, .98);
+    });
+    b += box(388, 184, 112, 60, 'Check', 'code', 'vote · tests') + tx(444, 262, 'budget N = 4', 'sb');
+    b += e('M500 214H520', 'data') + box(522, 184, 104, 60, 'Answer A', 'data', '3 of 4 agree');
+    b += glow(388, 184, 112, 60, T, .5, .62, 'code') + glow(522, 184, 104, 60, T, .66, .96, 'data');
+    b += tx(444, 320, 'stop early when samples agree', 'sb');
+    return svg(b, 'Test-time compute: hard requests get several samples, a check picks the best; easy ones get one call');
+  };
+
+  A['self-improvement-loop'] = () => {
+    const T = 12;
+    let b = cap(320, 22, 'PROPOSE A CHANGE · KEEP IT ONLY IF HELD-OUT EVALS PASS');
+    b += box(16, 160, 108, 60, 'Agent runs', 'llm', 'uses playbook') + box(164, 160, 108, 60, 'Reflect', 'llm', 'propose edit') + box(312, 160, 100, 60, 'Diff', 'code', '+1 rule');
+    b += dia(470, 190, 24) + tx(500, 196, 'held-out eval', 'sb l');
+    b += db(520, 56, 104, 64, 'Playbook', 'data', 'versioned') + box(420, 270, 100, 48, 'Rejected', 'warn', 'regression');
+    const r1 = 'M124 190H162', r2 = 'M272 190H310', r3 = 'M412 190H444', pass = 'M470 166V88H518', fail = 'M470 214V268', loop = 'M520 76H70V158';
+    b += e(r1, 'llm') + e(r2, 'code') + e(r3, 'code') + e(pass, 'data') + e(fail, 'warn') + `<path class="e data fl" d="${loop}" marker-end="url(#H)"/>`;
+    b += tx(500, 128, 'pass', 'sb') + tx(492, 248, 'fail', 'sb') + tx(290, 92, 'next runs read the new version', 'sb');
+    [[0, 'pass'], [.5, 'fail']].forEach(([o, r]) => {
+      b += pk(r1, T, o + .02, o + .08, 'llm') + pk(r2, T, o + .1, o + .16, 'code') + pk(r3, T, o + .18, o + .23, 'code') + glow(446, 166, 48, 48, T, o + .23, o + .3, r === 'pass' ? 'data' : 'warn', 6);
+      b += r === 'pass' ? pk(pass, T, o + .3, o + .36, 'data') + glow(520, 56, 104, 64, T, o + .36, o + .42, 'data') + pk(loop, T, o + .4, o + .49, 'data')
+        : pk(fail, T, o + .3, o + .36, 'warn') + glow(420, 270, 100, 48, T, o + .36, o + .48, 'warn');
+    });
+    b += win(tx(572, 136, 'v12 → v13', 'mono t-data'), T, .36, .98) + win(no(520, 270), T, .86, .98);
+    return svg(b, 'Self-improvement loop: reflections become versioned diffs that enter the playbook only after held-out evals pass');
+  };
 })();

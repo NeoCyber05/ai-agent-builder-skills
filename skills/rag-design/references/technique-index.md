@@ -31,6 +31,7 @@ Find a named RAG technique, open its primary card, and use "see also" only for t
 | Query Decomposition | Split a compound question into sub-queries | [query-transformation](patterns/query-transformation.md) | [adaptive-retrieval](patterns/adaptive-retrieval.md) |
 | HyDE | Embed a hypothetical answer instead of the query | [query-transformation](patterns/query-transformation.md) | — |
 | Multi-Query, RAG-Fusion | Several query variants fused by rank | [query-transformation](patterns/query-transformation.md) | [hybrid-search](patterns/hybrid-search.md) |
+| Repo Map, Code RAG | Syntax-aware code index with symbol lookup and a ranked repository map | [codebase-retrieval](patterns/codebase-retrieval.md) | [hybrid-search](patterns/hybrid-search.md) |
 | Reranking | Rescore candidates with a cross-encoder or model | [reranking-and-compression](patterns/reranking-and-compression.md) | — |
 | Contextual Compression | Trim passages to the query-relevant part | [reranking-and-compression](patterns/reranking-and-compression.md) | — |
 | Citation Grounding | Bind claims to retrieved source ids | [grounded-answers](patterns/grounded-answers.md) | — |

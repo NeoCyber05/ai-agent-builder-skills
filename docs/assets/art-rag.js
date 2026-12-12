@@ -348,4 +348,22 @@
     b += tx(320, 330, 'fix: tombstones · versioned re-embed · atomic swap', 'mono t-data');
     return svg(b, 'Stale index: deleted and edited sources are still served, and vectors from two embedding models share one index');
   };
+
+  A['codebase-retrieval'] = () => {
+    const T = 10;
+    let b = cap(320, 22, 'PARSE INTO SYMBOLS · RANKED REPO MAP · DEFINITION + CALLERS');
+    b += `<g class="n data"><rect x="16" y="40" width="200" height="214" rx="12"/></g>` + tx(30, 60, 'repo map · fits 1k tokens', 'sb l');
+    b += code(30, 86, ['payments/retry.py', ['  def retry_charge()  ×14', 't-data'], 'billing/invoice.py', ['  class Invoice  ×9', 't-data'], 'jobs/sync.py', ['  def run()  ×3', 't-data'], ['ranked by references', 't-mute']], 22);
+    b += box(248, 40, 168, 52, '"retry_charge"', 'user', 'agent searches');
+    b += pill(240, 120, 58, 'grep', 'code') + pill(304, 120, 66, 'symbol', 'code') + pill(376, 120, 62, 'vector', 'code');
+    b += circ(530, 92, 40, 'def', 'data', 'retry.py:42') + circ(452, 214, 28, 'caller', 'code') + circ(540, 236, 28, 'caller', 'code') + circ(606, 180, 24, 'call', 'code');
+    const q = 'M332 92V118', s1 = 'M438 133C464 133 468 104 490 100', c1 = 'M466 190L506 126', c2 = 'M540 208V134', c3 = 'M590 162L560 124';
+    b += e(q, 'user') + e(s1, 'code') + e(c1, 'code') + e(c2, 'code') + e(c3, 'code');
+    b += pk(q, T, .04, .1, 'user') + glow(304, 120, 66, 26, T, .1, .2, 'code', 13) + pk(s1, T, .18, .28, 'code') + K.glowC(530, 92, 40, T, .28, .4, 'data');
+    b += K.glowC(452, 214, 28, T, .42, .52, 'code') + K.glowC(540, 236, 28, T, .48, .58, 'code') + K.glowC(606, 180, 24, T, .54, .64, 'code');
+    b += win(tx(452, 272, 'all callers found before editing', 'sb'), T, .62, .98);
+    b += box(16, 284, 292, 52, 'Fixed-size chunk', 'warn', 'cuts the function in half') + box(332, 284, 292, 52, 'Syntax chunk', 'data', 'whole function + path + signature');
+    b += win(no(296, 284), T, .66, .98) + win(ok(612, 284), T, .7, .98);
+    return svg(b, 'Codebase retrieval: a ranked repo map and symbol lookup find the definition and every caller, with syntax-aware chunks');
+  };
 })();
