@@ -67,7 +67,9 @@ export default function BlockedOnYou() {
       <div className="surface">
         <div className="line head">
           <b>Blocked on you</b>
-          <small className="end">● 1 waiting　 2h 54m lost</small>
+          <small className="end">
+            <span className="pulse">●</span> 1 waiting　 2h 54m lost
+          </small>
         </div>
         <div className="timeline">
           <div className="line">
@@ -89,7 +91,9 @@ export default function BlockedOnYou() {
               </div>
               <div className="track">
                 <i
+                  className="blocked"
                   style={{
+                    animationDelay: 0.45 + i * 0.12 + 's',
                     position: 'absolute',
                     left: [24, 43, 27, 49][i] + '%',
                     width: [18, 12, 45, 10][i] + '%',
@@ -107,6 +111,7 @@ export default function BlockedOnYou() {
                   onClick={() => select(i)}
                   title={label + ' · ' + note}
                   style={{
+                    animationDelay: i * 0.12 + 's',
                     left: left + '%',
                     width: width + '%',
                     color: colors[i % 8],
@@ -321,6 +326,60 @@ const styles = /* css */ `.local-blocked-on-you {
   }
   .track {
     border-right: 1px solid #ae99e7;
+  }
+  /* Runs draw in from their start, then the time they sat waiting on you shades in. */
+  .span {
+    animation: bou-grow 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  .blocked {
+    animation: bou-shade 0.5s ease-out both;
+  }
+  .pulse {
+    color: var(--orange);
+    animation: bou-pulse 1.6s ease-in-out infinite;
+  }
+  .timeline > :nth-child(2) .track::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ae99e7;
+    box-shadow: 0 0 0 0 #ae99e7aa;
+    animation: bou-now 2s ease-out infinite;
+  }
+  @keyframes bou-grow {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes bou-shade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes bou-pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes bou-now {
+    to {
+      box-shadow: 0 0 0 8px #ae99e700;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .span,
+    .blocked,
+    .pulse,
+    .timeline > :nth-child(2) .track::after {
+      animation: none;
+    }
   }
 }
 `

@@ -96,7 +96,8 @@ export default function IntegrationPicker({ onAction }) {
     row.slice(0, 3).join(' ').toLowerCase().includes(query.toLowerCase()),
   )
   const [at, A] = useState(2)
-  const [name, type, desc, mark] = apps[at]
+  const selected = list.includes(apps[at]) ? apps[at] : list[0]
+  const [name, type, desc, mark] = selected || []
   return (
     <div
       className="ex-integration-picker"
@@ -129,6 +130,19 @@ export default function IntegrationPicker({ onAction }) {
 .ex-integration-picker option{background:var(--plate)}
 @container(max-width:620px){.ex-integration-picker .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-integration-picker .box{padding:11px}}
 @media(prefers-reduced-motion:reduce){.ex-integration-picker *{animation:none!important;transition:none!important}}
+
+.ex-integration-picker .service-detail{border-radius:10px;padding:16px;background:#84889d0d}
+.ex-integration-picker .service-detail p{font-size:12px;color:var(--dim);display:flex;gap:6px;margin-top:9px}
+.ex-integration-picker .service-detail p:before{content:'✓';color:#36ba8c}
+.ex-integration-picker .service-logo{display:grid;place-items:center;height:88px;background:radial-gradient(ellipse at 50% 110%,#73a8ff57,transparent 70%),#8881;border-radius:9px}
+.ex-integration-picker .g button img{width:22px;height:22px;padding:3px;background:#fff;border-radius:6px}
+.ex-integration-picker .service-logo img{width:45px;height:45px;border-radius:11px;background:#fff;padding:7px;box-shadow:0 4px 20px #0002}
+.ex-integration-picker .g>div:first-child{scrollbar-width:thin}
+.ex-integration-picker .g>div:first-child button{gap:9px;border-color:transparent;background:none;padding:10px}
+.ex-integration-picker .g>div:first-child button:is(:hover,[aria-pressed=true]){background:#659cff1f}
+.ex-integration-picker .g>div:first-child button[aria-pressed=true]{box-shadow:inset 3px 0 #639bff}
+.ex-integration-picker .service-detail button:not([aria-pressed=true]){background:light-dark(#1d1f26,#eee);color:light-dark(white,#111)}
+@container(max-width:440px){.ex-integration-picker .g>div:first-child{max-height:140px!important}}
 `}</style>
       <div className="box">
         <Row>
@@ -136,51 +150,61 @@ export default function IntegrationPicker({ onAction }) {
           <input
             style={{ flex: 1 }}
             value={query}
+            aria-label="Search integrations"
             placeholder="Search integrations"
             onChange={(e) => Q(e.target.value)}
           />
         </Row>
         <hr />
-        <Grid>
-          <div style={{ maxHeight: 300, overflow: 'auto' }}>
-            {list.map((row) => (
-              <button
-                style={{
-                  justifyContent: 'flex-start',
-                  width: '100%',
-                  marginBottom: 4,
-                }}
-                aria-pressed={name === row[0]}
-                key={row[0]}
-                onClick={() => A(apps.indexOf(row))}
-              >
-                {row[3]}
-                {row[0]}
-                <small>{row[1]}</small>
-                {connected.includes(row[0]) && ' ✓'}
-              </button>
-            ))}
+        {!selected ? (
+          <div style={{ padding: 36, textAlign: 'center' }}>
+            No matching integrations.{' '}
+            <button type="button" onClick={() => Q('')}>
+              Clear search
+            </button>
           </div>
-          <div>
-            <center className="box">{mark}</center>
-            <br />
-            <Row>
-              <b>{name}</b>
-              <button
-                className="push"
-                aria-pressed={connected.includes(name)}
-                onClick={() => toggle(name)}
-              >
-                {connected.includes(name) ? 'Disconnect' : 'Connect'}
-              </button>
-            </Row>
-            <small>{type}</small>
-            <hr />
-            {desc}
-            <p>✓ Read accessible data</p>
-            <p>✓ Request changes for review</p>
-          </div>
-        </Grid>
+        ) : (
+          <Grid>
+            <div style={{ maxHeight: 300, overflow: 'auto' }}>
+              {list.map((row) => (
+                <button
+                  style={{
+                    justifyContent: 'flex-start',
+                    width: '100%',
+                    marginBottom: 4,
+                  }}
+                  aria-pressed={name === row[0]}
+                  key={row[0]}
+                  onClick={() => A(apps.indexOf(row))}
+                >
+                  {row[3]}
+                  {row[0]}
+                  <small className="push">{row[1]}</small>
+                  {connected.includes(row[0]) && ' ✓'}
+                </button>
+              ))}
+            </div>
+            <div className="service-detail">
+              <div className="service-logo">{mark}</div>
+              <br />
+              <Row>
+                <b>{name}</b>
+                <button
+                  className="push"
+                  aria-pressed={connected.includes(name)}
+                  onClick={() => toggle(name)}
+                >
+                  {connected.includes(name) ? 'Disconnect' : 'Connect'}
+                </button>
+              </Row>
+              <small>{type}</small>
+              <hr />
+              {desc}
+              <p>Read shared data</p>
+              <p>Review changes before syncing</p>
+            </div>
+          </Grid>
+        )}
       </div>
     </div>
   )

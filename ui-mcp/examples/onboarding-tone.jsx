@@ -99,7 +99,7 @@ export default function OnboardingToneScreen() {
       <style>{`.workspace-onboarding-tone{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -109,9 +109,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -135,10 +148,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -152,7 +165,21 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .only-small{display:none}
 @container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
 @container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
-& .body{background:var(--back)}}[data-theme=light] .workspace-onboarding-tone{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}`}</style>
+& .body{background:var(--back)}
+ & .preview{display:grid;grid-template-columns:27% 1fr;border-radius:18px;overflow:hidden;background:var(--page);border:1px solid var(--line);min-height:475px;box-shadow:0 20px 64px #0002;mask-image:linear-gradient(#000 75%,transparent)}
+ & .mock-nav{display:flex;flex-direction:column;gap:19px;padding:22px 14px;background:var(--back);border-right:1px solid var(--line)}
+ & .mock-nav small:first-of-type{color:var(--ink);background:var(--high);padding:7px;border-radius:5px}
+ & .mock-content{padding:24px 18px}
+ & .mock-chart{filter:grayscale(.75);opacity:.5}
+ & .mock-bars{height:83px;background:repeating-linear-gradient(0deg,var(--line) 0 5px,transparent 5px 23px);opacity:.45;margin-top:15px}
+ & .stepmarks{display:flex;gap:4px;align-self:center;margin-bottom:14px}
+ & .stepmarks span{background:var(--line);width:19px;height:4px;border-radius:4px}
+ & .stepmarks span.past{background:var(--ink)}
+ & .body>.grid{gap:5cqw;grid-template-columns:1fr 1.1fr!important}
+ & .body form{box-shadow:-22px 0 57px #3c7de023,24px 0 57px #a647ab20;border:1px solid var(--line);margin-top:12px}
+ & .body button.primary{padding:10px 12px;margin-top:9px}
+ @container(max-width:755px){& .body>.grid{grid-template-columns:1fr!important}& .mock-nav{display:none}& .preview{grid-template-columns:1fr;min-height:340px}}
+ }[data-theme=light] .workspace-onboarding-tone{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}`}</style>
       <div
         className="frame"
         onKeyDown={(e) => {
@@ -179,7 +206,11 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
               className="stack"
               style={{ width: 'min(100%,350px)', margin: 'auto' }}
             >
-              {meter((step + 1) * 25)}
+              <div className="stepmarks">
+                {[0, 1, 2, 3].map((i) => (
+                  <span key={i} className={i <= step ? 'past' : ''} />
+                ))}
+              </div>
               <h1 style={{ textAlign: 'center' }}>{titles[step]}</h1>
               {step < 2 ? (
                 <>
@@ -256,7 +287,9 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                             sites[0],
                             name,
                             tones[tab],
-                            state.email ?? 'support@northwind.com',
+                            state.handover === false
+                              ? 'Off'
+                              : (state.email ?? 'support@northwind.com'),
                           ][j]
                         }
                       </b>
@@ -277,32 +310,105 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                 {step === 3 ? 'Open dashboard' : 'Continue'} →
               </button>
             </div>
-            <div
-              className="box stack"
-              style={{
-                padding: '10%',
-                minHeight: 450,
-                opacity: state.live ? 1 : 0.85,
-              }}
-            >
-              <small>Northwind / Overview</small>
-              <h3>Knowledge</h3>
-              {sites.map((x) => (
-                <div className="between" key={x}>
-                  {x}
-                  {pill(state.live ? 'Live' : 'Learning')}
-                </div>
-              ))}
-              <h3>{name}</h3>
-              <div className="box soft">
-                {['Hi!', 'Hello.', 'Welcome.'][tab]} I’m {name}. Ask me about{' '}
-                {brands[0]}.{' '}
-                {state.length === 2
-                  ? 'I can also explain plans and billing options.'
-                  : ''}
+            <div className="preview">
+              <div className="mock-nav">
+                <b>◈　{brands[0]}</b>
+                {['Overview', 'Chats', 'Knowledge', 'Reports', 'Settings'].map(
+                  (x) => (
+                    <small key={x}>{x}</small>
+                  ),
+                )}
+                <div className="mock-bars" />
               </div>
-              <h3>Conversations</h3>
-              {bars(15, 0)}
+              <div className="mock-content stack">
+                <div className="between">
+                  <b>
+                    {step === 0
+                      ? 'Knowledge'
+                      : step === 2
+                        ? 'Test chat'
+                        : 'Overview'}
+                  </b>
+                  {pill(state.live ? 'Live' : 'Preview', state.live ? 2 : 0)}
+                </div>
+                {step === 0 && (
+                  <>
+                    <div className="mock-chart">{bars(15, 0)}</div>
+                    <h3>Sources</h3>
+                    <div className="list">
+                      {sites.map((site, j) => (
+                        <div className="item" key={j}>
+                          <b className="fill">◎　{site}</b>
+                          {pill('Learning')}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mock-bars" />
+                  </>
+                )}
+                {step === 3 && (
+                  <div className="row">
+                    <div className="box fill">
+                      <small>Knowledge</small>
+                      <h2>{sites.length} sources</h2>
+                    </div>
+                    <div className="box fill">
+                      <small>Conversations</small>
+                      <h2>0</h2>
+                    </div>
+                  </div>
+                )}
+                {step !== 0 && step !== 2 && <h3>Your assistant</h3>}
+                {step === 2 && (
+                  <div className="box soft" style={{ alignSelf: 'end' }}>
+                    Can I change my plan mid-month?
+                  </div>
+                )}
+                <div className="box stack">
+                  <div className="row">
+                    <span
+                      className="mark"
+                      style={{ background: '#396dec', color: 'white' }}
+                    >
+                      ✦
+                    </span>
+                    <b>{name}</b>
+                  </div>
+                  {step === 2 ? (
+                    <p>
+                      {['Absolutely!', 'Yes.', 'Certainly.'][tab]} You can
+                      switch plans at any time.{' '}
+                      {state.length !== 0 && 'We’ll prorate the difference.'}
+                      {state.length === 2 &&
+                        ' Open Billing and select your new plan to confirm.'}
+                    </p>
+                  ) : (
+                    <p>
+                      {['Hi!', 'Hello.', 'Welcome.'][tab]} I’m {name}. Ask me
+                      about {brands[0]}, products, plans or your account.
+                    </p>
+                  )}
+                  {step === 2 && state.handover !== false && (
+                    <small>
+                      Need help? {state.email ?? 'support@northwind.com'}
+                    </small>
+                  )}
+                  {step === 1 && (
+                    <div className="row wrap">
+                      {brands.slice(1).map((x, j) => (
+                        <span key={j}>{pill(x)}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {step !== 0 && (
+                  <>
+                    <h3>Conversations</h3>
+                    <div className="mock-chart">{bars(18, 0, 110)}</div>
+                    <div className="mock-bars" />
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </section>

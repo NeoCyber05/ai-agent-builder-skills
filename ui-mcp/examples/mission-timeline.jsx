@@ -1,359 +1,202 @@
 'use client'
-import React, { useState, useId } from 'react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
+import React, { useState } from 'react'
+import { Activity, CircleAlert, Check, Clock3, X } from 'lucide-react'
+const lanes = [
+  ['Launch lead', 'Plan launch', 0, 60, 'Running'],
+  ['Research', 'Compare pricing', 6, 54, 'Running'],
+  ['Writer', 'Write copy', 24, 36, 'Running'],
+  ['Release', 'Merge checkout fix', 10, 33, 'Needs you'],
+  ['Support', 'Refund customer', 38, 18, 'Needs you'],
+  ['Ops', 'Rotate keys', 31, 19, 'Failed'],
+  ['Designer', 'Prepare assets', 1, 28, 'Done'],
+]
+const palette = {
+  Running: '#57b9ff',
+  'Needs you': '#ffba68',
+  Failed: '#ff797b',
+  Done: '#59dbaf',
 }
-function Grid({ children, n = 2 }) {
-  return (
-    <div className="g" style={{ '--cols': n }}>
-      {children}
-    </div>
-  )
-}
-function Tabs({ names, value, set }) {
-  return (
-    <div className="tabs">
-      {names.split('|').map((s, i) => (
-        <button key={s} aria-pressed={i === value} onClick={() => set(i)}>
-          {s}
-        </button>
-      ))}
-    </div>
-  )
-}
-function Tag({ children, color = '#64baff' }) {
-  return (
-    <span
-      style={{
-        fontSize: '0.86em',
-        borderRadius: 5,
-        padding: '3px 6px',
-        background: color + '20',
-        color,
-      }}
-    >
-      {children}
-    </span>
-  )
-}
-function Spark({
-  values = [40, 28, 39, 61, 48, 66, 45, 32, 48, 70],
-  color = '#31a9ff',
-  h = 55,
-  bars = false,
-  fill = true,
-}) {
-  const id = useId().replaceAll(':', '')
-  const pts = values
-    .map((v, i) => [(i * 300) / (values.length - 1), 100 - v].join(','))
-    .join(' ')
-  return (
-    <svg
-      style={{ display: 'block', overflow: 'visible' }}
-      width="100%"
-      height={h}
-      viewBox="0 0 300 100"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id={id} x2="0" y2="1">
-          <stop stopColor={color} stopOpacity=".22" />
-          <stop offset="1" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {bars ? (
-        values.map((v, i) => (
-          <rect
-            key={i}
-            x={(i * 300) / values.length}
-            y={100 - v}
-            width={175 / values.length}
-            height={v}
-            rx="2"
-            fill={color}
-          />
-        ))
-      ) : (
-        <>
-          {fill && (
-            <polygon
-              points={'0,100 ' + pts + ' 300,100'}
-              fill={'url(#' + id + ')'}
-            />
-          )}
-          <polyline
-            points={pts}
-            strokeWidth="1.6"
-            vectorEffect="non-scaling-stroke"
-            stroke={color}
-            fill="none"
-          />
-        </>
-      )}
-    </svg>
-  )
-}
-function Plot({
-  series,
-  colors = ['#46b5ff', '#e453ac', '#9750ea', '#16b997', '#888'],
-  bars = false,
-  fill = true,
-  labels = ['Mar 3', 'Mar 6', 'Mar 9'],
-  height = 180,
-  unit = '$',
-}) {
-  const [at, focus] = useState(null)
-  return (
-    <div>
-      <div
-        tabIndex={0}
-        role="group"
-        aria-label="Chart. Arrow keys inspect values."
-        onKeyDown={(e) => {
-          if (e.key.startsWith('Arrow'))
-            focus(
-              Math.max(
-                0,
-                Math.min(
-                  series[0].length - 1,
-                  (at ?? 0) + (e.key === 'ArrowRight' ? 1 : -1),
-                ),
-              ),
-            )
-        }}
-        onBlur={() => focus(null)}
-        onPointerMove={(e) => {
-          let b = e.currentTarget.getBoundingClientRect()
-          focus(
-            Math.max(
-              0,
-              Math.min(
-                series[0].length - 1,
-                Math.floor(((e.clientX - b.left) * series[0].length) / b.width),
-              ),
-            ),
-          )
-        }}
-        onPointerLeave={() => focus(null)}
-        style={{
-          position: 'relative',
-          height,
-          background:
-            'repeating-linear-gradient(to top,#8883 0px 1px,transparent 1px 25%)',
-        }}
-      >
-        {series.map((line, i) => (
-          <div style={{ position: 'absolute', inset: 0 }} key={i}>
-            <Spark
-              h={height}
-              color={colors[i % colors.length]}
-              values={line}
-              bars={bars}
-              fill={fill && i === 0}
-            />
-          </div>
-        ))}
-        {at !== null && (
-          <div
-            style={{
-              position: 'absolute',
-              left: ((at + 0.3) / series[0].length) * 100 + '%',
-              top: 0,
-              bottom: 0,
-              borderLeft: '1px dashed #999',
-              pointerEvents: 'none',
-            }}
-          >
-            <div
-              className="box"
-              style={{
-                transform: at > series[0].length / 2 ? 'translateX(-100%)' : '',
-                minWidth: 70,
-              }}
-            >
-              {series.map((l, i) => (
-                <div key={i} style={{ color: colors[i % colors.length] }}>
-                  {unit}
-                  {l[at]}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-      <Row style={{ justifyContent: 'space-between' }}>
-        {labels.map((x) => (
-          <small key={x}>{x}</small>
-        ))}
-      </Row>
-    </div>
-  )
-}
+const filters = ['All', ...Object.keys(palette)]
+const time = (minutes) =>
+  minutes === 60 ? '10:00' : '09:' + String(minutes).padStart(2, '0')
 export default function MissionTimeline({ onAction }) {
-  const [active, A] = useState(null)
-  const names = [
-    'Launch lead',
-    'Researcher',
-    'Writer',
-    'Release',
-    'Support lead',
-    'Ops',
-    'Designer',
-  ]
-  const steps = [
-    'Plan launch',
-    'Compare pricing',
-    'Write copy',
-    'Merge checkout fix',
-    'Refund customer',
-    'Rotate credentials',
-    'Prepare assets',
-  ]
-  const [statuses, S] = useState([
-    'Running',
-    'Running',
-    'Running',
-    'Needs you',
-    'Needs you',
-    'Failed',
-    'Done',
-  ])
-  const colors = {
-    'Needs you': '#dfab53',
-    Running: '#51aaff',
-    Failed: '#ef725a',
-    Done: '#4acb8b',
-  }
+  const [status, update] = useState(lanes.map((row) => row[4]))
+  const [filter, show] = useState('All')
+  const [focus, pick] = useState(null)
+  const ids = lanes
+    .map((_, i) => i)
+    .filter((i) => filter === 'All' || status[i] === filter)
+  const queue =
+    focus !== null
+      ? [focus]
+      : ids.filter((i) => ['Needs you', 'Failed'].includes(status[i]))
   function resolve(i) {
-    S(
-      statuses.map((s, j) =>
-        j === i ? (s === 'Running' ? 'Done' : 'Running') : s,
+    update(
+      status.map((s, j) =>
+        j !== i ? s : s === 'Running' ? 'Done' : 'Running',
       ),
     )
-    A(null)
+    pick(null)
     onAction?.(i)
   }
-  const [filter, F] = useState(0),
-    filters = ['All', 'Running', 'Needs you', 'Failed']
   return (
-    <div
-      className="ex-mission-timeline"
-      style={{ width: '100%', maxWidth: 960 }}
-    >
-      <style>{`.ex-mission-timeline{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-mission-timeline *{box-sizing:border-box;min-width:0}
-.ex-mission-timeline :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-mission-timeline :is(button,select,summary){cursor:pointer}
-.ex-mission-timeline button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-mission-timeline button:hover,.ex-mission-timeline button[aria-pressed=true]{background:#8883}
-.ex-mission-timeline button:disabled{opacity:.4;cursor:default}
-.ex-mission-timeline .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-mission-timeline .primary:hover{opacity:.84}
-.ex-mission-timeline .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-mission-timeline .r+.r{margin-top:9px}
-.ex-mission-timeline .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-mission-timeline .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-mission-timeline .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-mission-timeline .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-mission-timeline .tabs button[aria-pressed=true],.ex-mission-timeline .tabs button:hover{color:inherit;background:#8883}
-.ex-mission-timeline small,.ex-mission-timeline .quiet{color:var(--dim);font-weight:430}
-.ex-mission-timeline small{font-size:11.5px}
-.ex-mission-timeline .push{margin-left:auto}
-.ex-mission-timeline .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-mission-timeline hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-mission-timeline progress{accent-color:var(--blue)}
-.ex-mission-timeline :is(h2,h3,p){margin:0}
-.ex-mission-timeline button svg{flex:none}
-.ex-mission-timeline option{background:var(--plate)}
-@container(max-width:620px){.ex-mission-timeline .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-mission-timeline .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-mission-timeline *{animation:none!important;transition:none!important}}
-.ex-mission-timeline .agentsGrid{display:grid;grid-template-columns:2fr 1fr;gap:10px}@container(max-width:630px){.ex-mission-timeline .agentsGrid{grid-template-columns:1fr}}`}</style>
-      <Row>
-        <b>Mission timeline</b>
-        <div className="push">
-          <Tabs names={filters.join('|')} value={filter} set={F} />
-        </div>
-      </Row>
-      <br />
-      <div className="box">
-        <b>Since you last looked</b>
-        <Plot
-          series={[
-            [3, 20, 72, 21, 11, 38, 8, 3, 9, 83, 25, 3, 35, 43, 29, 4, 9, 55],
-          ]}
-          height={92}
-          labels={['1:20', '1:35', 'Now']}
-          colors={['#aaa']}
-          unit=""
-        />
-      </div>
-      <br />
-      <div className="agentsGrid">
-        <div className="box">
-          <b>Agents</b>
-          <hr />
-          <Grid n={1}>
-            {names.map(
-              (name, i) =>
-                (!filter || statuses[i] === filters[filter]) && (
-                  <button
-                    key={name}
-                    style={{ display: 'block', textAlign: 'left' }}
-                    onClick={() => A(i)}
-                    aria-pressed={active === i}
-                  >
-                    <Row>
-                      <b>{name}</b>
-                      <span className="push">
-                        <Tag color={colors[statuses[i]]}>{statuses[i]}</Tag>
-                      </span>
-                    </Row>
-                    <div
+    <section className="missions-clock">
+      <style>{css}</style>
+      <div className="mc-wrap">
+        <header>
+          <Activity size={19} color="#57b9ff" />
+          <b>Mission timeline</b>
+          <div>
+            {filters.map((f) => (
+              <button
+                type="button"
+                key={f}
+                aria-pressed={filter === f}
+                onClick={() => {
+                  show(f)
+                  pick(null)
+                }}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </header>
+        <div className="mc-layout">
+          <div className="mc-chart">
+            <div className="mc-row mc-scale">
+              <strong>{ids.length} agents</strong>
+              <div>
+                {[0, 15, 30, 45, 60].map((t) => (
+                  <small key={t}>{time(t)}</small>
+                ))}
+              </div>
+            </div>
+            <div className="mc-row mc-hist">
+              <small>Active</small>
+              <div>
+                {Array.from({ length: 60 }, (_, t) => {
+                  const count = ids.filter(
+                    (i) => lanes[i][2] <= t && lanes[i][2] + lanes[i][3] > t,
+                  ).length
+                  return (
+                    <i
+                      key={t}
+                      title={time(t) + ' · ' + count + ' agents'}
+                      style={{ height: (count / lanes.length) * 100 + '%' }}
+                    />
+                  )
+                })}
+              </div>
+            </div>
+            {ids.map((i) => {
+              const [name, task, start, duration] = lanes[i]
+              return (
+                <button
+                  className="mc-row mc-lane"
+                  key={i}
+                  style={{ '--lane': palette[status[i]] }}
+                  aria-pressed={focus === i}
+                  type="button"
+                  onClick={() => pick(i === focus ? null : i)}
+                  title={task + ' · ' + status[i]}
+                >
+                  <strong>{name}</strong>
+                  <span>
+                    <span
                       style={{
-                        background: colors[statuses[i]] + '33',
-                        marginLeft: i * 6 + '%',
-                        padding: 5,
-                        borderRadius: 5,
+                        left: (start / 60) * 100 + '%',
+                        width: (duration / 60) * 100 + '%',
                       }}
                     >
-                      {steps[i]}
-                    </div>
+                      {task}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+            {!ids.length && <p>No agents match this filter.</p>}
+          </div>
+          <aside>
+            <header>
+              {focus === null ? (
+                <>
+                  <CircleAlert size={16} />
+                  Review queue <small>{queue.length}</small>
+                </>
+              ) : (
+                <>
+                  Task details
+                  <button
+                    aria-label="Close details"
+                    type="button"
+                    onClick={() => pick(null)}
+                  >
+                    <X size={16} />
                   </button>
-                ),
+                </>
+              )}
+            </header>
+            {queue.map((i) => (
+              <div className="mc-decision" key={i}>
+                <small style={{ color: palette[status[i]] }}>
+                  {lanes[i][0]} · {status[i]}
+                </small>
+                <b>{lanes[i][1]}</b>
+                <small>
+                  <Clock3 size={12} />
+                  {time(lanes[i][2])} · {lanes[i][3]} min
+                </small>
+                {status[i] !== 'Done' && (
+                  <button type="button" onClick={() => resolve(i)}>
+                    {status[i] === 'Failed'
+                      ? 'Retry'
+                      : status[i] === 'Running'
+                        ? 'Finish'
+                        : 'Approve'}
+                  </button>
+                )}
+              </div>
+            ))}
+            {!queue.length && (
+              <p>
+                <Check size={16} /> Nothing to review
+              </p>
             )}
-          </Grid>
-        </div>
-        <div className="box">
-          <b>{active === null ? 'Needs you' : names[active]}</b>
-          <hr />
-          {steps.map(
-            (t, i) =>
-              (active === null
-                ? ['Needs you', 'Failed'].includes(statuses[i])
-                : i === active) && (
-                <div className="box" key={t}>
-                  {t}
-                  <br />
-                  <Tag color={colors[statuses[i]]}>{statuses[i]}</Tag>
-                  {statuses[i] !== 'Done' && (
-                    <button onClick={() => resolve(i)}>
-                      {statuses[i] === 'Failed'
-                        ? 'Retry'
-                        : statuses[i] === 'Running'
-                          ? 'Finish'
-                          : 'Approve'}
-                    </button>
-                  )}
-                </div>
-              ),
-          )}
-          {active !== null && <button onClick={() => A(null)}>Close</button>}
+          </aside>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
+const css = /* css */ `
+.missions-clock{container-type:inline-size;width:min(100%,1040px);font:500 13px/1.45 system-ui,sans-serif;letter-spacing:-.01em;text-align:left;font-variant-numeric:tabular-nums;color:#f0f2f6;--dim:#a5aebe;--line:#ffffff14}
+.missions-clock *{box-sizing:border-box;min-width:0}
+.missions-clock .mc-wrap{background:#171a20;border-radius:16px;padding:clamp(12px,2.4cqw,24px)}
+.missions-clock :is(header,header div,small,p){display:flex;align-items:center;gap:7px}
+.missions-clock header{font-size:15px;font-weight:640;flex-wrap:wrap}
+.missions-clock header div{margin-left:auto;gap:3px;flex-wrap:wrap}
+.missions-clock :is(small,p){color:var(--dim);font-weight:450;font-size:12px}
+.missions-clock button{border:0;background:#ffffff0e;color:inherit;border-radius:7px;cursor:pointer;font:inherit;font-size:12px;padding:6px 10px}
+.missions-clock header div button{background:transparent;color:var(--dim)}
+.missions-clock button:is(:hover,[aria-pressed=true]){background:#ffffff14;color:white}
+.mc-layout{display:grid;grid-template-columns:1fr 25%;gap:18px;margin-top:20px}
+.missions-clock .mc-row{display:grid;width:100%;align-items:center;grid-template-columns:106px 1fr}
+.mc-scale>div,.mc-hist>div{display:flex;align-items:end;justify-content:space-between}
+.mc-hist{margin:12px 0 18px}
+.mc-hist>div{height:46px;gap:2px}
+.mc-hist i{flex:1;background:linear-gradient(#6bc6ff,#286fba);border-radius:2px 2px 0 0;transition:height .24s}
+.missions-clock .mc-lane{text-align:left;background:none;padding:0;border-top:1px solid var(--line);border-radius:0}
+.mc-lane strong{display:flex;align-items:center;gap:7px;font-weight:550}
+.mc-lane strong:before{content:'';background:var(--lane);width:7px;height:7px;border-radius:50%}
+.mc-lane>span{position:relative;display:block;height:48px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 25%);border-right:1px solid var(--line)}
+.mc-lane>span>span{position:absolute;top:9px;background:color-mix(in srgb,var(--lane) 15%,#171a20);border-left:3px solid var(--lane);padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:5px}
+.missions-clock aside{border-radius:12px;background:#20242c;padding:15px}
+.missions-clock aside header{font-size:13px}
+.missions-clock aside header :is(button,small){margin-left:auto}
+.mc-decision{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:5px}
+.mc-decision button{justify-self:start;margin-top:4px}
+@container(max-width:760px){.mc-layout{grid-template-columns:1fr}.missions-clock header div{margin-left:0}.missions-clock header div button{padding:6px}.missions-clock .mc-row{grid-template-columns:88px 1fr}.mc-scale small{font-size:10px}}
+@container(max-width:480px){.missions-clock .mc-row{grid-template-columns:1fr}.mc-row.mc-lane{padding-top:9px}.mc-lane>span{height:42px}.mc-lane>span>span{padding:4px}.mc-row>strong,.mc-hist>small{margin-bottom:5px}}
+@media(prefers-reduced-motion:reduce){.mc-hist i{transition:none}}
+`

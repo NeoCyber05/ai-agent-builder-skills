@@ -16,9 +16,9 @@ test('official entries have unique slugs, docs and all MIT variants', () => {
   assert.equal(new Set(items.map((i) => i.id)).size, items.length)
   assert.deepEqual(
     sections.map((section) => search(items, { section }).length),
-    [186, 59, 17, 31, 11],
+    [185, 59, 17, 31, 11],
   )
-  assert.equal(items.filter(local).length, 304)
+  assert.equal(items.filter(local).length, 303)
   assert.equal(new Set(items.map((i) => i.name)).size, items.length)
   for (const id of Object.values(topics).flatMap((t) => t.ids))
     assert.ok(
@@ -35,7 +35,7 @@ test('official entries have unique slugs, docs and all MIT variants', () => {
         files++
       }
   }
-  assert.equal(files, 128)
+  assert.equal(files, 124)
 })
 test('MCP stdio search, docs, licensed and local boundaries', async (t) => {
   const server = fileURLToPath(new URL('server.js', import.meta.url))
@@ -80,7 +80,7 @@ test('MCP stdio search, docs, licensed and local boundaries', async (t) => {
   )
   assert.equal(
     JSON.parse(await read('search_ui', { tier: 'Free', limit: 1 })).total,
-    75,
+    73,
   )
   assert.equal(
     JSON.parse(
@@ -95,7 +95,7 @@ test('MCP stdio search, docs, licensed and local boundaries', async (t) => {
   )
   assert.equal(
     JSON.parse(await read('search_ui', { localOnly: true })).total,
-    304,
+    303,
   )
   for (const item of items) {
     if (item.tier !== 'Free') {
@@ -159,7 +159,7 @@ test('MCP stdio search, docs, licensed and local boundaries', async (t) => {
 test('each independent example can be copied and rendered in isolation', () => {
   const require = createRequire(import.meta.url)
   const demos = items.filter((i) => i.tier !== 'Free')
-  assert.equal(demos.length, 229)
+  assert.equal(demos.length, 230)
   const sources = new Set()
   for (const { id } of demos) {
     const path = 'examples/' + id + '.jsx'

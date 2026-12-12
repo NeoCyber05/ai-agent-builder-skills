@@ -38,7 +38,7 @@ const rows = [
     description: 'Launch the new pricing page by Friday',
     status: 'Running',
     x: 50,
-    y: 13,
+    y: 11,
     width: 31,
     info: '$1.16 · 48s · 3 subagents',
   },
@@ -48,7 +48,7 @@ const rows = [
     description: 'Compare the pricing of five competitors',
     status: 'Running',
     x: 16,
-    y: 45,
+    y: 42,
     width: 31,
     info: '$0.21 · 42s · 2 subagents',
   },
@@ -58,7 +58,7 @@ const rows = [
     description: 'Write the copy for the three plans',
     status: 'Needs you',
     x: 50,
-    y: 45,
+    y: 42,
     width: 31,
     info: 'Confirm the annual discount',
   },
@@ -68,7 +68,7 @@ const rows = [
     description: 'Build the page and wire up checkout',
     status: 'Running',
     x: 84,
-    y: 45,
+    y: 42,
     width: 31,
     info: '$0.23 · 32s · 1 subagent',
   },
@@ -78,7 +78,7 @@ const rows = [
     description: 'Read Linear, Notion and three more',
     status: '',
     x: 20,
-    y: 70,
+    y: 65,
     width: 30,
     info: '$0.03 · 22s',
   },
@@ -88,7 +88,7 @@ const rows = [
     description: 'Summarize reviews that mention price',
     status: 'Done',
     x: 20,
-    y: 92,
+    y: 88,
     width: 30,
     info: '$0.08 · 21s',
   },
@@ -98,7 +98,7 @@ const rows = [
     description: 'Write and run the checkout tests',
     status: 'Running',
     x: 84,
-    y: 70,
+    y: 65,
     width: 31,
     info: '$0.02 · 20s',
   },
@@ -379,7 +379,7 @@ const styles = /* css */ `.local-agent-tree {
   }
   .diagram {
     position: relative;
-    height: 38em;
+    height: 47em;
   }
   .edges {
     position: absolute;
@@ -441,6 +441,18 @@ const styles = /* css */ `.local-agent-tree {
     font-size: 0.87em;
     display: block;
     margin-top: 0.6em;
+  }
+  @container (max-width: 500px) {
+    .surface { font-size: 11.5px; }
+    .head { flex-wrap:wrap; }
+    .diagram { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75em; height:auto; }
+    .diagram .edges { display:none; }
+    .diagram .node { position:static; transform:none; width:100% !important; font-size:inherit; padding:.8em; border-top:2px solid #344a64; }
+    .diagram .node .line { flex-wrap:wrap; }
+    .diagram .node .line .fill { flex-basis:60%; }
+    .diagram .node .desc { height:auto; }
+    .diagram .node .chip { font-size:.91em; }
+    .diagram .node:first-of-type { grid-column:1/-1; border-top-color:var(--blue); }
   }
 }
 `

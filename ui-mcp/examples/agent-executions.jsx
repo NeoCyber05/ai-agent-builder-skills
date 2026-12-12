@@ -61,7 +61,7 @@ export default function AgentExecutionsScreen() {
       <style>{`.workspace-agent-executions{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -71,9 +71,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -97,10 +110,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}

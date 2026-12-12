@@ -3,7 +3,6 @@ import {
   Plus,
   Copy,
   Check,
-  CalendarClock,
   FileText,
   FolderOpen,
   Sparkles,
@@ -19,6 +18,8 @@ import {
   Pencil,
   ArrowRight,
   Play,
+  GitPullRequest,
+  ExternalLink,
 } from 'lucide-react'
 import {
   ReviewerPicker,
@@ -145,6 +146,7 @@ const plan = [
   'Group them by topic',
   'Draft the weekly summary',
 ]
+const moods = ['Poor', 'Fair', 'Good', 'Great', 'Excellent']
 const tabs = ['All', 'Active', 'Paused'].map((label) => ({
   value: label,
   label,
@@ -153,7 +155,9 @@ const tabs = ['All', 'Active', 'Paused'].map((label) => ({
 function Demo({ id, m, mini }) {
   const [page, setPage] = useState(2),
     [open, setOpen] = useState(false),
-    [shown, setShown] = useState(true)
+    [shown, setShown] = useState(true),
+    [score, setScore] = useState(4),
+    [vote, setVote] = useState(null)
   // Overlays start open so the preview shows them; thumbnails can't be closed.
   const overlay = { open: mini || shown, onOpenChange: setShown }
   const anchor = useRef(null)
@@ -363,19 +367,6 @@ function Demo({ id, m, mini }) {
       )
     case 'dropdown-menu':
       return <Notifications Menu={Component} mini={mini} />
-    case 'empty-state':
-      return (
-        <Component
-          icon={<CalendarClock size={24} />}
-          title={open ? 'Weekly report scheduled' : 'No scheduled runs'}
-          text={
-            open
-              ? 'Next run on Monday at 9 AM.'
-              : 'Set a time for your weekly report.'
-          }
-          action={button(open ? 'Remove schedule' : 'Schedule report')}
-        />
-      )
     case 'filter-menu':
       return (
         <Component groups={[{ id: 'runs', label: 'Runs', options: tabs }]} />
@@ -388,19 +379,55 @@ function Demo({ id, m, mini }) {
       )
     case 'hover-card':
       return (
-        <Component
-          {...overlay}
-          width={260}
-          content={
-            <div className="demoHover">
-              <b>Research agent</b>
-              <span>Collects sources and drafts the weekly brief.</span>
-              <small>128 sources · last run 2 hours ago</small>
-            </div>
-          }
-        >
-          <button className="demoButton">Research agent</button>
-        </Component>
+        <div className="demoMention">
+          <small>
+            <GitPullRequest size={14} /> #482 Bump to v2.4.0 · opened by
+          </small>
+          <Component
+            {...overlay}
+            side="right"
+            width={300}
+            content={
+              <div className="demoProfile">
+                <div>
+                  <span className="demoTile">
+                    <Bot size={18} />
+                  </span>
+                  <span>
+                    <b>Release bot</b>
+                    <small>Agent · Platform team</small>
+                  </span>
+                  <span className="demoLive">Idle</span>
+                </div>
+                <p>
+                  Writes changelogs, bumps versions and opens a release pull
+                  request every Thursday.
+                </p>
+                <div className="demoStats">
+                  <span>
+                    <b>214</b>
+                    <small>PRs</small>
+                  </span>
+                  <span>
+                    <b>98%</b>
+                    <small>Merged</small>
+                  </span>
+                  <span>
+                    <b>4m</b>
+                    <small>Avg run</small>
+                  </span>
+                </div>
+                <button type="button">
+                  View agent <ExternalLink size={13} />
+                </button>
+              </div>
+            }
+          >
+            <button type="button" className="demoChip">
+              <Bot size={14} /> Release bot
+            </button>
+          </Component>
+        </div>
       )
     case 'icon-button':
       return (
@@ -445,9 +472,42 @@ function Demo({ id, m, mini }) {
       return <Component label="Start time" defaultValue="09:30" />
     case 'rating':
       return (
-        <div className="demoRow">
-          <Component defaultValue={4} size="lg" />
-          <Component variant="thumbs" defaultValue="up" />
+        <div className="demoRate">
+          <section>
+            <p>
+              <Sparkles size={15} color="#43c6ae" /> Your trial ends on Dec 20.
+              Upgrading keeps your agents and run history.
+            </p>
+            <div>
+              <small>
+                {vote ? 'Thanks for the feedback' : 'Was this answer helpful?'}
+              </small>
+              <Component
+                variant="thumbs"
+                value={vote}
+                onValueChange={setVote}
+                allowClear
+                labels={{ up: 'Helpful', down: 'Not helpful' }}
+              />
+            </div>
+          </section>
+          <section>
+            <div>
+              <b>Rate the meeting summary</b>
+              <small>{score ? moods[score - 1] : 'Not rated'}</small>
+            </div>
+            <Component
+              value={score}
+              onValueChange={setScore}
+              allowClear
+              size="lg"
+              getValueLabel={(v, max) => moods[v - 1] + ', ' + v + ' of ' + max}
+            />
+          </section>
+          <section>
+            <small>4.5 average · 212 reviews</small>
+            <Component readOnly value={4.5} size="sm" />
+          </section>
         </div>
       )
     case 'spinner':
@@ -552,32 +612,6 @@ function Demo({ id, m, mini }) {
               </p>
             </m.ResizablePanel>
           </m.ResizablePanelGroup>
-        </div>
-      )
-    case 'scroll-area':
-      return (
-        <div className="demoList" style={{ maxWidth: '100%' }}>
-          <strong>Recent runs</strong>
-          <Component type="always" fade style={{ height: 164 }}>
-            {tasks.map((t, i) => (
-              <div
-                key={t}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  padding: '10px 16px 10px 0',
-                  borderBottom: '1px solid #8883',
-                }}
-              >
-                <Check size={16} color="#32bc93" />
-                {t}
-                <small style={{ marginLeft: 'auto', opacity: 0.67 }}>
-                  {i * 5 + 2}m
-                </small>
-              </div>
-            ))}
-          </Component>
         </div>
       )
     case 'segmented-control':

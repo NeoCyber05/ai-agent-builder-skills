@@ -99,7 +99,7 @@ export default function AgentActivityScreen() {
       <style>{\`.workspace-agent-activity{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -109,9 +109,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -135,10 +148,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -361,7 +374,7 @@ export default function AgentExecutionsScreen() {
       <style>{\`.workspace-agent-executions{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -371,9 +384,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -397,10 +423,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -704,7 +730,7 @@ export default function AgentGuardrailsScreen() {
       <style>{\`.workspace-agent-guardrails{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -714,9 +740,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -740,10 +779,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -955,6 +994,389 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 import React, { useState } from 'react'
 import {
   Plus,
+  Check,
+  X,
+  PanelLeft,
+  LayoutGrid,
+  Inbox,
+  Layers,
+  Folder,
+  Users,
+  Settings,
+  UserRound,
+  Clock,
+  Circle,
+} from 'lucide-react'
+
+export default function AgentInboxBoardScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function mark(name, i = 0) {
+    const c = colors[i % colors.length]
+    return (
+      <span
+        aria-hidden
+        className="mark"
+        style={{ color: c, background: c + '21' }}
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    )
+  }
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const data = [
+      ...'Migrate users table|Review PR #482|Weekly metrics digest|Clean up CRM contacts|Release notes v2.4|Onboarding emails|API migration|Dependency audit'.split(
+        '|',
+      ),
+      ...(state.added || []),
+    ],
+    current = data[selected]
+  const columns = 'Needs you|Running|Done'.split('|'),
+    col = (x, j) => state[x] ?? j % columns.length,
+    notes =
+      'Split users into accounts and profiles.|Check webhook handling and retries.|Summarize activity this week.|Merge duplicate contacts.|Draft a release summary.|Rewrite three welcome emails.|Validate existing integrations.|Check packages for updates.'.split(
+        '|',
+      )
+  return (
+    <div className="workspace-agent-inbox-board">
+      <style>{\`.workspace-agent-inbox-board{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.94em;font-weight:460}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+}[data-theme=light] .workspace-agent-inbox-board{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
+          <button
+            className="ghost"
+            aria-label="Toggle sidebar"
+            onClick={() => put('compact', !(state.compact ?? false))}
+          >
+            <PanelLeft size={14} />
+            <span style={{ color: 'var(--ink)' }}>Fieldwork ⌄</span>
+          </button>
+          <input
+            type="search"
+            aria-label="Search navigation"
+            placeholder="Search…"
+            value={state.navSearch || ''}
+            onChange={(e) => put('navSearch', e.target.value)}
+          />
+          {'Thread|Inbox|Tasks|Memory|Skills|#Workspace|Schedules|Activity|Usage|Settings'
+            .split('|')
+            .map((x, j) => {
+              const Icon = [
+                LayoutGrid,
+                Inbox,
+                Layers,
+                Folder,
+                Users,
+                Settings,
+                Clock,
+              ][j % 7]
+              return x.startsWith('#') ? (
+                <small key={x} style={{ margin: '16px 7px 3px' }}>
+                  {x.slice(1)}
+                </small>
+              ) : x
+                  .toLowerCase()
+                  .includes((state.navSearch || '').toLowerCase()) ? (
+                <button
+                  title={x}
+                  key={x}
+                  className={(state.nav || 'Inbox') === x ? 'active' : 'ghost'}
+                  onClick={() => put('nav', x === 'Inbox' ? null : x)}
+                >
+                  <Icon size={14} />
+                  <span>{x}</span>
+                </button>
+              ) : null
+            })}
+          <span className="fill" />
+          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
+            <UserRound size={14} />
+            <span>Alex Morgan</span>
+          </button>
+        </nav>
+        <section className="body ">
+          <div className="bar">
+            {tabs('All tasks|Open|Completed')}
+            <span className="fill" />
+            <button onClick={() => put('list', !state.list)}>
+              {state.list ? 'Board' : 'List'}
+            </button>
+            <button className="primary" onClick={() => put('dialog', true)}>
+              <Plus size={13} />
+              New task
+            </button>
+            {state.dialog && (
+              <div className="pop">
+                <form
+                  className="box stack"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (state.name?.trim())
+                      setState((s) => ({
+                        ...s,
+                        added: [...(s.added || []), s.name.trim()],
+                        selected: data.length,
+                        dialog: false,
+                        name: '',
+                        query: '',
+                        tab: 0,
+                      }))
+                  }}
+                >
+                  <h2>New task</h2>
+                  <input
+                    autoFocus
+                    aria-label="Name"
+                    placeholder="Name"
+                    required
+                    value={state.name || ''}
+                    onChange={(e) => put('name', e.target.value)}
+                  />
+                  <div className="between">
+                    <button type="button" onClick={() => put('dialog', false)}>
+                      Cancel
+                    </button>
+                    <button className="primary">Create</button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+          <div
+            className={state.list ? 'stack' : 'grid'}
+            style={{ '--unit': '145px', minHeight: '88%' }}
+          >
+            {columns.map((c, k) =>
+              (tab === 1 && k === columns.length - 1) ||
+              (tab === 2 && k !== columns.length - 1) ? null : (
+                <div
+                  className="box stack"
+                  style={{ padding: 8 }}
+                  key={c}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    put(e.dataTransfer.getData('text/plain'), k)
+                  }}
+                >
+                  <div className="bar">
+                    <b>{c}</b>
+                    {data.filter((x, j) => col(x, j) === k).length}
+                  </div>
+                  {data.map(
+                    (x, j) =>
+                      col(x, j) === k && (
+                        <div
+                          className="stack box soft"
+                          key={j}
+                          draggable
+                          onDragStart={(e) =>
+                            e.dataTransfer.setData('text/plain', x)
+                          }
+                        >
+                          <button
+                            className="item"
+                            style={{ padding: 0 }}
+                            onClick={() => put('selected', j)}
+                          >
+                            {x}
+                          </button>
+                          <small>{notes[j] || 'New task for review'}</small>
+                          <div className="between">
+                            <button
+                              className="ghost"
+                              onClick={() => put(x, (k + 1) % columns.length)}
+                            >
+                              {k === columns.length - 1 ? 'Reopen' : 'Move →'}
+                            </button>
+                            {pill('#' + (482 + j), k)}
+                          </div>
+                        </div>
+                      ),
+                  )}
+                </div>
+              ),
+            )}
+          </div>
+        </section>
+        <aside className="details stack">
+          <div className="row">
+            {mark(current, selected)}
+            <b>{current}</b>
+          </div>
+          <p>{notes[selected]}</p>
+          <div className="row">
+            <button className="primary" onClick={() => put(current, 2)}>
+              Approve
+            </button>
+            <button onClick={() => put(current, 1)}>Retry</button>
+          </div>
+          <p>Status · {columns[col(current, selected)]}</p>
+          <p>Agent · Builder</p>
+          <h3>Steps</h3>
+          {[
+            'Draft the exact schema',
+            'Load test at 20k a minute',
+            'Pick a queue',
+            'Deploy to staging',
+          ].map((x, i) => (
+            <div className="row" key={x}>
+              {i < 2 || state[current] === 'Approved' ? (
+                <Check size={13} color="var(--blue)" />
+              ) : (
+                <Circle size={12} />
+              )}{' '}
+              {x}
+            </div>
+          ))}
+          <h3>Artifacts</h3>
+          <div className="row wrap">
+            {pill('ingest-design.md')} {pill('load-test-results.csv', 2)}{' '}
+            {pill('events.json', 3)}
+          </div>
+        </aside>
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Fieldwork ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Inbox</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import {
+  Plus,
   X,
   PanelLeft,
   LayoutGrid,
@@ -1066,7 +1488,7 @@ export default function AgentsScreen() {
       <style>{\`.workspace-agents{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -1076,9 +1498,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -1102,10 +1537,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -1403,7 +1838,7 @@ export default function InboxScreen() {
       <style>{\`.workspace-inbox{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -1413,9 +1848,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -1439,10 +1887,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -1649,294 +2097,6 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
             <X size={12} />
           </button>
         )}
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("t",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState, useId } from 'react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
-function Grid({ children, n = 2 }) {
-  return (
-    <div className="g" style={{ '--cols': n }}>
-      {children}
-    </div>
-  )
-}
-function Tabs({ names, value, set }) {
-  return (
-    <div className="tabs">
-      {names.split('|').map((s, i) => (
-        <button key={s} aria-pressed={i === value} onClick={() => set(i)}>
-          {s}
-        </button>
-      ))}
-    </div>
-  )
-}
-function Tag({ children, color = '#64baff' }) {
-  return (
-    <span
-      style={{
-        fontSize: '0.86em',
-        borderRadius: 5,
-        padding: '3px 6px',
-        background: color + '20',
-        color,
-      }}
-    >
-      {children}
-    </span>
-  )
-}
-function Spark({
-  values = [40, 28, 39, 61, 48, 66, 45, 32, 48, 70],
-  color = '#31a9ff',
-  h = 55,
-  bars = false,
-  fill = true,
-}) {
-  const id = useId().replaceAll(':', '')
-  const pts = values
-    .map((v, i) => [(i * 300) / (values.length - 1), 100 - v].join(','))
-    .join(' ')
-  return (
-    <svg
-      style={{ display: 'block', overflow: 'visible' }}
-      width="100%"
-      height={h}
-      viewBox="0 0 300 100"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id={id} x2="0" y2="1">
-          <stop stopColor={color} stopOpacity=".22" />
-          <stop offset="1" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {bars ? (
-        values.map((v, i) => (
-          <rect
-            key={i}
-            x={(i * 300) / values.length}
-            y={100 - v}
-            width={175 / values.length}
-            height={v}
-            rx="2"
-            fill={color}
-          />
-        ))
-      ) : (
-        <>
-          {fill && (
-            <polygon
-              points={'0,100 ' + pts + ' 300,100'}
-              fill={'url(#' + id + ')'}
-            />
-          )}
-          <polyline
-            points={pts}
-            strokeWidth="1.6"
-            vectorEffect="non-scaling-stroke"
-            stroke={color}
-            fill="none"
-          />
-        </>
-      )}
-    </svg>
-  )
-}
-function Plot({
-  series,
-  colors = ['#46b5ff', '#e453ac', '#9750ea', '#16b997', '#888'],
-  bars = false,
-  fill = true,
-  labels = ['Mar 3', 'Mar 6', 'Mar 9'],
-  height = 180,
-  unit = '$',
-}) {
-  const [at, focus] = useState(null)
-  return (
-    <div>
-      <div
-        tabIndex={0}
-        role="group"
-        aria-label="Chart. Arrow keys inspect values."
-        onKeyDown={(e) => {
-          if (e.key.startsWith('Arrow'))
-            focus(
-              Math.max(
-                0,
-                Math.min(
-                  series[0].length - 1,
-                  (at ?? 0) + (e.key === 'ArrowRight' ? 1 : -1),
-                ),
-              ),
-            )
-        }}
-        onBlur={() => focus(null)}
-        onPointerMove={(e) => {
-          let b = e.currentTarget.getBoundingClientRect()
-          focus(
-            Math.max(
-              0,
-              Math.min(
-                series[0].length - 1,
-                Math.floor(((e.clientX - b.left) * series[0].length) / b.width),
-              ),
-            ),
-          )
-        }}
-        onPointerLeave={() => focus(null)}
-        style={{
-          position: 'relative',
-          height,
-          background:
-            'repeating-linear-gradient(to top,#8883 0px 1px,transparent 1px 25%)',
-        }}
-      >
-        {series.map((line, i) => (
-          <div style={{ position: 'absolute', inset: 0 }} key={i}>
-            <Spark
-              h={height}
-              color={colors[i % colors.length]}
-              values={line}
-              bars={bars}
-              fill={fill && i === 0}
-            />
-          </div>
-        ))}
-        {at !== null && (
-          <div
-            style={{
-              position: 'absolute',
-              left: ((at + 0.3) / series[0].length) * 100 + '%',
-              top: 0,
-              bottom: 0,
-              borderLeft: '1px dashed #999',
-              pointerEvents: 'none',
-            }}
-          >
-            <div
-              className="box"
-              style={{
-                transform: at > series[0].length / 2 ? 'translateX(-100%)' : '',
-                minWidth: 70,
-              }}
-            >
-              {series.map((l, i) => (
-                <div key={i} style={{ color: colors[i % colors.length] }}>
-                  {unit}
-                  {l[at]}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-      <Row style={{ justifyContent: 'space-between' }}>
-        {labels.map((x) => (
-          <small key={x}>{x}</small>
-        ))}
-      </Row>
-    </div>
-  )
-}
-export default function TrendChart({ onAction }) {
-  const [period, P] = useState(0),
-    [metric, M] = useState(0),
-    [kind, K] = useState(1)
-  const values = [
-    ['$2.7k', '257.7M', '1.18s', '0.35%'],
-    ['$10.8k', '1.1B', '1.04s', '0.22%'],
-    ['$34.5k', '3.5B', '0.98s', '0.18%'],
-  ][period]
-  const line = (n = 0, len = period ? 24 : 8) =>
-    Array.from({ length: len }, (_, i) =>
-      Math.round(
-        45 +
-          Math.sin((i + n) * 1.34) * 12 +
-          Math.cos(i * 0.4 + n * 5) * 17 +
-          14 * Math.sin(i * 4.7 + n) +
-          i / 4,
-      ),
-    )
-  const stats = ['Spend', 'Tokens', 'Avg. latency', 'Error rate']
-  return (
-    <div className="ex-trend-chart" style={{ width: '100%', maxWidth: 680 }}>
-      <style>{\`.ex-trend-chart{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-trend-chart *{box-sizing:border-box;min-width:0}
-.ex-trend-chart :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-trend-chart :is(button,select,summary){cursor:pointer}
-.ex-trend-chart button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-trend-chart button:hover,.ex-trend-chart button[aria-pressed=true]{background:#8883}
-.ex-trend-chart button:disabled{opacity:.4;cursor:default}
-.ex-trend-chart .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-trend-chart .primary:hover{opacity:.84}
-.ex-trend-chart .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-trend-chart .r+.r{margin-top:9px}
-.ex-trend-chart .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-trend-chart .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-trend-chart .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-trend-chart .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-trend-chart .tabs button[aria-pressed=true],.ex-trend-chart .tabs button:hover{color:inherit;background:#8883}
-.ex-trend-chart small,.ex-trend-chart .quiet{color:var(--dim);font-weight:430}
-.ex-trend-chart small{font-size:11.5px}
-.ex-trend-chart .push{margin-left:auto}
-.ex-trend-chart .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-trend-chart hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-trend-chart progress{accent-color:var(--blue)}
-.ex-trend-chart :is(h2,h3,p){margin:0}
-.ex-trend-chart button svg{flex:none}
-.ex-trend-chart option{background:var(--plate)}
-@container(max-width:620px){.ex-trend-chart .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-trend-chart .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-trend-chart *{animation:none!important;transition:none!important}}
-\`}</style>
-      <div className="box">
-        <Row>
-          <b>AI {stats[metric].toLowerCase()}</b>
-          <div className="push">
-            <Tabs names="Line|Area|Bar" value={kind} set={K} />
-          </div>
-          <Tabs names="7D|30D" value={period} set={P} />
-        </Row>
-        <Row>
-          <span className="big">{values[metric]}</span>
-          <Tag color="#43bb82">↑ 16.5%</Tag>
-        </Row>
-        <br />
-        <Plot
-          series={
-            kind === 2 ? [line(metric)] : [line(metric), line(metric + 1)]
-          }
-          colors={['#299dff', '#838386']}
-          fill={kind === 1}
-          bars={kind === 2}
-          unit={metric ? '' : '$'}
-        />
-        <hr />
-        <Grid n={3}>
-          {stats.map(
-            (t, i) =>
-              i !== metric && (
-                <button
-                  key={t}
-                  style={{ display: 'block', textAlign: 'left' }}
-                  onClick={() => M(i)}
-                >
-                  <small>{t}</small>
-                  <h3>{values[i]}</h3>
-                  <Spark values={line(i)} h={48} />
-                </button>
-              ),
-          )}
-        </Grid>
       </div>
     </div>
   )

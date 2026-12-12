@@ -1,34 +1,76 @@
 'use client'
-import React,{useState} from 'react'
-import {Activity, ArrowRight} from 'lucide-react'
+import React, { useState } from 'react'
+import { Activity, ArrowRight } from 'lucide-react'
 
-const lanes=[
- ['Lead','#64c6ff',0,7,'Plan','Locate the checkout entry point.'],
- ['Coder','#48dbaf',7,19,'Patch','Apply tax after the discount.'],
- ['Tester','#ffc266',19,26,'Tests','Run 28 cart tests and verify rounding.'],
- ['Review','#f48caa',26,33,'Diff','Check the change against the brief.'],
- ['Docs','#b49afa',33,40,'Notes','Update the checkout release notes.']
+const lanes = [
+  ['Lead', '#64c6ff', 0, 7, 'Plan', 'Locate the checkout entry point.'],
+  ['Coder', '#48dbaf', 7, 19, 'Patch', 'Apply tax after the discount.'],
+  [
+    'Tester',
+    '#ffc266',
+    19,
+    26,
+    'Tests',
+    'Run 28 cart tests and verify rounding.',
+  ],
+  ['Review', '#f48caa', 26, 33, 'Diff', 'Check the change against the brief.'],
+  ['Docs', '#b49afa', 33, 40, 'Notes', 'Update the checkout release notes.'],
 ]
-export default function AgentTiming(){
- const [selected,select]=useState(1)
- const [name,color,start,end,,note]=lanes[selected]
- return <section className="timing-trace">
- <style>{css}</style>
- <div className="timing-wrap">
- <header><Activity size={18} color="#64c6ff"/>Fix the cart total <small>5 agents · 40s</small></header>
- <div className="timing-axis">{[0,10,20,30,40].map(t=><span key={t}>{t}s</span>)}</div>
- <div className="timing-lanes">
- {lanes.map(([who,tint,from,to,task],i)=><button type="button" key={who} aria-pressed={i===selected} onClick={()=>select(i)} style={{'--signal':tint}}>
- <b>{who}</b>
- <span className="signal">
- <span className="pulse" style={{left:from*2.5+'%',width:(to-from)*2.5+'%'}}><span>{task}</span></span>
- </span>
- <small>{to-from}s</small></button>)}
- </div>
- <footer aria-live="polite"><div style={{color}}>{name} <span>{start}s <ArrowRight size={13}/> {end}s</span></div>{note}</footer>
- </div></section>
+export default function AgentTiming() {
+  const [selected, select] = useState(1)
+  const [name, color, start, end, , note] = lanes[selected]
+  return (
+    <section className="timing-trace">
+      <style>{css}</style>
+      <div className="timing-wrap">
+        <header>
+          <Activity size={18} color="#64c6ff" />
+          Fix the cart total <small>5 agents · 40s</small>
+        </header>
+        <div className="timing-axis">
+          {[0, 10, 20, 30, 40].map((t) => (
+            <span key={t}>{t}s</span>
+          ))}
+        </div>
+        <div className="timing-lanes">
+          {lanes.map(([who, tint, from, to, task], i) => (
+            <button
+              type="button"
+              key={who}
+              aria-pressed={i === selected}
+              onClick={() => select(i)}
+              style={{ '--signal': tint }}
+            >
+              <b>{who}</b>
+              <span className="signal">
+                <span
+                  className="pulse"
+                  style={{
+                    left: from * 2.5 + '%',
+                    width: (to - from) * 2.5 + '%',
+                  }}
+                >
+                  <span>{task}</span>
+                </span>
+              </span>
+              <small>{to - from}s</small>
+            </button>
+          ))}
+        </div>
+        <footer aria-live="polite">
+          <div style={{ color }}>
+            {name}{' '}
+            <span>
+              {start}s <ArrowRight size={13} /> {end}s
+            </span>
+          </div>
+          {note}
+        </footer>
+      </div>
+    </section>
+  )
 }
-const css=`
+const css = /* css */ `
 .timing-trace{width:min(100%,660px);font:500 13px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#f0f3f7;container-type:inline-size;text-align:left}
 .timing-trace *{box-sizing:border-box}
 .timing-wrap{--label:82px;--duration:42px;border:1px solid #303640;border-radius:17px;background:#171b22;padding:clamp(12px,3.5cqw,22px)}

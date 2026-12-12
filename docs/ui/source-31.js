@@ -1,276 +1,4 @@
-System.register([],(function(e,t){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-import {
-  X,
-  PanelLeft,
-  LayoutGrid,
-  Inbox,
-  Layers,
-  Folder,
-  Users,
-  Settings,
-  UserRound,
-  Clock,
-  FileText,
-} from 'lucide-react'
-
-export default function AppShellScreen() {
-  const [state, setState] = useState({})
-  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
-  const notify = (message) => put('notice', message)
-  const colors = [
-    '#379cfc',
-    '#bb7af6',
-    '#28b998',
-    '#f5a550',
-    '#ef6e98',
-    '#748aff',
-  ]
-  function mark(name, i = 0) {
-    const c = colors[i % colors.length]
-    return (
-      <span
-        aria-hidden
-        className="mark"
-        style={{ color: c, background: c + '21' }}
-      >
-        {name.slice(0, 1).toUpperCase()}
-      </span>
-    )
-  }
-  function search(label = 'Search…') {
-    return (
-      <input
-        type="search"
-        style={{ width: 175 }}
-        placeholder={label}
-        aria-label={label}
-        value={state.query || ''}
-        onChange={(e) => put('query', e.target.value)}
-      />
-    )
-  }
-  const selected = state.selected || 0,
-    tab = state.tab || 0
-  const matches = (x) =>
-    x.toLowerCase().includes((state.query || '').toLowerCase())
-
-  return (
-    <div className="workspace-app-shell">
-      <style>{\`.workspace-app-shell{
-& , & *{box-sizing:border-box;min-width:0}
-container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
-color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
-& :is(p,h1,h2,h3,h4){margin:0}
-& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
-& :is(button,select){cursor:pointer}
-& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
-& button:hover{filter:brightness(1.24);background-color:var(--line)}
-& button:disabled{opacity:.55;cursor:default}
-& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
-& svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
-& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
-& .body{background:var(--page);flex:1}
-& .details{background:var(--tile);width:27%;flex-shrink:0}
-& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
-& .side button{justify-content:flex-start;width:100%;text-align:left}
-& .side.compact{width:40px;padding:4px}
-& .side.compact button{justify-content:center}
-& .side.compact :is(span,small,input){display:none}
-& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
-& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
-& .bar{margin-bottom:17px}
-& .wrap{flex-wrap:wrap}
-& .stack{display:flex;flex-direction:column;gap:10px}
-& .fill{flex:1}
-& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
-& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
-& .list{padding:4px 12px}
-& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
-& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
-& .soft,& .active{color:var(--ink);background:var(--high)}
-& .ghost{background:transparent;color:var(--sub)}
-& .primary{background:var(--ink);color:var(--back);font-weight:650}
-& .primary:hover{background:var(--ink);filter:brightness(.88)}
-& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
-& .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
-& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
-& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
-& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
-& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
-& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
-& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
-& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
-& .center{max-width:680px;margin:3cqw auto}
-& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
-& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
-& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
-& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
-& .only-small{display:none}
-@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
-@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
-&:has(.hidden) .details{display:none}}[data-theme=light] .workspace-app-shell{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
-      <div
-        className="frame"
-        onKeyDown={(e) => {
-          if (e.key === 'Escape')
-            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
-        }}
-      >
-        <nav className={'side ' + ((state.compact ?? false) ? 'compact' : '')}>
-          <button
-            className="ghost"
-            aria-label="Toggle sidebar"
-            onClick={() => put('compact', !(state.compact ?? false))}
-          >
-            <PanelLeft size={14} />
-            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
-          </button>
-          <input
-            type="search"
-            aria-label="Search navigation"
-            placeholder="Search…"
-            value={state.navSearch || ''}
-            onChange={(e) => put('navSearch', e.target.value)}
-          />
-          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
-            .split('|')
-            .map((x, j) => {
-              const Icon = [
-                LayoutGrid,
-                Inbox,
-                Layers,
-                Folder,
-                Users,
-                Settings,
-                Clock,
-              ][j % 7]
-              return x.startsWith('#') ? (
-                <small key={x} style={{ margin: '16px 7px 3px' }}>
-                  {x.slice(1)}
-                </small>
-              ) : x
-                  .toLowerCase()
-                  .includes((state.navSearch || '').toLowerCase()) ? (
-                <button
-                  title={x}
-                  key={x}
-                  className={
-                    (state.nav || 'New chat') === x ? 'active' : 'ghost'
-                  }
-                  onClick={() => put('nav', x === 'New chat' ? null : x)}
-                >
-                  <Icon size={14} />
-                  <span>{x}</span>
-                </button>
-              ) : null
-            })}
-          <span className="fill" />
-          <button className="ghost" onClick={() => put('nav', 'Alex Morgan')}>
-            <UserRound size={14} />
-            <span>Alex Morgan</span>
-          </button>
-        </nav>
-        <section className="body workspace">
-          <div className={state.hidden ? 'bar hidden' : 'bar'}>
-            New chat{' '}
-            <button onClick={() => put('hidden', !state.hidden)}>
-              <PanelLeft size={14} /> Tools
-            </button>
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              placeContent: 'center',
-              height: '86%',
-              textAlign: 'center',
-            }}
-          >
-            <div>
-              <FileText size={25} />
-              <h2>{state.tool || 'Your page goes here'}</h2>
-              <p className="sub">
-                {state.tool
-                  ? 'Acme / ' + state.tool
-                  : 'This shell brings both sidebars and the scroll container.'}
-              </p>
-              {state.tool && (
-                <button onClick={() => put('tool', null)}>Close</button>
-              )}
-            </div>
-          </div>
-        </section>
-        <aside className="details stack">
-          <div className="between">
-            New tab{' '}
-            <button
-              onClick={() => put('hidden', true)}
-              aria-label="Close tools"
-            >
-              <X size={14} />
-            </button>
-          </div>
-          {search('Search or enter URL')}
-          {['Tools', 'Suggested'].map((x, i) => (
-            <div key={x}>
-              <small>{x}</small>
-              {(i
-                ? [
-                    'GEO: Generative Engine Optimization',
-                    'Design tokens · naming guide',
-                    'Q3 launch checklist',
-                    'Q3 launch budget',
-                  ]
-                : ['Terminal', 'Browser', 'Notes']
-              )
-                .filter(matches)
-                .map((s, j) => (
-                  <button
-                    className="item"
-                    key={s}
-                    onClick={() => put('tool', s)}
-                  >
-                    {mark(s, j)}
-                    {s}
-                  </button>
-                ))}
-            </div>
-          ))}
-        </aside>
-        {state.nav && (
-          <div className="pop" onClick={() => put('nav', null)}>
-            <div className="box stack" onClick={(e) => e.stopPropagation()}>
-              <div className="between">
-                <h2>{state.nav}</h2>
-                <button aria-label="Close" onClick={() => put('nav', null)}>
-                  <X size={14} />
-                </button>
-              </div>
-              <p className="sub">
-                Acme ·{' '}
-                {state.nav === 'Alex Morgan'
-                  ? 'alex@example.com'
-                  : 'Workspace shortcuts'}
-              </p>
-              <button onClick={() => setState({})}>Return to New chat</button>
-            </div>
-          </div>
-        )}
-        {state.notice && (
-          <button className="toast" role="status" onClick={() => notify(null)}>
-            {state.notice}
-            <X size={12} />
-          </button>
-        )}
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+System.register([],(function(e,t){"use strict";return{execute:(function(){e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import {
   Plus,
@@ -398,7 +126,7 @@ export default function CrmScreen() {
       <style>{\`.workspace-crm{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -408,9 +136,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -434,10 +175,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -839,7 +580,7 @@ export default function EvalsScreen() {
       <style>{\`.workspace-evals{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -849,9 +590,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -875,10 +629,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -1115,6 +869,97 @@ export default function FilesScreen() {
       />
     )
   }
+  const previewType = (name) =>
+    ({
+      'Brand-Guidelines': 'brand',
+      'Campaign-Budget': 'sheet',
+      'Design-Deck': 'deck',
+      'Weekly-Report': 'report',
+    })[name] ||
+    (/budget/i.test(name)
+      ? 'sheet'
+      : /launch/i.test(name)
+        ? 'brand'
+        : /copy/i.test(name)
+          ? 'deck'
+          : 'report')
+  function preview(name) {
+    const kind = previewType(name)
+    return (
+      <div className={'paper-frame ' + kind} aria-hidden>
+        <div className="paper">
+          {kind === 'sheet' ? (
+            <>
+              <b>Budget · Q3</b>
+              {['Channel', 'Search', 'Social', 'Email', 'Events', 'Total'].map(
+                (line, k) => (
+                  <div className="sheet-row" key={line}>
+                    <span>{line}</span>
+                    <span>
+                      {
+                        ['Plan', '2,500', '1,800', '1,140', '5,600', '11,040'][
+                          k
+                        ]
+                      }
+                    </span>
+                    <span>
+                      {
+                        [
+                          'Actual',
+                          '2,461',
+                          '1,790',
+                          '1,260',
+                          '5,488',
+                          '10,999',
+                        ][k]
+                      }
+                    </span>
+                  </div>
+                ),
+              )}
+            </>
+          ) : kind === 'brand' ? (
+            <>
+              <b>Northwind ↗</b>
+              <strong>
+                {name.startsWith('Brand') ? 'Brand guidelines' : 'Launch plan'}
+              </strong>
+              <div className="swatches">
+                {['#415eee', '#9dacf8', '#f08761', '#ffdb94'].map((c) => (
+                  <span key={c} style={{ background: c }} />
+                ))}
+              </div>
+              <small>Creative studio　/　2026</small>
+            </>
+          ) : kind === 'deck' ? (
+            <>
+              <b>ACME　/　Q3</b>
+              <strong>
+                Made for
+                <br />
+                summer.
+              </strong>
+              <div className="orb" />
+            </>
+          ) : (
+            <>
+              <b>ACME　/　STRATEGY</b>
+              <strong>{name.replaceAll('-', ' ')}</strong>
+              <div className="report-lines" />
+              <div className="mini-chart">
+                {[14, 28, 17, 29, 36, 32, 43, 47, 40, 56].map((h, j) => (
+                  <span key={j} style={{ height: h * 1.6 + '%' }} />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <span className="file-kind">
+          {{ report: 'DOC', sheet: 'XLS', brand: 'PDF', deck: 'PPT' }[kind]}
+        </span>
+      </div>
+    )
+  }
   const selected = state.selected || 0,
     tab = state.tab || 0
   const matches = (x) =>
@@ -1129,7 +974,7 @@ export default function FilesScreen() {
       <style>{\`.workspace-files{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -1139,9 +984,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -1165,10 +1023,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -1182,7 +1040,29 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .only-small{display:none}
 @container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
 @container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
-}[data-theme=light] .workspace-files{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+
+ & .paper-frame{height:155px;padding:19px 15px 0;overflow:hidden;border-radius:10px;position:relative;background:linear-gradient(145deg,var(--high),var(--tile));margin:0 0 11px;display:flex;justify-content:center;align-items:flex-start}
+ & .paper{width:min(150px,100%);height:160px;background:#fafafa;color:#1b2533;position:relative;overflow:hidden;padding:12px;text-align:left;border-radius:4px 4px 0 0;font:600 7px/1.5 system-ui;box-shadow:0 5px 15px #0003;transition:transform .25s}
+ & button:hover .paper{transform:translateY(-5px) rotate(-2deg)}
+ & .paper strong{font-size:14px;line-height:1.1;letter-spacing:-.04em;display:block;margin:9px 0}
+ & .brand .paper{background:#ecedfa;color:#303eaf}
+ & .paper small{font-size:7px;color:inherit}
+ & .deck .paper{background:#f1a06c;color:#371834;isolation:isolate}
+ & .deck strong{font-size:19px}
+ & .orb{width:105px;height:105px;border-radius:50%;position:absolute;bottom:-2px;right:-23px;background:radial-gradient(circle at 25% 25%,#ffe9bd,#ef6351 46%,#783662 82%);z-index:-1}
+ & .swatches{display:flex;gap:2px;margin:17px 0 8px}
+ & .swatches span{height:24px;flex:1;border-radius:3px}
+ & .sheet-row{display:grid;grid-template-columns:1.4fr 1fr 1fr;border-bottom:1px solid #d3ded9;padding:3px}
+ & .sheet-row:first-of-type{margin-top:10px;background:#137961;color:#fff}
+ & .sheet-row:last-of-type{background:#e0f3ec}
+ & .report-lines{height:18px;background:repeating-linear-gradient(180deg,#ced3dd 0 2px,transparent 2px 6px)}
+ & .mini-chart{display:flex;gap:4px;align-items:end;height:39px;margin-top:7px}
+ & .mini-chart span{background:#5274e3;flex:1}
+ & .file-kind{position:absolute;left:8px;bottom:7px;padding:3px 6px;background:#2571d7;color:white;border-radius:4px;font-size:9px;box-shadow:0 2px 6px #0002}
+ & .sheet .file-kind{background:#128762}& .brand .file-kind{background:#e45453}& .deck .file-kind{background:#be5526}
+ & .grid button.ghost{padding:4px;color:var(--ink)}
+ & .grid{margin-top:14px}
+ }[data-theme=light] .workspace-files{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
       <div
         className="frame"
         onKeyDown={(e) => {
@@ -1334,20 +1214,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                             put('viewing', true)
                           }}
                         >
-                          <div
-                            className="box stack"
-                            style={{
-                              alignItems: 'center',
-                              padding: 26,
-                              marginBottom: 8,
-                            }}
-                          >
-                            <FileText size={36} />
-                            {pill(
-                              ['DOC', 'PDF', 'XLS'][i % 3],
-                              i % 3 === 1 ? 4 : i % 3,
-                            )}
-                          </div>
+                          {preview(x)}
                           <b>{x}</b>
                           <small>Updated {i + 1} hours ago</small>
                         </button>
@@ -1358,10 +1225,11 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                   <div className="pop">
                     <div className="box stack">
                       <h2>{current}</h2>
+                      {preview(current)}
                       <textarea
                         placeholder="Add notes"
-                        value={state['note' + selected] || ''}
-                        onChange={(e) => put('note' + selected, e.target.value)}
+                        value={state['note' + current] || ''}
+                        onChange={(e) => put('note' + current, e.target.value)}
                       />
                       <button onClick={() => put('viewing', false)}>
                         Done
@@ -1403,7 +1271,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import {
   X,
@@ -1438,6 +1306,98 @@ export default function FolderScreen() {
       </span>
     )
   }
+  const previewType = (name) =>
+    ({
+      'Campaign-Brief': 'report',
+      'Launch-Plan': 'brand',
+      'Media-Budget': 'sheet',
+      'Ad-Copy': 'deck',
+      'Results-Q2': 'report',
+    })[name] ||
+    (/budget/i.test(name)
+      ? 'sheet'
+      : /launch/i.test(name)
+        ? 'brand'
+        : /copy/i.test(name)
+          ? 'deck'
+          : 'report')
+  function preview(name) {
+    const kind = previewType(name)
+    return (
+      <div className={'paper-frame ' + kind} aria-hidden>
+        <div className="paper">
+          {kind === 'sheet' ? (
+            <>
+              <b>Budget · Q3</b>
+              {['Channel', 'Search', 'Social', 'Email', 'Events', 'Total'].map(
+                (line, k) => (
+                  <div className="sheet-row" key={line}>
+                    <span>{line}</span>
+                    <span>
+                      {
+                        ['Plan', '2,500', '1,800', '1,140', '5,600', '11,040'][
+                          k
+                        ]
+                      }
+                    </span>
+                    <span>
+                      {
+                        [
+                          'Actual',
+                          '2,461',
+                          '1,790',
+                          '1,260',
+                          '5,488',
+                          '10,999',
+                        ][k]
+                      }
+                    </span>
+                  </div>
+                ),
+              )}
+            </>
+          ) : kind === 'brand' ? (
+            <>
+              <b>Northwind ↗</b>
+              <strong>
+                {name.startsWith('Brand') ? 'Brand guidelines' : 'Launch plan'}
+              </strong>
+              <div className="swatches">
+                {['#415eee', '#9dacf8', '#f08761', '#ffdb94'].map((c) => (
+                  <span key={c} style={{ background: c }} />
+                ))}
+              </div>
+              <small>Creative studio　/　2026</small>
+            </>
+          ) : kind === 'deck' ? (
+            <>
+              <b>ACME　/　Q3</b>
+              <strong>
+                Made for
+                <br />
+                summer.
+              </strong>
+              <div className="orb" />
+            </>
+          ) : (
+            <>
+              <b>ACME　/　STRATEGY</b>
+              <strong>{name.replaceAll('-', ' ')}</strong>
+              <div className="report-lines" />
+              <div className="mini-chart">
+                {[14, 28, 17, 29, 36, 32, 43, 47, 40, 56].map((h, j) => (
+                  <span key={j} style={{ height: h * 1.6 + '%' }} />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+        <span className="file-kind">
+          {{ report: 'DOC', sheet: 'XLS', brand: 'PDF', deck: 'PPT' }[kind]}
+        </span>
+      </div>
+    )
+  }
   const selected = state.selected || 0,
     tab = state.tab || 0
   const matches = (x) =>
@@ -1454,7 +1414,7 @@ export default function FolderScreen() {
       <style>{\`.workspace-folder{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -1464,9 +1424,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -1490,10 +1463,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -1507,7 +1480,29 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .only-small{display:none}
 @container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
 @container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
-}[data-theme=light] .workspace-folder{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+
+ & .paper-frame{height:155px;padding:19px 15px 0;overflow:hidden;border-radius:10px;position:relative;background:linear-gradient(145deg,var(--high),var(--tile));margin:0 0 11px;display:flex;justify-content:center;align-items:flex-start}
+ & .paper{width:min(150px,100%);height:160px;background:#fafafa;color:#1b2533;position:relative;overflow:hidden;padding:12px;text-align:left;border-radius:4px 4px 0 0;font:600 7px/1.5 system-ui;box-shadow:0 5px 15px #0003;transition:transform .25s}
+ & button:hover .paper{transform:translateY(-5px) rotate(-2deg)}
+ & .paper strong{font-size:14px;line-height:1.1;letter-spacing:-.04em;display:block;margin:9px 0}
+ & .brand .paper{background:#ecedfa;color:#303eaf}
+ & .paper small{font-size:7px;color:inherit}
+ & .deck .paper{background:#f1a06c;color:#371834;isolation:isolate}
+ & .deck strong{font-size:19px}
+ & .orb{width:105px;height:105px;border-radius:50%;position:absolute;bottom:-2px;right:-23px;background:radial-gradient(circle at 25% 25%,#ffe9bd,#ef6351 46%,#783662 82%);z-index:-1}
+ & .swatches{display:flex;gap:2px;margin:17px 0 8px}
+ & .swatches span{height:24px;flex:1;border-radius:3px}
+ & .sheet-row{display:grid;grid-template-columns:1.4fr 1fr 1fr;border-bottom:1px solid #d3ded9;padding:3px}
+ & .sheet-row:first-of-type{margin-top:10px;background:#137961;color:#fff}
+ & .sheet-row:last-of-type{background:#e0f3ec}
+ & .report-lines{height:18px;background:repeating-linear-gradient(180deg,#ced3dd 0 2px,transparent 2px 6px)}
+ & .mini-chart{display:flex;gap:4px;align-items:end;height:39px;margin-top:7px}
+ & .mini-chart span{background:#5274e3;flex:1}
+ & .file-kind{position:absolute;left:8px;bottom:7px;padding:3px 6px;background:#2571d7;color:white;border-radius:4px;font-size:9px;box-shadow:0 2px 6px #0002}
+ & .sheet .file-kind{background:#128762}& .brand .file-kind{background:#e45453}& .deck .file-kind{background:#be5526}
+ & .grid button.ghost{padding:4px;color:var(--ink)}
+ & .grid{margin-top:14px}
+ }[data-theme=light] .workspace-folder{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
       <div
         className="frame"
         onKeyDown={(e) => {
@@ -1609,20 +1604,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                       put('viewing', true)
                     }}
                   >
-                    <div
-                      className="box stack"
-                      style={{
-                        alignItems: 'center',
-                        padding: 26,
-                        marginBottom: 8,
-                      }}
-                    >
-                      <FileText size={36} />
-                      {pill(
-                        ['DOC', 'PDF', 'XLS'][i % 3],
-                        i % 3 === 1 ? 4 : i % 3,
-                      )}
-                    </div>
+                    {preview(x)}
                     <b>{x}</b>
                     <small>Updated {i + 1} hours ago</small>
                   </button>
@@ -1633,10 +1615,11 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
             <div className="pop">
               <div className="box stack">
                 <h2>{current}</h2>
+                {preview(current)}
                 <textarea
                   placeholder="Add notes"
-                  value={state['note' + selected] || ''}
-                  onChange={(e) => put('note' + selected, e.target.value)}
+                  value={state['note' + current] || ''}
+                  onChange={(e) => put('note' + current, e.target.value)}
                 />
                 <button onClick={() => put('viewing', false)}>Done</button>
               </div>
@@ -1814,7 +1797,7 @@ export default function IntegrationsScreen() {
       <style>{\`.workspace-integrations{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -1824,9 +1807,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -1850,10 +1846,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -2074,7 +2070,7 @@ export default function KanbanScreen() {
       <style>{\`.workspace-kanban{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -2084,9 +2080,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -2110,10 +2119,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -2324,6 +2333,450 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 }
 `},Symbol.toStringTag,{value:"Module"}))),e("o",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
+import { X } from 'lucide-react'
+
+export default function OnboardingBrandScreen() {
+  const [state, setState] = useState({})
+  const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
+  const notify = (message) => put('notice', message)
+  const colors = [
+    '#379cfc',
+    '#bb7af6',
+    '#28b998',
+    '#f5a550',
+    '#ef6e98',
+    '#748aff',
+  ]
+  function pill(text, i = 0) {
+    return (
+      <span className="tag" style={{ color: colors[i % colors.length] }}>
+        {text}
+      </span>
+    )
+  }
+  function meter(value, i = 0) {
+    return (
+      <div className="rail">
+        <span
+          style={{ width: value + '%', background: colors[i % colors.length] }}
+        />
+      </div>
+    )
+  }
+  function toggle(key, initial = false) {
+    let on = state[key] ?? initial
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={key}
+        className="toggle"
+        onClick={() => put(key, !on)}
+      />
+    )
+  }
+  function tabs(labels, key = 'tab') {
+    return (
+      <div className="row wrap" style={{ gap: 2 }}>
+        {labels.split('|').map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={(state[key] || 0) === i}
+            className={(state[key] || 0) === i ? 'active' : 'ghost'}
+            onClick={() => put(key, i)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  function bars(n = 22, i = 0, height = 80) {
+    return (
+      <div className="row" style={{ height, alignItems: 'end', gap: 4 }}>
+        {Array.from({ length: n }, (_, j) => (
+          <div
+            key={j}
+            className="fill"
+            style={{
+              height:
+                12 + Math.abs(Math.sin(j * 35 + 4) * 50) + (j * 27) / n + '%',
+              background: colors[i],
+              opacity: j < n / 2 ? 0.35 : 0.85,
+              borderRadius: 2,
+            }}
+          />
+        ))}
+      </div>
+    )
+  }
+  const selected = state.selected || 0,
+    tab = state.tab || 0
+  const matches = (x) =>
+    x.toLowerCase().includes((state.query || '').toLowerCase())
+  const titles = [
+      "What's your company's website?",
+      "What's your company called?",
+      'How should your assistant sound?',
+      'Your assistant is ready',
+    ],
+    step = state.step ?? 1,
+    sites = state[0] || ['northwind.com'],
+    brands = state[1] || ['Northwind', 'Northwind Co.'],
+    chips = step ? brands : sites,
+    name = state.name ?? (brands[0] || '') + ' Assistant',
+    tones = ['Friendly', 'Neutral', 'Formal']
+  return (
+    <div className="workspace-onboarding-brand">
+      <style>{\`.workspace-onboarding-brand{
+& , & *{box-sizing:border-box;min-width:0}
+container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
+& :is(p,h1,h2,h3,h4){margin:0}
+& :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
+& :is(button,select){cursor:pointer}
+& button{display:inline-flex;justify-content:center;align-items:center;gap:6px;line-height:1.35;transition:filter .18s}
+& button:hover{filter:brightness(1.24);background-color:var(--line)}
+& button:disabled{opacity:.55;cursor:default}
+& :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
+& svg{flex-shrink:0}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
+& .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
+& .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
+& .details{background:var(--tile);width:27%;flex-shrink:0}
+& .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
+& .side button{justify-content:flex-start;width:100%;text-align:left}
+& .side.compact{width:40px;padding:4px}
+& .side.compact button{justify-content:center}
+& .side.compact :is(span,small,input){display:none}
+& .row,& .bar,& .between{display:flex;align-items:center;gap:9px}
+& .bar,& .between{flex-wrap:wrap;justify-content:space-between}
+& .bar{margin-bottom:17px}
+& .wrap{flex-wrap:wrap}
+& .stack{display:flex;flex-direction:column;gap:10px}
+& .fill{flex:1}
+& .grid{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--unit,160px)),1fr))}
+& .box,& .list{background:var(--tile);border-radius:10px;padding:14px}
+& .list{padding:4px 12px}
+& .item{display:flex;width:100%;justify-content:flex-start;text-align:left;align-items:center;gap:10px;padding:11px 7px;border-radius:6px;background:transparent}
+& .list>.item+.item{border-top:1px solid color-mix(in srgb,var(--line) 45%, transparent)}
+& .soft,& .active{color:var(--ink);background:var(--high)}
+& .ghost{background:transparent;color:var(--sub)}
+& .primary{background:var(--ink);color:var(--back);font-weight:650}
+& .primary:hover{background:var(--ink);filter:brightness(.88)}
+& .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
+& .label,& small,& .sub{color:var(--sub)}
+& small{display:block;font-size:.94em;font-weight:460}
+& h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
+& h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
+& .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+& .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
+& .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
+& .toggle:before{content:'';width:11px;height:11px;border-radius:50%;background:white;box-shadow:0 1px 3px #0004}
+& .toggle[aria-checked=true]{background:#177acd;justify-content:flex-end}
+& .center{max-width:680px;margin:3cqw auto}
+& .pop{position:absolute;inset:0;display:grid;place-items:center;padding:18px;background:#08080a99;z-index:10}
+& .pop>.box{width:min(375px,100%);padding:22px;border:1px solid var(--line);max-height:100%;overflow:auto;box-shadow:0 10px 80px #0005}
+& .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--back);box-shadow:0 4px 22px #0005;z-index:20}
+& .dots{background-image:radial-gradient(var(--line) .7px,transparent .8px);background-size:16px 16px}
+& .only-small{display:none}
+@container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
+@container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
+& .body{background:var(--back)}
+ & .preview{display:grid;grid-template-columns:27% 1fr;border-radius:18px;overflow:hidden;background:var(--page);border:1px solid var(--line);min-height:475px;box-shadow:0 20px 64px #0002;mask-image:linear-gradient(#000 75%,transparent)}
+ & .mock-nav{display:flex;flex-direction:column;gap:19px;padding:22px 14px;background:var(--back);border-right:1px solid var(--line)}
+ & .mock-nav small:first-of-type{color:var(--ink);background:var(--high);padding:7px;border-radius:5px}
+ & .mock-content{padding:24px 18px}
+ & .mock-chart{filter:grayscale(.75);opacity:.5}
+ & .mock-bars{height:83px;background:repeating-linear-gradient(0deg,var(--line) 0 5px,transparent 5px 23px);opacity:.45;margin-top:15px}
+ & .stepmarks{display:flex;gap:4px;align-self:center;margin-bottom:14px}
+ & .stepmarks span{background:var(--line);width:19px;height:4px;border-radius:4px}
+ & .stepmarks span.past{background:var(--ink)}
+ & .body>.grid{gap:5cqw;grid-template-columns:1fr 1.1fr!important}
+ & .body form{box-shadow:-22px 0 57px #3c7de023,24px 0 57px #a647ab20;border:1px solid var(--line);margin-top:12px}
+ & .body button.primary{padding:10px 12px;margin-top:9px}
+ @container(max-width:755px){& .body>.grid{grid-template-columns:1fr!important}& .mock-nav{display:none}& .preview{grid-template-columns:1fr;min-height:340px}}
+ }[data-theme=light] .workspace-onboarding-brand{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+      <div
+        className="frame"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape')
+            setState((s) => ({ ...s, dialog: null, notice: null, nav: null }))
+        }}
+      >
+        <section className="body ">
+          <div className="bar">
+            <button onClick={() => put('step', Math.max(step - 1, 0))}>
+              ← Back
+            </button>
+            <small>Logged in as alex@example.com</small>
+          </div>
+          <div
+            className="grid"
+            style={{
+              '--unit': '355px',
+              minHeight: '87%',
+              alignItems: 'center',
+            }}
+          >
+            <div
+              className="stack"
+              style={{ width: 'min(100%,350px)', margin: 'auto' }}
+            >
+              <div className="stepmarks">
+                {[0, 1, 2, 3].map((i) => (
+                  <span key={i} className={i <= step ? 'past' : ''} />
+                ))}
+              </div>
+              <h1 style={{ textAlign: 'center' }}>{titles[step]}</h1>
+              {step < 2 ? (
+                <>
+                  <small style={{ textAlign: 'center' }}>
+                    {step
+                      ? 'Add short forms, too.'
+                      : 'Your assistant learns from your sources.'}
+                  </small>
+                  <form
+                    className="row box"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      if (state.input?.trim()) {
+                        put(step, [...chips, state.input])
+                        put('input', '')
+                      }
+                    }}
+                  >
+                    <input
+                      className="fill"
+                      value={state.input || ''}
+                      onChange={(e) => put('input', e.target.value)}
+                      placeholder={
+                        step ? 'Add a short form' : 'Add another domain'
+                      }
+                    />
+                    <button aria-label="Add" type="submit">
+                      +
+                    </button>
+                  </form>
+                  <div className="row wrap">
+                    {chips.map((x, j) => (
+                      <button
+                        key={j}
+                        onClick={() =>
+                          put(
+                            step,
+                            chips.filter((_, k) => j !== k),
+                          )
+                        }
+                      >
+                        {x} ×
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : step === 2 ? (
+                <>
+                  <label>Name</label>
+                  <input
+                    value={name}
+                    onChange={(e) => put('name', e.target.value)}
+                  />
+                  Tone {tabs('Friendly|Neutral|Formal')} Reply length{' '}
+                  {tabs('Short|Balanced|Detailed', 'length')}
+                  <div className="between">
+                    Hand over to a person {toggle('handover', true)}
+                  </div>
+                  {state.handover !== false && (
+                    <input
+                      value={state.email ?? 'support@northwind.com'}
+                      onChange={(e) => put('email', e.target.value)}
+                    />
+                  )}
+                </>
+              ) : (
+                ['Learns from', 'Name', 'Voice', 'Hands over to'].map(
+                  (x, j) => (
+                    <div className="between" key={x}>
+                      {x}
+                      <b>
+                        {
+                          [
+                            sites[0],
+                            name,
+                            tones[tab],
+                            state.handover === false
+                              ? 'Off'
+                              : (state.email ?? 'support@northwind.com'),
+                          ][j]
+                        }
+                      </b>
+                      <button onClick={() => put('step', j ? 2 : 0)}>
+                        Edit
+                      </button>
+                    </div>
+                  ),
+                )
+              )}
+              <button
+                className="primary"
+                disabled={step < 2 && !chips.length}
+                onClick={() =>
+                  step === 3 ? put('live', true) : put('step', step + 1)
+                }
+              >
+                {step === 3 ? 'Open dashboard' : 'Continue'} →
+              </button>
+            </div>
+            <div className="preview">
+              <div className="mock-nav">
+                <b>◈　{brands[0]}</b>
+                {['Overview', 'Chats', 'Knowledge', 'Reports', 'Settings'].map(
+                  (x) => (
+                    <small key={x}>{x}</small>
+                  ),
+                )}
+                <div className="mock-bars" />
+              </div>
+              <div className="mock-content stack">
+                <div className="between">
+                  <b>
+                    {step === 0
+                      ? 'Knowledge'
+                      : step === 2
+                        ? 'Test chat'
+                        : 'Overview'}
+                  </b>
+                  {pill(state.live ? 'Live' : 'Preview', state.live ? 2 : 0)}
+                </div>
+                {step === 0 && (
+                  <>
+                    <div className="mock-chart">{bars(15, 0)}</div>
+                    <h3>Sources</h3>
+                    <div className="list">
+                      {sites.map((site, j) => (
+                        <div className="item" key={j}>
+                          <b className="fill">◎　{site}</b>
+                          {pill('Learning')}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mock-bars" />
+                  </>
+                )}
+                {step === 3 && (
+                  <div className="row">
+                    <div className="box fill">
+                      <small>Knowledge</small>
+                      <h2>{sites.length} sources</h2>
+                    </div>
+                    <div className="box fill">
+                      <small>Conversations</small>
+                      <h2>0</h2>
+                    </div>
+                  </div>
+                )}
+                {step !== 0 && step !== 2 && <h3>Your assistant</h3>}
+                {step === 2 && (
+                  <div className="box soft" style={{ alignSelf: 'end' }}>
+                    Can I change my plan mid-month?
+                  </div>
+                )}
+                <div className="box stack">
+                  <div className="row">
+                    <span
+                      className="mark"
+                      style={{ background: '#396dec', color: 'white' }}
+                    >
+                      ✦
+                    </span>
+                    <b>{name}</b>
+                  </div>
+                  {step === 2 ? (
+                    <p>
+                      {['Absolutely!', 'Yes.', 'Certainly.'][tab]} You can
+                      switch plans at any time.{' '}
+                      {state.length !== 0 && 'We’ll prorate the difference.'}
+                      {state.length === 2 &&
+                        ' Open Billing and select your new plan to confirm.'}
+                    </p>
+                  ) : (
+                    <p>
+                      {['Hi!', 'Hello.', 'Welcome.'][tab]} I’m {name}. Ask me
+                      about {brands[0]}, products, plans or your account.
+                    </p>
+                  )}
+                  {step === 2 && state.handover !== false && (
+                    <small>
+                      Need help? {state.email ?? 'support@northwind.com'}
+                    </small>
+                  )}
+                  {step === 1 && (
+                    <div className="row wrap">
+                      {brands.slice(1).map((x, j) => (
+                        <span key={j}>{pill(x)}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {step !== 0 && (
+                  <>
+                    <h3>Conversations</h3>
+                    <div className="mock-chart">{bars(18, 0, 110)}</div>
+                    <div className="mock-bars" />
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {state.nav && (
+          <div className="pop" onClick={() => put('nav', null)}>
+            <div className="box stack" onClick={(e) => e.stopPropagation()}>
+              <div className="between">
+                <h2>{state.nav}</h2>
+                <button aria-label="Close" onClick={() => put('nav', null)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className="sub">
+                Acme ·{' '}
+                {state.nav === 'Alex Morgan'
+                  ? 'alex@example.com'
+                  : 'Workspace shortcuts'}
+              </p>
+              <button onClick={() => setState({})}>Return to Brand</button>
+            </div>
+          </div>
+        )}
+        {state.notice && (
+          <button className="toast" role="status" onClick={() => notify(null)}>
+            {state.notice}
+            <X size={12} />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
 import {
   X,
   PanelLeft,
@@ -2404,7 +2857,7 @@ export default function OnboardingScreen() {
       <style>{\`.workspace-onboarding{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -2414,9 +2867,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -2440,10 +2906,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}

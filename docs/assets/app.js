@@ -337,7 +337,7 @@
       <nav aria-label="${t('menu')}">
         <a class="sn-top" href="#/">${ticon('home')}${t('overviewNav')}</a>
         <a class="sn-top" href="#/catalog">${ticon('catalog')}${t('catTitle')}<small>${CARDS.length}</small></a>
-        <a class="sn-top" href="#/ui">${ticon('ui')}${t('ui')}<small>304</small></a>
+        <a class="sn-top" href="#/ui">${ticon('ui')}${t('ui')}<small>303</small></a>
         <div class="sn-title">${t('topics')}</div>
         ${GROUPS.map(g => `<details class="sn-group" data-g="${g.id}" style="--c:${g.c}"><summary>${ticon(g.id)}<span>${esc(gname(g))}</span></summary>
           <div class="sn-items">${g.items.map(c => `<a href="#/p/${c.slug}" data-slug="${c.slug}">${esc(nameOf(c))}</a>`).join('')}</div></details>`).join('')}

@@ -1,151 +1,4 @@
 System.register([],(function(e,t){"use strict";return{execute:(function(){e("t",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useEffect, useRef, useState } from 'react'
-import {
-  CircleCheck,
-  CloudUpload,
-  Loader,
-  RefreshCw,
-  Save,
-  Trash2,
-  TriangleAlert,
-  X,
-} from 'lucide-react'
-
-const kinds = {
-  save: [Save, '#58b8ff', 'Draft saved', 'Q3 Board Report · v4', null],
-  delete: [Trash2, '#ff7a85', 'File deleted', 'forecast-old.xlsx', 'Undo'],
-  upload: [CloudUpload, '#5ed39e', 'Report uploaded', 'Shared with Finance', 'View'],
-  sync: [RefreshCw, '#ffb454', 'Sync paused', 'Drive asked to re-connect', 'Retry'],
-}
-const life = 6000
-let next = 4
-
-export default function Toaster({ onAction }) {
-  const [toasts, setToasts] = useState([
-    // Seed toasts stay until dismissed so the stack is visible on first paint.
-    { id: 1, kind: 'sync', sticky: true },
-    { id: 2, kind: 'save', sticky: true },
-    { id: 3, kind: 'upload', sticky: true },
-  ])
-  const [open, setOpen] = useState(false)
-  const paused = useRef(false)
-  const close = (id) => setToasts((list) => list.filter((t) => t.id !== id))
-  const push = (kind) => {
-    setToasts((list) => [...list, { id: next++, kind, at: Date.now() }].slice(-4))
-    onAction?.(kind)
-  }
-  // Expire toasts while the stack is not hovered; restart their clocks after a hover.
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (paused.current) return
-      setToasts((list) => list.filter((t) => t.sticky || Date.now() - t.at < life))
-    }, 250)
-    return () => clearInterval(timer)
-  }, [])
-  const hover = (on) => {
-    paused.current = on
-    setOpen(on)
-    if (!on) setToasts((list) => list.map((t) => ({ ...t, at: Date.now() })))
-  }
-  const shown = toasts.slice().reverse()
-
-  return (
-    <div className="ex-toaster">
-      <style>{css}</style>
-      <div className="tt-doc">
-        <header>
-          <b>Q3 Board Report</b>
-          <small>Edited just now</small>
-        </header>
-        <div className="tt-actions">
-          <button type="button" onClick={() => push('save')}>
-            <Save size={15} /> Save
-          </button>
-          <button type="button" onClick={() => push('upload')}>
-            <CloudUpload size={15} /> Upload
-          </button>
-          <button type="button" onClick={() => push('sync')}>
-            <RefreshCw size={15} /> Sync
-          </button>
-          <button type="button" className="danger" onClick={() => push('delete')}>
-            <Trash2 size={15} /> Delete
-          </button>
-        </div>
-      </div>
-      <ol
-        className="tt-stack"
-        data-open={open || undefined}
-        style={{ '--count': shown.length }}
-        onMouseEnter={() => hover(true)}
-        onMouseLeave={() => hover(false)}
-        onFocus={() => hover(true)}
-        onBlur={() => hover(false)}
-        aria-live="polite"
-      >
-        {shown.map((toast, depth) => {
-          const [Icon, tint, title, text, action] = kinds[toast.kind]
-          const Lead = toast.kind === 'sync' ? TriangleAlert : toast.kind === 'upload' ? CircleCheck : Icon
-          return (
-            <li key={toast.id} style={{ '--i': depth, '--tint': tint }} aria-hidden={!open && depth > 0}>
-              <span className="tt-icon">
-                {toast.kind === 'save' ? <Loader size={16} className="spin" /> : <Lead size={16} />}
-              </span>
-              <span className="tt-copy">
-                <b>{title}</b>
-                <small>{text}</small>
-              </span>
-              {action && (
-                <button type="button" className="tt-act" onClick={() => close(toast.id)}>
-                  {action}
-                </button>
-              )}
-              <button type="button" className="tt-x" aria-label="Dismiss" onClick={() => close(toast.id)}>
-                <X size={13} />
-              </button>
-              {!toast.sticky && (
-                <i className="tt-time" style={{ animationPlayState: open ? 'paused' : 'running' }} key={toast.at} />
-              )}
-            </li>
-          )
-        })}
-      </ol>
-    </div>
-  )
-}
-
-const css = \`
-.ex-toaster{--plate:light-dark(#fff,#1c1d21);--ink:light-dark(#18181b,#f1f2f4);--dim:light-dark(#6b6b73,#a3a6ad);--line:light-dark(#e4e4e8,#2f3138);width:min(100%,420px);display:grid;gap:16px;font:500 13px/1.45 Inter,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink);text-align:left}
-.ex-toaster *{box-sizing:border-box;min-width:0}
-.ex-toaster button{font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px}
-.tt-doc{background:var(--plate);border:1px solid var(--line);border-radius:14px;padding:14px}
-.tt-doc header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
-.tt-doc small,.tt-copy small{color:var(--dim);font-size:12px;font-weight:450}
-.tt-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.tt-actions button{border:1px solid var(--line);background:light-dark(#f6f6f8,#24262b);padding:8px 6px;transition:background .2s}
-.tt-actions button:hover{background:light-dark(#ececf0,#2d3036)}
-.tt-actions .danger{color:#ff7a85}
-.tt-stack{list-style:none;margin:0;padding:24px 0 0;display:grid;align-content:end}
-.tt-stack li{grid-area:1/1;align-self:end;position:relative;display:flex;align-items:center;gap:11px;padding:12px 12px 14px;border-radius:13px;background:var(--plate);border:1px solid var(--line);box-shadow:0 10px 30px -12px #0008;overflow:hidden;
- transform:translateY(calc(var(--i) * -12px)) scale(calc(1 - var(--i) * .05));z-index:calc(10 - var(--i));transition:transform .4s cubic-bezier(.2,.9,.3,1),opacity .3s;animation:tt-in .45s cubic-bezier(.2,.9,.3,1)}
-.tt-stack[data-open] li{transform:translateY(calc(var(--i) * -100% - var(--i) * 8px))}
-.tt-stack li>*{transition:opacity .25s}
-.tt-stack:not([data-open]) li:not(:first-child)>*{opacity:0}
-.tt-stack:not([data-open]) li:nth-child(n+4){opacity:0}
-.tt-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;flex:none;color:var(--tint);background:color-mix(in srgb,var(--tint) 16%,transparent)}
-.tt-copy{display:grid;flex:1}
-.tt-act{border:1px solid var(--line);background:none;padding:5px 10px;font-size:12px}
-.tt-act:hover{background:light-dark(#f1f1f4,#2a2c31)}
-.tt-x{border:0;background:none;color:var(--dim);padding:4px}
-.tt-x:hover{color:var(--ink)}
-.tt-time{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--tint);transform-origin:left;animation:tt-life \${life}ms linear forwards;opacity:.7}
-.ex-toaster .spin{animation:tt-spin 1.4s linear 2;}
-@keyframes tt-in{from{transform:translateY(24px) scale(.96);opacity:0}}
-@keyframes tt-life{to{transform:scaleX(0)}}
-@keyframes tt-spin{to{transform:rotate(360deg)}}
-@container (max-width:380px){.tt-actions{grid-template-columns:repeat(2,1fr)}}
-@media(prefers-reduced-motion:reduce){.ex-toaster *{animation:none!important;transition:none!important}}
-\`
-`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { Grid3X3 } from 'lucide-react'
 function Row({ children, ...p }) {
@@ -289,7 +142,7 @@ export default function TokenBudget({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { Grid3X3 } from 'lucide-react'
 function Row({ children, ...p }) {
@@ -365,14 +218,13 @@ export default function TokenFlow({ onAction }) {
       [1, 1, 2, 1, 3, 3],
       [1, 2, 2, 0, 4, 10],
       [1, 2, 2, 2, 2, 1],
-    ],
-    names = ['Planner', 'Coder', 'Writer', 'Research', 'QA']
+    ]
   const [tab, T] = useState(0)
   const pos = (col, row) => [
-    95 + (col * 570) / (columns.length - 1),
-    204 +
+    109 + col * 271,
+    225 +
       (row - (columns[col].length - 1) / 2) *
-        Math.min(76, 384 / columns[col].length),
+        Math.min(78, 444 / columns[col].length),
   ]
   const active = (x, y) => x * 10 + y
   const related = ([x, y, a, b, c]) =>
@@ -407,7 +259,13 @@ export default function TokenFlow({ onAction }) {
 .ex-token-flow option{background:var(--plate)}
 @container(max-width:620px){.ex-token-flow .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-token-flow .box{padding:11px}}
 @media(prefers-reduced-motion:reduce){.ex-token-flow *{animation:none!important;transition:none!important}}
-.ex-token-flow .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-token-flow .line+.line{border-top:1px solid var(--line)}.ex-token-flow button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-token-flow .strip{overflow:auto}.ex-token-flow .dot{width:7px;height:7px;border-radius:2px;flex:none}\`}</style>
+.ex-token-flow .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-token-flow .line+.line{border-top:1px solid var(--line)}.ex-token-flow button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-token-flow .strip{overflow:auto}.ex-token-flow .dot{width:7px;height:7px;border-radius:2px;flex:none}
+.ex-token-flow .strip b{display:block;line-height:1.15;font-size:12px}
+.ex-token-flow .meter{height:3px;margin-top:4px;background:#8882;border-radius:4px;overflow:hidden}
+.ex-token-flow .meter i{display:block;height:100%;border-radius:4px;transition:width .3s}
+.ex-token-flow .strip button:hover{border-color:#48acff}
+@container(max-width:486px){.ex-token-flow .strip b{font-size:11px}.ex-token-flow .strip small{font-size:10px}.ex-token-flow .strip button{padding:6px 4px!important;overflow-wrap:anywhere}}
+\`}</style>
       <div className="box">
         <Row>
           <Grid3X3 size={14} color="#389bf8" />
@@ -424,12 +282,18 @@ export default function TokenFlow({ onAction }) {
           <div
             style={{
               position: 'relative',
-              width: 760,
-              height: 405,
+              width: '100%',
+              height: 450,
               margin: 'auto',
             }}
           >
-            <svg width={760} height={405}>
+            <svg
+              viewBox="0 0 760 450"
+              width="100%"
+              height="450"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
               {edges.map(([x, y, a, b, c, w], i) => {
                 const [l, t] = pos(x, y),
                   [r, d] = pos(a, b)
@@ -438,7 +302,14 @@ export default function TokenFlow({ onAction }) {
                     key={i}
                     fill="none"
                     stroke={colors[c]}
-                    strokeWidth={w || 2}
+                    strokeWidth={
+                      tab
+                        ? (w *
+                            parseFloat(columns[x][y].split('|')[2].slice(1)) *
+                            301) /
+                          (parseFloat(columns[x][y].split('|')[1]) * 1.38)
+                        : w
+                    }
                     opacity={related(edges[i]) ? 0.45 : 0.09}
                     d={
                       'M' +
@@ -469,18 +340,19 @@ export default function TokenFlow({ onAction }) {
                 const [name, qty, fee] = s.split('|')
                 return (
                   <button
+                    aria-pressed={at === active(x, y)}
                     key={active(x, y)}
                     style={{
                       position: 'absolute',
-                      left,
+                      left: left / 7.6 + '%',
                       top,
                       transform: 'translate(-50%,-50%)',
-                      width: x === 1 && false ? 120 : 174,
+                      width: '27%',
                       display: 'block',
                       textAlign: 'left',
-                      padding: '8px 12px',
-                      color: false && x === 1 ? colors[(y % 3) + 2] : 'inherit',
-                      background: 'var(--plate)',
+                      padding: '8px 9px',
+                      color: 'inherit',
+                      background: 'light-dark(#f7f8fa,#2b2c30)',
                       outline:
                         at === active(x, y) ? '2px solid var(--blue)' : '',
                     }}
@@ -490,8 +362,28 @@ export default function TokenFlow({ onAction }) {
                     {qty && (
                       <div>
                         <small>
-                          {tab ? fee : qty} {fee && !tab ? ' · ' + fee : ''}
+                          {tab ? fee : qty} ·{' '}
+                          {Math.round(
+                            (parseFloat(tab ? fee.slice(1) : qty) /
+                              (tab ? 1.38 : 301)) *
+                              100,
+                          )}
+                          %
                         </small>
+                        <div className="meter">
+                          <i
+                            style={{
+                              background: colors[(x * 2 + y) % colors.length],
+                              width:
+                                Math.max(
+                                  1,
+                                  (parseFloat(tab ? fee.slice(1) : qty) /
+                                    (tab ? 1.38 : 301)) *
+                                    100,
+                                ) + '%',
+                            }}
+                          />
+                        </div>
                       </div>
                     )}
                   </button>
@@ -512,7 +404,7 @@ export default function TokenFlow({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 function Row({ children, ...p }) {
   return (
@@ -643,7 +535,7 @@ export default function TokenForecast({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 
 const styles = \`.demo-tool-access-map {
@@ -909,7 +801,7 @@ export default function ToolAccessMap() {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { Grid3X3 } from 'lucide-react'
 function Row({ children, ...p }) {
@@ -1038,7 +930,7 @@ export default function ToolActivity({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { Grid3X3 } from 'lucide-react'
 function Row({ children, ...p }) {
@@ -1210,7 +1102,7 @@ export default function ToolCallsNetwork({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { Grid3X3 } from 'lucide-react'
 function Row({ children, ...p }) {
@@ -1377,6 +1269,294 @@ export default function TraceWaterfall({ onAction }) {
             {runs[at]} · {agents[at % 6]} · {at === 8 ? 'Failed' : 'Complete'}
           </Tag>
         )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState, useId } from 'react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+function Grid({ children, n = 2 }) {
+  return (
+    <div className="g" style={{ '--cols': n }}>
+      {children}
+    </div>
+  )
+}
+function Tabs({ names, value, set }) {
+  return (
+    <div className="tabs">
+      {names.split('|').map((s, i) => (
+        <button key={s} aria-pressed={i === value} onClick={() => set(i)}>
+          {s}
+        </button>
+      ))}
+    </div>
+  )
+}
+function Tag({ children, color = '#64baff' }) {
+  return (
+    <span
+      style={{
+        fontSize: '0.86em',
+        borderRadius: 5,
+        padding: '3px 6px',
+        background: color + '20',
+        color,
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+function Spark({
+  values = [40, 28, 39, 61, 48, 66, 45, 32, 48, 70],
+  color = '#31a9ff',
+  h = 55,
+  bars = false,
+  fill = true,
+}) {
+  const id = useId().replaceAll(':', '')
+  const pts = values
+    .map((v, i) => [(i * 300) / (values.length - 1), 100 - v].join(','))
+    .join(' ')
+  return (
+    <svg
+      style={{ display: 'block', overflow: 'visible' }}
+      width="100%"
+      height={h}
+      viewBox="0 0 300 100"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <linearGradient id={id} x2="0" y2="1">
+          <stop stopColor={color} stopOpacity=".22" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {bars ? (
+        values.map((v, i) => (
+          <rect
+            key={i}
+            x={(i * 300) / values.length}
+            y={100 - v}
+            width={175 / values.length}
+            height={v}
+            rx="2"
+            fill={color}
+          />
+        ))
+      ) : (
+        <>
+          {fill && (
+            <polygon
+              points={'0,100 ' + pts + ' 300,100'}
+              fill={'url(#' + id + ')'}
+            />
+          )}
+          <polyline
+            points={pts}
+            strokeWidth="1.6"
+            vectorEffect="non-scaling-stroke"
+            stroke={color}
+            fill="none"
+          />
+        </>
+      )}
+    </svg>
+  )
+}
+function Plot({
+  series,
+  colors = ['#46b5ff', '#e453ac', '#9750ea', '#16b997', '#888'],
+  bars = false,
+  fill = true,
+  labels = ['Mar 3', 'Mar 6', 'Mar 9'],
+  height = 180,
+  unit = '$',
+}) {
+  const [at, focus] = useState(null)
+  return (
+    <div>
+      <div
+        tabIndex={0}
+        role="group"
+        aria-label="Chart. Arrow keys inspect values."
+        onKeyDown={(e) => {
+          if (e.key.startsWith('Arrow'))
+            focus(
+              Math.max(
+                0,
+                Math.min(
+                  series[0].length - 1,
+                  (at ?? 0) + (e.key === 'ArrowRight' ? 1 : -1),
+                ),
+              ),
+            )
+        }}
+        onBlur={() => focus(null)}
+        onPointerMove={(e) => {
+          let b = e.currentTarget.getBoundingClientRect()
+          focus(
+            Math.max(
+              0,
+              Math.min(
+                series[0].length - 1,
+                Math.floor(((e.clientX - b.left) * series[0].length) / b.width),
+              ),
+            ),
+          )
+        }}
+        onPointerLeave={() => focus(null)}
+        style={{
+          position: 'relative',
+          height,
+          background:
+            'repeating-linear-gradient(to top,#8883 0px 1px,transparent 1px 25%)',
+        }}
+      >
+        {series.map((line, i) => (
+          <div style={{ position: 'absolute', inset: 0 }} key={i}>
+            <Spark
+              h={height}
+              color={colors[i % colors.length]}
+              values={line}
+              bars={bars}
+              fill={fill && i === 0}
+            />
+          </div>
+        ))}
+        {at !== null && (
+          <div
+            style={{
+              position: 'absolute',
+              left: ((at + 0.3) / series[0].length) * 100 + '%',
+              top: 0,
+              bottom: 0,
+              borderLeft: '1px dashed #999',
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              className="box"
+              style={{
+                transform: at > series[0].length / 2 ? 'translateX(-100%)' : '',
+                minWidth: 70,
+              }}
+            >
+              {series.map((l, i) => (
+                <div key={i} style={{ color: colors[i % colors.length] }}>
+                  {unit}
+                  {l[at]}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <Row style={{ justifyContent: 'space-between' }}>
+        {labels.map((x) => (
+          <small key={x}>{x}</small>
+        ))}
+      </Row>
+    </div>
+  )
+}
+export default function TrendChart({ onAction }) {
+  const [period, P] = useState(0),
+    [metric, M] = useState(0),
+    [kind, K] = useState(1)
+  const values = [
+    ['$2.7k', '257.7M', '1.18s', '0.35%'],
+    ['$10.8k', '1.1B', '1.04s', '0.22%'],
+    ['$34.5k', '3.5B', '0.98s', '0.18%'],
+  ][period]
+  const line = (n = 0, len = period ? 24 : 8) =>
+    Array.from({ length: len }, (_, i) =>
+      Math.round(
+        45 +
+          Math.sin((i + n) * 1.34) * 12 +
+          Math.cos(i * 0.4 + n * 5) * 17 +
+          14 * Math.sin(i * 4.7 + n) +
+          i / 4,
+      ),
+    )
+  const stats = ['Spend', 'Tokens', 'Avg. latency', 'Error rate']
+  return (
+    <div className="ex-trend-chart" style={{ width: '100%', maxWidth: 680 }}>
+      <style>{\`.ex-trend-chart{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-trend-chart *{box-sizing:border-box;min-width:0}
+.ex-trend-chart :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-trend-chart :is(button,select,summary){cursor:pointer}
+.ex-trend-chart button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-trend-chart button:hover,.ex-trend-chart button[aria-pressed=true]{background:#8883}
+.ex-trend-chart button:disabled{opacity:.4;cursor:default}
+.ex-trend-chart .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-trend-chart .primary:hover{opacity:.84}
+.ex-trend-chart .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-trend-chart .r+.r{margin-top:9px}
+.ex-trend-chart .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-trend-chart .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-trend-chart .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-trend-chart .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-trend-chart .tabs button[aria-pressed=true],.ex-trend-chart .tabs button:hover{color:inherit;background:#8883}
+.ex-trend-chart small,.ex-trend-chart .quiet{color:var(--dim);font-weight:430}
+.ex-trend-chart small{font-size:11.5px}
+.ex-trend-chart .push{margin-left:auto}
+.ex-trend-chart .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-trend-chart hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-trend-chart progress{accent-color:var(--blue)}
+.ex-trend-chart :is(h2,h3,p){margin:0}
+.ex-trend-chart button svg{flex:none}
+.ex-trend-chart option{background:var(--plate)}
+@container(max-width:620px){.ex-trend-chart .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-trend-chart .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-trend-chart *{animation:none!important;transition:none!important}}
+\`}</style>
+      <div className="box">
+        <Row>
+          <b>AI {stats[metric].toLowerCase()}</b>
+          <div className="push">
+            <Tabs names="Line|Area|Bar" value={kind} set={K} />
+          </div>
+          <Tabs names="7D|30D" value={period} set={P} />
+        </Row>
+        <Row>
+          <span className="big">{values[metric]}</span>
+          <Tag color="#43bb82">↑ 16.5%</Tag>
+        </Row>
+        <br />
+        <Plot
+          series={
+            kind === 2 ? [line(metric)] : [line(metric), line(metric + 1)]
+          }
+          colors={['#299dff', '#838386']}
+          fill={kind === 1}
+          bars={kind === 2}
+          unit={metric ? '' : '$'}
+        />
+        <hr />
+        <Grid n={3}>
+          {stats.map(
+            (t, i) =>
+              i !== metric && (
+                <button
+                  key={t}
+                  style={{ display: 'block', textAlign: 'left' }}
+                  onClick={() => M(i)}
+                >
+                  <small>{t}</small>
+                  <h3>{values[i]}</h3>
+                  <Spark values={line(i)} h={48} />
+                </button>
+              ),
+          )}
+        </Grid>
       </div>
     </div>
   )

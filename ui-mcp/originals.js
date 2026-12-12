@@ -111,6 +111,35 @@ export default [
   renderPreview={(v) => <Sandbox code={v.code} />}
 />`,
   },
+  {
+    id: 'context-session',
+    name: 'Context Session',
+    section: 'components',
+    category: 'Agents',
+    description:
+      "What fills an agent session's context window – a stacked bar and a breakdown by system prompt, tools, memory, retrieved docs and messages, the MCP servers and memory files behind them, connector status and how close the API rate limits are",
+    when: [
+      'An agent calls a model API and people should see why a session is getting full or slow',
+      'Deciding what to cut – tool schemas, memory files or retrieved chunks – before compaction kicks in',
+      'Showing which connectors a session can reach and which still need sign-in',
+    ],
+    whenNot: [
+      'Spend across many runs or models – use Model Usage or Cost Waterfall',
+      'Planning a token budget before a run starts – use Token Budget',
+      'Subscription plans and seat quotas – this shows API rate limits, not a plan',
+    ],
+    usage: `<ContextSession
+  limit={200_000}
+  parts={[
+    { id: "system", label: "System prompt", tokens: 3100 },
+    { id: "tools", label: "Tool definitions", tokens: 11800 },
+    { id: "messages", label: "Messages", tokens: 24300 },
+  ]}
+  connectors={session.connectors}   // [{ name, state: "Connected" | "Needs auth" | "Connecting" }]
+  rateLimits={response.rateLimits}  // from the API's rate-limit headers
+  onRefresh={() => session.recount()}
+/>`,
+  },
 ].map((item) => ({ ...item, tier: 'Original', url: repo + item.id + '.jsx' }))
 
 // Upstream-style markdown so get_ui and the gallery's usage notes read the same way.
@@ -137,6 +166,9 @@ ${i.whenNot.map((w) => '- ' + w).join('\n')}
 ${i.usage}
 \`\`\`
 `
+
+// Upstream items left out of the catalog: too plain to need a reference.
+export const removed = ['scroll-area', 'empty-state']
 
 // Upstream screen names read like paths ("Agent / Inbox Board"). The gallery shows
 // a plain name; ids, docs and search by id stay unchanged.

@@ -9,7 +9,7 @@ const styles = `.demo-petri-net {
   margin: auto;
   color: #ededee;
   font:
-    500 10px/1.45 "Inter Variable",
+    500 12px/1.45 "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -113,31 +113,120 @@ const styles = `.demo-petri-net {
       display: none;
     }
   }
+& .node{overflow-wrap:anywhere} & button.node[aria-pressed=true]{background:#202f43;border-color:#347db6;color:#eef6ff}
+& .node{padding:11px!important;gap:6px}
+& .node:disabled{opacity:1}
+& .node[data-status=done]{border-color:#335c4d;background:#1d2b28}
+& .node[data-status=ready]{border-color:#428cc7;background:#1b2c3e}
+& .node[data-status=locked]{color:#b3b5be}
+& .panel{padding:16px}
+& .scroll{padding:3px}
+& .node .token{font-size:11px;display:flex;gap:4px;align-items:center;min-height:16px}
+& .node .token i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1px solid #72788a}
+& .node .token i.full{background:#65d9a6;border-color:#49aa84}
+@container(max-width:500px){& .node{padding:7px!important;font-size:11px}& .node small{font-size:10px}}
+
 }
 `
-function Wires({ paths }) {
+
+function Wires({ links, vertical = false }) {
+  const ref = React.useRef(null)
+  const [lines, setLines] = useState([])
+  React.useLayoutEffect(() => {
+    const frame = ref.current.parentElement
+    const nodes = Array.from(frame.querySelectorAll('[data-port]'))
+    function draw() {
+      const area = ref.current.getBoundingClientRect()
+      if (!area.width || !area.height) return
+      const sx = ref.current.clientWidth / area.width,
+        sy = ref.current.clientHeight / area.height
+      const bounds = new Map(
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return [
+            node.dataset.port,
+            {
+              left: (r.left - area.left) * sx,
+              right: (r.right - area.left) * sx,
+              top: (r.top - area.top) * sy,
+              bottom: (r.bottom - area.top) * sy,
+            },
+          ]
+        }),
+      )
+      const paths = []
+      for (const [from, to, color = '#449fea', caption = ''] of links) {
+        const a = bounds.get(String(from)),
+          b = bounds.get(String(to))
+        if (!a || !b) continue
+        const down = vertical || (b.top >= a.bottom && b.left < a.right)
+        const x = down ? (a.left + a.right) / 2 : a.right,
+          y = down ? a.bottom : (a.top + a.bottom) / 2
+        const X = down ? (b.left + b.right) / 2 : b.left,
+          Y = down ? b.top : (b.top + b.bottom) / 2
+        const mx = (x + X) / 2,
+          my = (y + Y) / 2
+        const d = down
+          ? 'M' + x + ' ' + y + ' V' + my + ' H' + X + ' V' + Y
+          : 'M' +
+            x +
+            ' ' +
+            y +
+            ' C' +
+            mx +
+            ' ' +
+            y +
+            ' ' +
+            mx +
+            ' ' +
+            Y +
+            ' ' +
+            X +
+            ' ' +
+            Y
+        paths.push({ x, y, X, Y, d, color, caption, mx, my })
+      }
+      setLines(paths)
+    }
+    draw()
+    const observer = new ResizeObserver(draw)
+    observer.observe(frame)
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [links, vertical])
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        zIndex: -1,
+        pointerEvents: 'none',
+        overflow: 'visible',
       }}
     >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={`M${x} ${y} C${(x + X) / 2} ${y},${(x + X) / 2} ${Y},${X} ${Y}`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
+      {lines.map(({ x, y, X, Y, d, color, caption, mx, my }, i) => (
+        <g key={i} stroke={color} strokeWidth="1.35" fill="#1c1d20">
+          <path d={d} fill="none" strokeLinejoin="round" />
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={X} cy={Y} r="2.5" />
+          {caption && (
+            <text
+              x={mx}
+              y={my + 3}
+              fontSize="10"
+              textAnchor="middle"
+              stroke="#1c1d20"
+              strokeWidth="5"
+              paintOrder="stroke"
+              fill={color}
+            >
+              {caption}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   )
@@ -166,21 +255,21 @@ export default function PetriNet() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(3,1fr)',
-              minWidth: 450,
-              gap: '18px 12%',
+              gridTemplateColumns: 'repeat(3,minmax(0,1fr))',
+              minWidth: 0,
+              gap: '16px 7%',
               position: 'relative',
               isolation: 'isolate',
             }}
           >
             <Wires
-              paths={[
-                [20, 16, 45, 50],
-                [20, 50, 45, 50],
-                [20, 84, 45, 84],
-                [58, 50, 80, 50],
-                [58, 84, 80, 50],
-              ]}
+              links={dependencies.flatMap((sources, i) =>
+                sources.map((j) => [
+                  j,
+                  i,
+                  done.includes(j) ? '#62d7a5' : '#51637a',
+                ]),
+              )}
             />
             {nodes.map((x, i) => {
               const count = dependencies[i].filter((v) =>
@@ -191,7 +280,9 @@ export default function PetriNet() {
               return (
                 <button
                   key={x}
+                  data-port={i}
                   className="node stack"
+                  data-status={past ? 'done' : ready ? 'ready' : 'locked'}
                   disabled={past || !ready}
                   onClick={() => set([...done, i])}
                   style={{
@@ -207,7 +298,6 @@ export default function PetriNet() {
                   }}
                 >
                   <small>
-                    ⠿{' '}
                     {
                       [
                         'Backend',
@@ -221,6 +311,23 @@ export default function PetriNet() {
                     agent
                   </small>
                   <b>{x}</b>
+                  <div className="token">
+                    {(dependencies[i].length ? dependencies[i] : [-1]).map(
+                      (n) => (
+                        <i
+                          className={
+                            !past && (n === -1 || done.includes(n))
+                              ? 'full'
+                              : ''
+                          }
+                          key={n}
+                        />
+                      ),
+                    )}{' '}
+                    <small>
+                      {past ? 'Consumed' : ready ? 'Ready' : 'Waiting'}
+                    </small>
+                  </div>
                   <span className={past ? 'ok' : 'blue'}>
                     {past
                       ? '✓ Done'

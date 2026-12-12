@@ -1,182 +1,4 @@
-System.register([],(function(e,t){"use strict";return{execute:(function(){e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-import { Grid3X3 } from 'lucide-react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
-function Grid({ children, n = 2 }) {
-  return (
-    <div className="g" style={{ '--cols': n }}>
-      {children}
-    </div>
-  )
-}
-function Meter({ v, color = '#46aaff' }) {
-  return (
-    <div
-      style={{
-        height: 5,
-        borderRadius: 10,
-        background: '#8883',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          background: color,
-          width: v + '%',
-          height: '100%',
-          transition: 'width .3s',
-        }}
-      />
-    </div>
-  )
-}
-export default function ConflictRadar({ onAction }) {
-  const colors = [
-    '#519bff',
-    '#9765ef',
-    '#ed5095',
-    '#ed9b32',
-    '#18c6b0',
-    '#929195',
-  ]
-  const [at, A] = useState(-1)
-  const pick = (i) => {
-    A(i === at ? -1 : i)
-    onAction?.(i)
-  }
-  const [kept, K] = useState({}),
-    files = [
-      'src/checkout/payment.ts',
-      'src/checkout/receipt.tsx',
-      'tests/checkout.spec.ts',
-      'src/lib/stripe.ts',
-      'src/lib/retry.ts',
-      'package.json',
-    ],
-    branches = ['Checkout', 'Stripe v2', 'Retries']
-  const file = at < 0 ? 0 : at
-  return (
-    <div className="ex-conflict-radar" style={{ width: '100%', maxWidth: 680 }}>
-      <style>{\`.ex-conflict-radar{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-conflict-radar *{box-sizing:border-box;min-width:0}
-.ex-conflict-radar :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-conflict-radar :is(button,select,summary){cursor:pointer}
-.ex-conflict-radar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-conflict-radar button:hover,.ex-conflict-radar button[aria-pressed=true]{background:#8883}
-.ex-conflict-radar button:disabled{opacity:.4;cursor:default}
-.ex-conflict-radar .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-conflict-radar .primary:hover{opacity:.84}
-.ex-conflict-radar .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-conflict-radar .r+.r{margin-top:9px}
-.ex-conflict-radar .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-conflict-radar .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-conflict-radar .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-conflict-radar .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-conflict-radar .tabs button[aria-pressed=true],.ex-conflict-radar .tabs button:hover{color:inherit;background:#8883}
-.ex-conflict-radar small,.ex-conflict-radar .quiet{color:var(--dim);font-weight:430}
-.ex-conflict-radar small{font-size:11.5px}
-.ex-conflict-radar .push{margin-left:auto}
-.ex-conflict-radar .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-conflict-radar hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-conflict-radar progress{accent-color:var(--blue)}
-.ex-conflict-radar :is(h2,h3,p){margin:0}
-.ex-conflict-radar button svg{flex:none}
-.ex-conflict-radar option{background:var(--plate)}
-@container(max-width:620px){.ex-conflict-radar .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-conflict-radar .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-conflict-radar *{animation:none!important;transition:none!important}}
-.ex-conflict-radar .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-conflict-radar .line+.line{border-top:1px solid var(--line)}.ex-conflict-radar button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-conflict-radar .strip{overflow:auto}.ex-conflict-radar .dot{width:7px;height:7px;border-radius:2px;flex:none}.ex-conflict-radar table{border-collapse:collapse;width:100%;margin-bottom:16px}.ex-conflict-radar :is(th,td){border:1px solid var(--line);padding:8px;font-weight:500}.ex-conflict-radar td button{background:none;border:none;padding:0}.ex-conflict-radar p{margin:9px 0}\`}</style>
-      <div className="box">
-        <Row>
-          <Grid3X3 size={14} color="#389bf8" />
-          <b>Parallel work</b>
-          <small className="push">
-            {2 - Object.keys(kept).length} conflicts to settle
-          </small>
-        </Row>
-        <hr />
-        <div className="strip">
-          <table>
-            <thead>
-              <tr>
-                <th>Changed · Conflict · Kept</th>
-                {branches.map((b) => (
-                  <th key={b}>{b}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {files.map((s, i) => (
-                <tr
-                  key={s}
-                  style={{ background: file === i ? '#c980231c' : '' }}
-                >
-                  <td>
-                    <button onClick={() => pick(i)}>{s}</button>
-                  </td>
-                  {branches.map((b, j) => (
-                    <td key={b}>
-                      <Meter
-                        v={
-                          kept[i] === j
-                            ? 100
-                            : i === 0 || (i === 2 && j !== 1)
-                              ? 70
-                              : i % 3 === j
-                                ? 55
-                                : 0
-                        }
-                        color={
-                          kept[i] === j
-                            ? '#23ad78'
-                            : i % 2 || i === 4
-                              ? colors[0]
-                              : colors[3]
-                        }
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p>Pick a way · {files[file]}</p>
-        <Grid n={3}>
-          {branches.map((b, i) => (
-            <button
-              key={b}
-              disabled={![0, 2].includes(file) || (file === 2 && i === 1)}
-              aria-pressed={kept[file] === i}
-              onClick={() => K({ ...kept, [file]: i })}
-            >
-              <div>
-                {b}
-                <p>
-                  <small>
-                    {
-                      [
-                        'Wait for charge before rendering',
-                        'Move to PaymentIntents.confirm',
-                        'Wrap in three retries',
-                      ][i]
-                    }
-                  </small>
-                </p>
-              </div>
-            </button>
-          ))}
-        </Grid>
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+System.register([],(function(e,r){"use strict";return{execute:(function(){e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 const colors = [
   '#44adff',
@@ -436,50 +258,113 @@ const styles = /* css */ \`.local-context-compaction {
   }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, {useState} from 'react'
-import {Boxes,Minimize2,Undo2} from 'lucide-react'
+`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { Boxes, Minimize2, Undo2 } from 'lucide-react'
 
 const groups = [
   ['Conversation', 62400, 26200, '#62c5ff', 'Messages and tool calls'],
-  ['Project files', 48200, 48200, '#55d5bb', 'Checkout, cart and payment sources'],
+  [
+    'Project files',
+    48200,
+    48200,
+    '#55d5bb',
+    'Checkout, cart and payment sources',
+  ],
   ['Search results', 23400, 12600, '#ffa761', 'Retrieved docs and snippets'],
-  ['Tools', 16200, 16200, '#ad9cf9','Schemas for 12 connected tools'],
-  ['Instructions', 9800, 9800, '#ed879b','System prompt and workspace rules']
+  ['Tools', 16200, 16200, '#ad9cf9', 'Schemas for 12 connected tools'],
+  ['Rules', 9800, 9800, '#ed879b', 'System prompt and workspace rules'],
 ]
 const capacity = 200000
-const format = n => (n / 1000).toFixed(1) + 'k'
+const format = (n) => (n / 1000).toFixed(1) + 'k'
 
-export default function ContextMap(){
- const [compact,setCompact]=useState(false)
- const [focus, select]=useState(0)
- const used=groups.reduce((sum,row)=>sum+row[compact?2:1],0)
- const free=capacity-used
- const items=[...groups,['Available',free,free,'#97a3b8','Room for new messages']]
- const size=i=>items[i][compact?2:1]
- const top=size(0)+size(1)
- const mid=size(2)+size(3)+size(4)
- const info=items[focus]
- return <section className="context-treemap">
- <style>{css}</style>
- <div className="ct-panel">
- <header><Boxes size={18} color="#66caff"/>Context window <span>{Math.round(used/capacity*100)}% used</span></header>
- <div className="ct-total">{format(used)} <small>/ 200k tokens</small></div>
- <div className="ct-grid" style={{gridTemplateColumns:used+'fr '+free+'fr'}}>
- <div className="ct-rows" style={{gridTemplateRows:top+'fr '+mid+'fr'}}>
- {[[0,1],[2,3,4]].map(indices=><div key={indices[0]} style={{gridTemplateColumns:indices.map(i=>size(i)+'fr').join(' ')}}>{indices.map(cell)}</div>)}
- </div>{cell(5)}
- </div>
- <div className="ct-info" aria-live="polite"><b style={{color:info[3]}}>{info[0]} · {format(size(focus))}</b> {info[4]}</div>
- <footer><small>{compact?'47k tokens saved':'Keep files and instructions'}</small><button type="button" onClick={()=>setCompact(!compact)}>{compact?<Undo2 size={15}/>:<Minimize2 size={15}/>}{compact?'Restore':'Compact'}</button></footer>
- </div>
- </section>
- function cell(i){
- const [label,,,color]=items[i]
- return <button type="button" key={i} onClick={()=>select(i)} aria-pressed={focus===i} style={{'--tint':color}} title={label+' · '+format(size(i))}><b>{label}</b>{format(size(i))}</button>
- }
+export default function ContextMap() {
+  const [compact, setCompact] = useState(false)
+  const [focus, select] = useState(0)
+  const used = groups.reduce((sum, row) => sum + row[compact ? 2 : 1], 0)
+  const free = capacity - used
+  const items = [
+    ...groups,
+    ['Available', free, free, '#97a3b8', 'Room for new messages'],
+  ]
+  const size = (i) => items[i][compact ? 2 : 1]
+  const top = size(0) + size(1)
+  const mid = size(2) + size(3) + size(4)
+  const info = items[focus]
+  return (
+    <section className="context-treemap">
+      <style>{css}</style>
+      <div className="ct-panel">
+        <header>
+          <Boxes size={18} color="#66caff" />
+          Context window{' '}
+          <span>{Math.round((used / capacity) * 100)}% used</span>
+        </header>
+        <div className="ct-total">
+          {format(used)} <small>/ 200k tokens</small>
+        </div>
+        <div
+          className="ct-grid"
+          style={{ gridTemplateColumns: used + 'fr ' + free + 'fr' }}
+        >
+          <div
+            className="ct-rows"
+            style={{ gridTemplateRows: top + 'fr ' + mid + 'fr' }}
+          >
+            {[
+              [0, 1],
+              [2, 3, 4],
+            ].map((indices) => (
+              <div
+                key={indices[0]}
+                style={{
+                  gridTemplateColumns: indices
+                    .map((i) => size(i) + 'fr')
+                    .join(' '),
+                }}
+              >
+                {indices.map(cell)}
+              </div>
+            ))}
+          </div>
+          {cell(5)}
+        </div>
+        <div className="ct-info" aria-live="polite">
+          <b style={{ color: info[3] }}>
+            {info[0]} · {format(size(focus))}
+          </b>{' '}
+          {info[4]}
+        </div>
+        <footer>
+          <small>
+            {compact ? '47k tokens saved' : 'Keep files and instructions'}
+          </small>
+          <button type="button" onClick={() => setCompact(!compact)}>
+            {compact ? <Undo2 size={15} /> : <Minimize2 size={15} />}
+            {compact ? 'Restore' : 'Compact'}
+          </button>
+        </footer>
+      </div>
+    </section>
+  )
+  function cell(i) {
+    const [label, , , color] = items[i]
+    return (
+      <button
+        type="button"
+        key={i}
+        onClick={() => select(i)}
+        aria-pressed={focus === i}
+        style={{ '--tint': color }}
+        title={label + ' · ' + format(size(i))}
+      >
+        <b>{label}</b>
+        {format(size(i))}
+      </button>
+    )
+  }
 }
-const css=\`
+const css = /* css */ \`
 .context-treemap{width:min(100%,620px);container-type:inline-size;font:500 13px/1.45 system-ui,sans-serif;text-align:left;letter-spacing:-.015em;color:#f0f4fb;color-scheme:dark}
 .context-treemap *{box-sizing:border-box;min-width:0}
 .context-treemap .ct-panel{padding:clamp(12px,4cqw,22px);background:#171b22;border:1px solid #303740;border-radius:18px}
@@ -491,7 +376,7 @@ const css=\`
 .context-treemap .ct-grid{height:clamp(175px,40cqw,232px)}
 .context-treemap button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:8px;padding:8px 12px;background:#343d49}
 .context-treemap .ct-grid button{text-align:left;display:flex;flex-direction:column;align-items:start;background:color-mix(in srgb,var(--tint) 21%,#111822);color:var(--tint);font-size:clamp(11px,2.2cqw,13px);padding:clamp(5px,1.6cqw,10px);overflow:hidden;container-type:inline-size}
-.context-treemap .ct-grid b{color:#f0f4fb;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-bottom:3px}
+.context-treemap .ct-grid b{color:#f0f4fb;max-width:100%;white-space:normal;text-overflow:ellipsis;overflow:hidden;margin-bottom:3px}
 .context-treemap .ct-grid>button{background:repeating-linear-gradient(-45deg,#94a3b80d 0 2px,transparent 2px 8px);border:1px solid #384150}
 .context-treemap button:is(:hover,[aria-pressed=true]){box-shadow:inset 0 0 0 1.5px var(--tint,#8597af);filter:brightness(1.15)}
 .context-treemap .ct-info{color:#adbaca;margin:14px 0;font-size:12px}
@@ -499,7 +384,8 @@ const css=\`
 .context-treemap footer{justify-content:space-between;border-top:1px solid #303740;padding-top:14px}
 @container(max-width:445px){.context-treemap .ct-grid{grid-template-columns:100%!important;grid-template-rows:1fr 42px;height:239px}.context-treemap .ct-grid>button{flex-direction:row;align-items:center;justify-content:space-between;padding:10px}.context-treemap .ct-info b{display:block}}
 @media(prefers-reduced-motion:reduce){.context-treemap *{transition:none!important}}
-\``},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+\`
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { X } from 'lucide-react'
 const colors = [
@@ -767,660 +653,660 @@ const styles = /* css */ \`.local-context-window {
   }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-import { X } from 'lucide-react'
-const colors = [
-  '#44adff',
-  '#b282ff',
-  '#f451a5',
-  '#ffad4f',
-  '#3bcbba',
-  '#65d593',
-  '#f77961',
-  '#8e97ff',
-]
-function Badge({ children, color = '#b5b5bb' }) {
-  return (
-    <span className="chip" style={{ color, background: color + '1a' }}>
-      {children}
-    </span>
-  )
-}
-function Dot({ i = 0 }) {
-  return <span className="mark" style={{ color: colors[i % colors.length] }} />
-}
-function Detail({ children, close }) {
-  return (
-    <div className="foot line" role="status">
-      <span className="fill">{children}</span>
-      <button type="button" aria-label="Close details" onClick={close}>
-        <X size="1.2em" />
-      </button>
-    </div>
-  )
-}
-const rows = [
-  [
-    'Plan the report',
-    'Opus 5.5',
-    '0',
-    '9',
-    '$0.04',
-    '4.1k in · 960 out · 3.0s',
-  ],
-  ['Researcher', 'Gemini', '9', '7', '$0.03', '38.4k in · 1.3k out · 8.5s'],
-  [
-    'Write the report',
-    'Opus 5.5',
-    '16',
-    '54',
-    '$0.25',
-    '21.8k in · 5.6k out · 7.5s',
-  ],
-  ['Reviewer', 'Haiku 5.5', '70', '7', '$0.03', '26k in · 700 out · 3.3s'],
-  [
-    'Apply review',
-    'Sonnet 5.5',
-    '77',
-    '22',
-    '$0.10',
-    '24.5k in · 1.9k out · 2.8s',
-  ],
-  ['Save report', 'Notion', '99', '1', '$0.01', '875ms'],
-]
-
-export default function CostWaterfall() {
-  const [selected, select] = useState(-1)
-  const [tokens, setTokens] = useState(false)
-  return (
-    <div className="local-cost-waterfall">
-      <style>{styles}</style>
-      <div className="surface">
-        <div className="line">
-          <b>✧ Run cost</b>
-          <small className="fill">Report on LLM API prices in 2026</small>
-          {['Cost', 'Tokens'].map((s, i) => (
-            <button
-              type="button"
-              key={s}
-              className="chip"
-              aria-pressed={!!i === tokens}
-              onClick={() => setTokens(!!i)}
-            >
-              {s}
-            </button>
-          ))}
-          <Badge color="#65d593">Done</Badge>
-        </div>
-        <div className="cols foot head">
-          {['TOTAL COST', 'TOTAL TOKENS', 'MOST EXPENSIVE'].map((s, i) => (
-            <div key={s}>
-              <small>{s}</small>
-              <br />
-              <b>{['$0.46', '125k', 'Write the report · $0.25'][i]}</b>
-            </div>
-          ))}
-        </div>
-        <div className="timeline">
-          <div className="line">
-            <div className="who" />
-            <div
-              className="line fill"
-              style={{ justifyContent: 'space-between' }}
-            >
-              {['$0', '$0.20', '$0.40'].map((s) => (
-                <small key={s}>{s}</small>
-              ))}
-            </div>
-            <div className="duration" />
-          </div>
-          {rows.map(([name, label, left, width, time, note], i) => (
-            <div key={name} className="lane line">
-              <div className="who">
-                <Dot i={i} /> {name}
-              </div>
-              <div className="track">
-                <button
-                  type="button"
-                  className="span"
-                  aria-pressed={i === selected}
-                  onClick={() => select(i)}
-                  title={label + ' · ' + note}
-                  style={{
-                    left: (tokens ? [0, 4, 36, 58, 79, 99][i] : left) + '%',
-                    width: (tokens ? [4, 32, 22, 21, 20, 1][i] : width) + '%',
-                    backgroundColor: '#514462',
-                    color: '#f2eaff',
-                  }}
-                >
-                  <span>{label}</span>
-                </button>
-              </div>
-              <small className="duration">{time}</small>
-            </div>
-          ))}
-        </div>
-        {selected >= 0 && (
-          <Detail close={() => select(-1)}>
-            <b>{rows[selected][1]}</b> · {rows[selected][5]}
-          </Detail>
-        )}
-      </div>
-    </div>
-  )
-}
-const styles = /* css */ \`.local-cost-waterfall {
-  width: 100%;
-  max-width: 756px;
-  margin: auto;
-  container-type: inline-size;
-  font:
-    500 11px/1.4 "Inter Variable",
-    Inter,
-    Arial,
-    sans-serif;
-  letter-spacing: -0.022em;
-  color: #ececef;
-  color-scheme: dark;
-  text-align: left;
-  --line: #343438;
-  --shade: #2b2b2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --orange: #ffb347;
-  --red: #f37077;
-  * {
-    box-sizing: border-box;
-    min-width: 0;
-  }
-  .surface {
-    background: #1d1d20;
-    border-radius: 1em;
-    padding: 1em;
-    border: 1px solid #29292d;
-    overflow-wrap: anywhere;
-  }
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-    letter-spacing: inherit;
-    color: inherit;
-    border: none;
-    background: transparent;
-    padding: 0;
-    text-align: inherit;
-  }
-  button,
-  select {
-    cursor: pointer;
-    border-radius: 0.45em;
-  }
-  button:enabled:hover,
-  button[aria-pressed="true"] {
-    background-color: #ffffff12;
-    color: white;
-  }
-  button:disabled {
-    opacity: 0.52;
-  }
-  button:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--blue);
-  }
-  input:not([type="checkbox"]),
-  textarea,
-  select {
-    background: var(--shade);
-    padding: 0.45em 0.7em;
-    border-radius: 0.5em;
-  }
-  svg {
-    flex-shrink: 0;
-  }
-  b,
-  strong {
-    font-weight: 620;
-  }
-  small {
-    font-size: 0.87em;
-    color: var(--gray);
-  }
-  .line {
-    display: flex;
-    align-items: center;
-    gap: 0.6em;
-  }
-  .fill {
-    flex: 1;
-  }
-  .chip,
-  code,
-  kbd {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.2em 0.5em;
-    border-radius: 0.4em;
-    background: var(--shade);
-    font-size: 0.88em;
-  }
-  .cta,
-  .cta:enabled:hover {
-    background: #f2f2f3;
-    color: #151518;
-    padding: 0.5em 0.85em;
-    font-weight: 600;
-  }
-  .foot {
-    border-top: 1px solid var(--line);
-    margin-top: 0.8em;
-    padding-top: 0.85em;
-  }
-  .head {
-    margin-bottom: 0.85em;
-  }
-  .meter i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-  }
-  .cols {
-    display: grid;
-    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
-    gap: 0.8em;
-  }
-  .mark {
-    display: inline-block;
-    flex-shrink: 0;
-    width: 0.68em;
-    height: 0.68em;
-    border-radius: 2px;
-    background: currentColor;
-  }
-  @container (max-width:440px) {
-    .surface {
-      font-size: min(11px, 4cqw);
-      padding: 0.8em;
-    }
-    .line {
-      gap: 0.4em;
-    }
-    .cols {
-      gap: 0.4em;
-    }
-  }
-  .timeline {
-    font-size: min(11px, 2.8cqw);
-  }
-  .who {
-    width: 20%;
-  }
-  .duration {
-    width: 10%;
-    text-align: right;
-  }
-  .lane {
-    border-bottom: 1px solid #36363a;
-  }
-  .track {
-    position: relative;
-    flex: 1;
-    height: 3.45em;
-    background: repeating-linear-gradient(
-      90deg,
-      #36363a 0 1px,
-      transparent 1px 25%
-    );
-  }
-  .span {
-    position: absolute;
-    top: 20%;
-    height: 60%;
-    border: 1px solid currentColor;
-    border-radius: 0.35em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 0 0.45em;
-    font-size: 0.91em;
-  }
-  .span span {
-    color: #ededf2;
-  }
-  .span[aria-pressed="true"] {
-    outline: 1px solid currentColor;
-  }
-  .who {
-    width: 31%;
-  }
-  .duration {
-    width: 22%;
-  }
-  .span {
-    padding: 0;
-    height: 41%;
-    top: 29%;
-    font-size: 0;
-  }
-  .track {
-    height: 3em;
-  }
-  .lane {
-    border: 0;
-  }
-}
-\`
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+import React, { useState } from 'react'\r
+import { X } from 'lucide-react'\r
+const colors = [\r
+  '#44adff',\r
+  '#b282ff',\r
+  '#f451a5',\r
+  '#ffad4f',\r
+  '#3bcbba',\r
+  '#65d593',\r
+  '#f77961',\r
+  '#8e97ff',\r
+]\r
+function Badge({ children, color = '#b5b5bb' }) {\r
+  return (\r
+    <span className="chip" style={{ color, background: color + '1a' }}>\r
+      {children}\r
+    </span>\r
+  )\r
+}\r
+function Dot({ i = 0 }) {\r
+  return <span className="mark" style={{ color: colors[i % colors.length] }} />\r
+}\r
+function Detail({ children, close }) {\r
+  return (\r
+    <div className="foot line" role="status">\r
+      <span className="fill">{children}</span>\r
+      <button type="button" aria-label="Close details" onClick={close}>\r
+        <X size="1.2em" />\r
+      </button>\r
+    </div>\r
+  )\r
+}\r
+const rows = [\r
+  [\r
+    'Plan the report',\r
+    'Opus 5.5',\r
+    '0',\r
+    '9',\r
+    '$0.04',\r
+    '4.1k in · 960 out · 3.0s',\r
+  ],\r
+  ['Researcher', 'Gemini', '9', '7', '$0.03', '38.4k in · 1.3k out · 8.5s'],\r
+  [\r
+    'Write the report',\r
+    'Opus 5.5',\r
+    '16',\r
+    '54',\r
+    '$0.25',\r
+    '21.8k in · 5.6k out · 7.5s',\r
+  ],\r
+  ['Reviewer', 'Haiku 5.5', '70', '7', '$0.03', '26k in · 700 out · 3.3s'],\r
+  [\r
+    'Apply review',\r
+    'Sonnet 5.5',\r
+    '77',\r
+    '22',\r
+    '$0.10',\r
+    '24.5k in · 1.9k out · 2.8s',\r
+  ],\r
+  ['Save report', 'Notion', '99', '1', '$0.01', '875ms'],\r
+]\r
+\r
+export default function CostWaterfall() {\r
+  const [selected, select] = useState(-1)\r
+  const [tokens, setTokens] = useState(false)\r
+  return (\r
+    <div className="local-cost-waterfall">\r
+      <style>{styles}</style>\r
+      <div className="surface">\r
+        <div className="line">\r
+          <b>✧ Run cost</b>\r
+          <small className="fill">Report on LLM API prices in 2026</small>\r
+          {['Cost', 'Tokens'].map((s, i) => (\r
+            <button\r
+              type="button"\r
+              key={s}\r
+              className="chip"\r
+              aria-pressed={!!i === tokens}\r
+              onClick={() => setTokens(!!i)}\r
+            >\r
+              {s}\r
+            </button>\r
+          ))}\r
+          <Badge color="#65d593">Done</Badge>\r
+        </div>\r
+        <div className="cols foot head">\r
+          {['TOTAL COST', 'TOTAL TOKENS', 'MOST EXPENSIVE'].map((s, i) => (\r
+            <div key={s}>\r
+              <small>{s}</small>\r
+              <br />\r
+              <b>{['$0.46', '125k', 'Write the report · $0.25'][i]}</b>\r
+            </div>\r
+          ))}\r
+        </div>\r
+        <div className="timeline">\r
+          <div className="line">\r
+            <div className="who" />\r
+            <div\r
+              className="line fill"\r
+              style={{ justifyContent: 'space-between' }}\r
+            >\r
+              {['$0', '$0.20', '$0.40'].map((s) => (\r
+                <small key={s}>{s}</small>\r
+              ))}\r
+            </div>\r
+            <div className="duration" />\r
+          </div>\r
+          {rows.map(([name, label, left, width, time, note], i) => (\r
+            <div key={name} className="lane line">\r
+              <div className="who">\r
+                <Dot i={i} /> {name}\r
+              </div>\r
+              <div className="track">\r
+                <button\r
+                  type="button"\r
+                  className="span"\r
+                  aria-pressed={i === selected}\r
+                  onClick={() => select(i)}\r
+                  title={label + ' · ' + note}\r
+                  style={{\r
+                    left: (tokens ? [0, 4, 36, 58, 79, 99][i] : left) + '%',\r
+                    width: (tokens ? [4, 32, 22, 21, 20, 1][i] : width) + '%',\r
+                    backgroundColor: '#514462',\r
+                    color: '#f2eaff',\r
+                  }}\r
+                >\r
+                  <span>{label}</span>\r
+                </button>\r
+              </div>\r
+              <small className="duration">{time}</small>\r
+            </div>\r
+          ))}\r
+        </div>\r
+        {selected >= 0 && (\r
+          <Detail close={() => select(-1)}>\r
+            <b>{rows[selected][1]}</b> · {rows[selected][5]}\r
+          </Detail>\r
+        )}\r
+      </div>\r
+    </div>\r
+  )\r
+}\r
+const styles = /* css */ \`.local-cost-waterfall {\r
+  width: 100%;\r
+  max-width: 756px;\r
+  margin: auto;\r
+  container-type: inline-size;\r
+  font:\r
+    500 11px/1.4 "Inter Variable",\r
+    Inter,\r
+    Arial,\r
+    sans-serif;\r
+  letter-spacing: -0.022em;\r
+  color: #ececef;\r
+  color-scheme: dark;\r
+  text-align: left;\r
+  --line: #343438;\r
+  --shade: #2b2b2e;\r
+  --gray: #a0a0a6;\r
+  --blue: #57b3ff;\r
+  --green: #64d991;\r
+  --orange: #ffb347;\r
+  --red: #f37077;\r
+  * {\r
+    box-sizing: border-box;\r
+    min-width: 0;\r
+  }\r
+  .surface {\r
+    background: #1d1d20;\r
+    border-radius: 1em;\r
+    padding: 1em;\r
+    border: 1px solid #29292d;\r
+    overflow-wrap: anywhere;\r
+  }\r
+  button,\r
+  input,\r
+  select,\r
+  textarea {\r
+    font: inherit;\r
+    letter-spacing: inherit;\r
+    color: inherit;\r
+    border: none;\r
+    background: transparent;\r
+    padding: 0;\r
+    text-align: inherit;\r
+  }\r
+  button,\r
+  select {\r
+    cursor: pointer;\r
+    border-radius: 0.45em;\r
+  }\r
+  button:enabled:hover,\r
+  button[aria-pressed="true"] {\r
+    background-color: #ffffff12;\r
+    color: white;\r
+  }\r
+  button:disabled {\r
+    opacity: 0.52;\r
+  }\r
+  button:focus-visible,\r
+  input:focus-visible {\r
+    outline: 2px solid var(--blue);\r
+  }\r
+  input:not([type="checkbox"]),\r
+  textarea,\r
+  select {\r
+    background: var(--shade);\r
+    padding: 0.45em 0.7em;\r
+    border-radius: 0.5em;\r
+  }\r
+  svg {\r
+    flex-shrink: 0;\r
+  }\r
+  b,\r
+  strong {\r
+    font-weight: 620;\r
+  }\r
+  small {\r
+    font-size: 0.87em;\r
+    color: var(--gray);\r
+  }\r
+  .line {\r
+    display: flex;\r
+    align-items: center;\r
+    gap: 0.6em;\r
+  }\r
+  .fill {\r
+    flex: 1;\r
+  }\r
+  .chip,\r
+  code,\r
+  kbd {\r
+    display: inline-flex;\r
+    align-items: center;\r
+    gap: 0.4em;\r
+    padding: 0.2em 0.5em;\r
+    border-radius: 0.4em;\r
+    background: var(--shade);\r
+    font-size: 0.88em;\r
+  }\r
+  .cta,\r
+  .cta:enabled:hover {\r
+    background: #f2f2f3;\r
+    color: #151518;\r
+    padding: 0.5em 0.85em;\r
+    font-weight: 600;\r
+  }\r
+  .foot {\r
+    border-top: 1px solid var(--line);\r
+    margin-top: 0.8em;\r
+    padding-top: 0.85em;\r
+  }\r
+  .head {\r
+    margin-bottom: 0.85em;\r
+  }\r
+  .meter i {\r
+    display: block;\r
+    height: 100%;\r
+    border-radius: inherit;\r
+  }\r
+  .cols {\r
+    display: grid;\r
+    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));\r
+    gap: 0.8em;\r
+  }\r
+  .mark {\r
+    display: inline-block;\r
+    flex-shrink: 0;\r
+    width: 0.68em;\r
+    height: 0.68em;\r
+    border-radius: 2px;\r
+    background: currentColor;\r
+  }\r
+  @container (max-width:440px) {\r
+    .surface {\r
+      font-size: min(11px, 4cqw);\r
+      padding: 0.8em;\r
+    }\r
+    .line {\r
+      gap: 0.4em;\r
+    }\r
+    .cols {\r
+      gap: 0.4em;\r
+    }\r
+  }\r
+  .timeline {\r
+    font-size: min(11px, 2.8cqw);\r
+  }\r
+  .who {\r
+    width: 20%;\r
+  }\r
+  .duration {\r
+    width: 10%;\r
+    text-align: right;\r
+  }\r
+  .lane {\r
+    border-bottom: 1px solid #36363a;\r
+  }\r
+  .track {\r
+    position: relative;\r
+    flex: 1;\r
+    height: 3.45em;\r
+    background: repeating-linear-gradient(\r
+      90deg,\r
+      #36363a 0 1px,\r
+      transparent 1px 25%\r
+    );\r
+  }\r
+  .span {\r
+    position: absolute;\r
+    top: 20%;\r
+    height: 60%;\r
+    border: 1px solid currentColor;\r
+    border-radius: 0.35em;\r
+    white-space: nowrap;\r
+    overflow: hidden;\r
+    text-overflow: ellipsis;\r
+    padding: 0 0.45em;\r
+    font-size: 0.91em;\r
+  }\r
+  .span span {\r
+    color: #ededf2;\r
+  }\r
+  .span[aria-pressed="true"] {\r
+    outline: 1px solid currentColor;\r
+  }\r
+  .who {\r
+    width: 31%;\r
+  }\r
+  .duration {\r
+    width: 22%;\r
+  }\r
+  .span {\r
+    padding: 0;\r
+    height: 41%;\r
+    top: 29%;\r
+    font-size: 0;\r
+  }\r
+  .track {\r
+    height: 3em;\r
+  }\r
+  .lane {\r
+    border: 0;\r
+  }\r
+}\r
+\`\r
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+import React, { useState } from 'react'\r
+import { X } from 'lucide-react'\r
+const colors = [\r
+  '#44adff',\r
+  '#b282ff',\r
+  '#f451a5',\r
+  '#ffad4f',\r
+  '#3bcbba',\r
+  '#65d593',\r
+  '#f77961',\r
+  '#8e97ff',\r
+]\r
+function Dot({ i = 0 }) {\r
+  return <span className="mark" style={{ color: colors[i % colors.length] }} />\r
+}\r
+function Detail({ children, close }) {\r
+  return (\r
+    <div className="foot line" role="status">\r
+      <span className="fill">{children}</span>\r
+      <button type="button" aria-label="Close details" onClick={close}>\r
+        <X size="1.2em" />\r
+      </button>\r
+    </div>\r
+  )\r
+}\r
+const rows = [\r
+  ['Planner', 'Plan', '0', '9', '11s', 'Issue plan'],\r
+  ['Researcher', 'Research', '9', '14', '17s', 'Read brief'],\r
+  ['Coder', 'Write fix', '20', '33', '40s', 'Implementation'],\r
+  ['Linter', 'Lint', '52', '9', '11s', 'Static checks'],\r
+  ['Test Runner', 'Run tests', '58', '20', '24s', 'Test suite'],\r
+  ['Writer', 'Draft changelog', '9', '33', '40s', 'Release summary'],\r
+  ['Translator', 'Translate', '42', '18', '22s', 'Localize summary'],\r
+  ['Screenshot Bot', 'Screenshots', '60', '20', '24s', 'Verify UI'],\r
+  ['Reviewer', 'Review', '80', '18', '22s', 'Final approval'],\r
+]\r
+\r
+export default function CriticalPath() {\r
+  const [selected, select] = useState(-1)\r
+  const [saved, save] = useState(0)\r
+  return (\r
+    <div className="local-critical-path">\r
+      <style>{styles}</style>\r
+      <div className="surface">\r
+        <div className="line">\r
+          <div>\r
+            <b>Ship v2.4</b>\r
+            <br />\r
+            <small>Critical path · 8 spans · {126 - saved}s vs 126s</small>\r
+          </div>\r
+          <button type="button" className="end" onClick={() => save(0)}>\r
+            ↻ Reset\r
+          </button>\r
+        </div>\r
+        <div className="timeline">\r
+          <div className="line">\r
+            <div className="who" />\r
+            <div\r
+              className="line fill"\r
+              style={{ justifyContent: 'space-between' }}\r
+            >\r
+              {['0s', '30s', '1m', '1m 30s', '2m'].map((s) => (\r
+                <small key={s}>{s}</small>\r
+              ))}\r
+            </div>\r
+            <div className="duration" />\r
+          </div>\r
+          {rows.map(([name, label, left, width, time, note], i) => (\r
+            <div key={name} className="lane line">\r
+              <div className="who">\r
+                <Dot i={i} /> {name}\r
+              </div>\r
+              <div className="track">\r
+                <button\r
+                  type="button"\r
+                  className="span"\r
+                  aria-pressed={i === selected}\r
+                  onClick={() => select(i)}\r
+                  title={label + ' · ' + note}\r
+                  style={{\r
+                    color: colors[i % 8],\r
+                    backgroundColor: colors[i % 8] + '21',\r
+                    width: (i === 6 ? 18 - saved / 1.22 : width) + '%',\r
+                    left: (i > 6 ? Number(left) - saved / 1.22 : left) + '%',\r
+                  }}\r
+                >\r
+                  <span>{label}</span>\r
+                </button>\r
+              </div>\r
+              <small className="duration">{time}</small>\r
+            </div>\r
+          ))}\r
+        </div>\r
+        <label className="line foot">\r
+          Shorten translation{' '}\r
+          <input\r
+            type="range"\r
+            value={saved}\r
+            min="0"\r
+            max="20"\r
+            onChange={(e) => save(+e.target.value)}\r
+          />\r
+          Save {saved}s\r
+        </label>\r
+        {selected >= 0 && (\r
+          <Detail close={() => select(-1)}>\r
+            <b>{rows[selected][1]}</b> · {rows[selected][5]}\r
+          </Detail>\r
+        )}\r
+      </div>\r
+    </div>\r
+  )\r
+}\r
+const styles = /* css */ \`.local-critical-path {\r
+  width: 100%;\r
+  max-width: 655px;\r
+  margin: auto;\r
+  container-type: inline-size;\r
+  font:\r
+    500 11px/1.4 "Inter Variable",\r
+    Inter,\r
+    Arial,\r
+    sans-serif;\r
+  letter-spacing: -0.022em;\r
+  color: #ececef;\r
+  color-scheme: dark;\r
+  text-align: left;\r
+  --line: #343438;\r
+  --shade: #2b2b2e;\r
+  --gray: #a0a0a6;\r
+  --blue: #57b3ff;\r
+  --green: #64d991;\r
+  --orange: #ffb347;\r
+  --red: #f37077;\r
+  * {\r
+    box-sizing: border-box;\r
+    min-width: 0;\r
+  }\r
+  .surface {\r
+    background: #1d1d20;\r
+    border-radius: 1em;\r
+    padding: 1em;\r
+    border: 1px solid #29292d;\r
+    overflow-wrap: anywhere;\r
+  }\r
+  button,\r
+  input,\r
+  select,\r
+  textarea {\r
+    font: inherit;\r
+    letter-spacing: inherit;\r
+    color: inherit;\r
+    border: none;\r
+    background: transparent;\r
+    padding: 0;\r
+    text-align: inherit;\r
+  }\r
+  button,\r
+  select {\r
+    cursor: pointer;\r
+    border-radius: 0.45em;\r
+  }\r
+  button:enabled:hover,\r
+  button[aria-pressed="true"] {\r
+    background-color: #ffffff12;\r
+    color: white;\r
+  }\r
+  button:disabled {\r
+    opacity: 0.52;\r
+  }\r
+  button:focus-visible,\r
+  input:focus-visible {\r
+    outline: 2px solid var(--blue);\r
+  }\r
+  input:not([type="checkbox"]),\r
+  textarea,\r
+  select {\r
+    background: var(--shade);\r
+    padding: 0.45em 0.7em;\r
+    border-radius: 0.5em;\r
+  }\r
+  svg {\r
+    flex-shrink: 0;\r
+  }\r
+  b,\r
+  strong {\r
+    font-weight: 620;\r
+  }\r
+  small {\r
+    font-size: 0.87em;\r
+    color: var(--gray);\r
+  }\r
+  .line {\r
+    display: flex;\r
+    align-items: center;\r
+    gap: 0.6em;\r
+  }\r
+  .fill {\r
+    flex: 1;\r
+  }\r
+  .end {\r
+    margin-left: auto;\r
+  }\r
+  .chip,\r
+  code,\r
+  kbd {\r
+    display: inline-flex;\r
+    align-items: center;\r
+    gap: 0.4em;\r
+    padding: 0.2em 0.5em;\r
+    border-radius: 0.4em;\r
+    background: var(--shade);\r
+    font-size: 0.88em;\r
+  }\r
+  .cta,\r
+  .cta:enabled:hover {\r
+    background: #f2f2f3;\r
+    color: #151518;\r
+    padding: 0.5em 0.85em;\r
+    font-weight: 600;\r
+  }\r
+  .foot {\r
+    border-top: 1px solid var(--line);\r
+    margin-top: 0.8em;\r
+    padding-top: 0.85em;\r
+  }\r
+  .meter i {\r
+    display: block;\r
+    height: 100%;\r
+    border-radius: inherit;\r
+  }\r
+  .cols {\r
+    display: grid;\r
+    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));\r
+    gap: 0.8em;\r
+  }\r
+  .mark {\r
+    display: inline-block;\r
+    flex-shrink: 0;\r
+    width: 0.68em;\r
+    height: 0.68em;\r
+    border-radius: 2px;\r
+    background: currentColor;\r
+  }\r
+  @container (max-width:440px) {\r
+    .surface {\r
+      font-size: min(11px, 4cqw);\r
+      padding: 0.8em;\r
+    }\r
+    .line {\r
+      gap: 0.4em;\r
+    }\r
+    .cols {\r
+      gap: 0.4em;\r
+    }\r
+  }\r
+  .timeline {\r
+    font-size: min(11px, 2.8cqw);\r
+  }\r
+  .who {\r
+    width: 20%;\r
+  }\r
+  .duration {\r
+    width: 10%;\r
+    text-align: right;\r
+  }\r
+  .lane {\r
+    border-bottom: 1px solid #36363a;\r
+  }\r
+  .track {\r
+    position: relative;\r
+    flex: 1;\r
+    height: 3.45em;\r
+    background: repeating-linear-gradient(\r
+      90deg,\r
+      #36363a 0 1px,\r
+      transparent 1px 25%\r
+    );\r
+  }\r
+  .span {\r
+    position: absolute;\r
+    top: 20%;\r
+    height: 60%;\r
+    border: 1px solid currentColor;\r
+    border-radius: 0.35em;\r
+    white-space: nowrap;\r
+    overflow: hidden;\r
+    text-overflow: ellipsis;\r
+    padding: 0 0.45em;\r
+    font-size: 0.91em;\r
+  }\r
+  .span span {\r
+    color: #ededf2;\r
+  }\r
+  .span[aria-pressed="true"] {\r
+    outline: 1px solid currentColor;\r
+  }\r
+  .track {\r
+    height: 2.65em;\r
+  }\r
+  .span {\r
+    font-size: 0.85em;\r
+  }\r
+}\r
+\`\r
 `},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-import { X } from 'lucide-react'
-const colors = [
-  '#44adff',
-  '#b282ff',
-  '#f451a5',
-  '#ffad4f',
-  '#3bcbba',
-  '#65d593',
-  '#f77961',
-  '#8e97ff',
-]
-function Dot({ i = 0 }) {
-  return <span className="mark" style={{ color: colors[i % colors.length] }} />
-}
-function Detail({ children, close }) {
-  return (
-    <div className="foot line" role="status">
-      <span className="fill">{children}</span>
-      <button type="button" aria-label="Close details" onClick={close}>
-        <X size="1.2em" />
-      </button>
-    </div>
-  )
-}
-const rows = [
-  ['Planner', 'Plan', '0', '9', '11s', 'Issue plan'],
-  ['Researcher', 'Research', '9', '14', '17s', 'Read brief'],
-  ['Coder', 'Write fix', '20', '33', '40s', 'Implementation'],
-  ['Linter', 'Lint', '52', '9', '11s', 'Static checks'],
-  ['Test Runner', 'Run tests', '58', '20', '24s', 'Test suite'],
-  ['Writer', 'Draft changelog', '9', '33', '40s', 'Release summary'],
-  ['Translator', 'Translate', '42', '18', '22s', 'Localize summary'],
-  ['Screenshot Bot', 'Screenshots', '60', '20', '24s', 'Verify UI'],
-  ['Reviewer', 'Review', '80', '18', '22s', 'Final approval'],
-]
-
-export default function CriticalPath() {
-  const [selected, select] = useState(-1)
-  const [saved, save] = useState(0)
-  return (
-    <div className="local-critical-path">
-      <style>{styles}</style>
-      <div className="surface">
-        <div className="line">
-          <div>
-            <b>Ship v2.4</b>
-            <br />
-            <small>Critical path · 8 spans · {126 - saved}s vs 126s</small>
-          </div>
-          <button type="button" className="end" onClick={() => save(0)}>
-            ↻ Reset
-          </button>
-        </div>
-        <div className="timeline">
-          <div className="line">
-            <div className="who" />
-            <div
-              className="line fill"
-              style={{ justifyContent: 'space-between' }}
-            >
-              {['0s', '30s', '1m', '1m 30s', '2m'].map((s) => (
-                <small key={s}>{s}</small>
-              ))}
-            </div>
-            <div className="duration" />
-          </div>
-          {rows.map(([name, label, left, width, time, note], i) => (
-            <div key={name} className="lane line">
-              <div className="who">
-                <Dot i={i} /> {name}
-              </div>
-              <div className="track">
-                <button
-                  type="button"
-                  className="span"
-                  aria-pressed={i === selected}
-                  onClick={() => select(i)}
-                  title={label + ' · ' + note}
-                  style={{
-                    color: colors[i % 8],
-                    backgroundColor: colors[i % 8] + '21',
-                    width: (i === 6 ? 18 - saved / 1.22 : width) + '%',
-                    left: (i > 6 ? Number(left) - saved / 1.22 : left) + '%',
-                  }}
-                >
-                  <span>{label}</span>
-                </button>
-              </div>
-              <small className="duration">{time}</small>
-            </div>
-          ))}
-        </div>
-        <label className="line foot">
-          Shorten translation{' '}
-          <input
-            type="range"
-            value={saved}
-            min="0"
-            max="20"
-            onChange={(e) => save(+e.target.value)}
-          />
-          Save {saved}s
-        </label>
-        {selected >= 0 && (
-          <Detail close={() => select(-1)}>
-            <b>{rows[selected][1]}</b> · {rows[selected][5]}
-          </Detail>
-        )}
-      </div>
-    </div>
-  )
-}
-const styles = /* css */ \`.local-critical-path {
-  width: 100%;
-  max-width: 655px;
-  margin: auto;
-  container-type: inline-size;
-  font:
-    500 11px/1.4 "Inter Variable",
-    Inter,
-    Arial,
-    sans-serif;
-  letter-spacing: -0.022em;
-  color: #ececef;
-  color-scheme: dark;
-  text-align: left;
-  --line: #343438;
-  --shade: #2b2b2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --orange: #ffb347;
-  --red: #f37077;
-  * {
-    box-sizing: border-box;
-    min-width: 0;
-  }
-  .surface {
-    background: #1d1d20;
-    border-radius: 1em;
-    padding: 1em;
-    border: 1px solid #29292d;
-    overflow-wrap: anywhere;
-  }
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-    letter-spacing: inherit;
-    color: inherit;
-    border: none;
-    background: transparent;
-    padding: 0;
-    text-align: inherit;
-  }
-  button,
-  select {
-    cursor: pointer;
-    border-radius: 0.45em;
-  }
-  button:enabled:hover,
-  button[aria-pressed="true"] {
-    background-color: #ffffff12;
-    color: white;
-  }
-  button:disabled {
-    opacity: 0.52;
-  }
-  button:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--blue);
-  }
-  input:not([type="checkbox"]),
-  textarea,
-  select {
-    background: var(--shade);
-    padding: 0.45em 0.7em;
-    border-radius: 0.5em;
-  }
-  svg {
-    flex-shrink: 0;
-  }
-  b,
-  strong {
-    font-weight: 620;
-  }
-  small {
-    font-size: 0.87em;
-    color: var(--gray);
-  }
-  .line {
-    display: flex;
-    align-items: center;
-    gap: 0.6em;
-  }
-  .fill {
-    flex: 1;
-  }
-  .end {
-    margin-left: auto;
-  }
-  .chip,
-  code,
-  kbd {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.2em 0.5em;
-    border-radius: 0.4em;
-    background: var(--shade);
-    font-size: 0.88em;
-  }
-  .cta,
-  .cta:enabled:hover {
-    background: #f2f2f3;
-    color: #151518;
-    padding: 0.5em 0.85em;
-    font-weight: 600;
-  }
-  .foot {
-    border-top: 1px solid var(--line);
-    margin-top: 0.8em;
-    padding-top: 0.85em;
-  }
-  .meter i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-  }
-  .cols {
-    display: grid;
-    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
-    gap: 0.8em;
-  }
-  .mark {
-    display: inline-block;
-    flex-shrink: 0;
-    width: 0.68em;
-    height: 0.68em;
-    border-radius: 2px;
-    background: currentColor;
-  }
-  @container (max-width:440px) {
-    .surface {
-      font-size: min(11px, 4cqw);
-      padding: 0.8em;
-    }
-    .line {
-      gap: 0.4em;
-    }
-    .cols {
-      gap: 0.4em;
-    }
-  }
-  .timeline {
-    font-size: min(11px, 2.8cqw);
-  }
-  .who {
-    width: 20%;
-  }
-  .duration {
-    width: 10%;
-    text-align: right;
-  }
-  .lane {
-    border-bottom: 1px solid #36363a;
-  }
-  .track {
-    position: relative;
-    flex: 1;
-    height: 3.45em;
-    background: repeating-linear-gradient(
-      90deg,
-      #36363a 0 1px,
-      transparent 1px 25%
-    );
-  }
-  .span {
-    position: absolute;
-    top: 20%;
-    height: 60%;
-    border: 1px solid currentColor;
-    border-radius: 0.35em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 0 0.45em;
-    font-size: 0.91em;
-  }
-  .span span {
-    color: #ededf2;
-  }
-  .span[aria-pressed="true"] {
-    outline: 1px solid currentColor;
-  }
-  .track {
-    height: 2.65em;
-  }
-  .span {
-    font-size: 0.85em;
-  }
-}
-\`
-`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 const marks = {
   figma:
@@ -1645,7 +1531,7 @@ export default function DataTable({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 function Row({ children, ...p }) {
@@ -1826,6 +1712,194 @@ export default function DateRangePicker({ onAction }) {
             {saved ? 'Applied ✓' : 'Apply'}
           </button>
         </Row>
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { Plus } from 'lucide-react'
+const styles = \`.demo-decision-card {
+  container-type: inline-size;
+  color-scheme: dark;
+  max-width: 420px;
+  width: 100%;
+  margin: auto;
+  color: #ededee;
+  font:
+    500 11px/1.45 "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  & * {
+    box-sizing: border-box;
+  }
+  & :is(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    border: 0;
+    background: transparent;
+    border-radius: 6px;
+    padding: 4px 7px;
+    min-width: 0;
+  }
+  & button {
+    text-align: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  & button:hover,
+  & button[aria-pressed="true"] {
+    background-color: #ffffff14;
+    color: white;
+  }
+  & button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  & small {
+    color: #a3a3aa;
+    font-size: 0.9em;
+  }
+  & b {
+    font-weight: 620;
+  }
+  & svg {
+    flex-shrink: 0;
+  }
+  & .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  & .end {
+    margin-left: auto;
+  }
+  & .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  & .panel {
+    border: 1px solid #2c2c30;
+    background: #1d1d1f;
+    border-radius: 13px;
+    padding: 14px;
+    box-shadow: 0 3px 8px #0001;
+  }
+  & .bad {
+    color: #ff8478;
+  }
+  & .warn {
+    color: #ffb455;
+  }
+
+  @container (max-width:460px) {
+    & .panel {
+      padding: 10px;
+    }
+    & .row {
+      gap: 5px;
+    }
+    & .mobile-stack {
+      grid-template-columns: 1fr;
+      display: grid;
+    }
+    & .wide {
+      display: none;
+    }
+  }
+}
+\`
+
+export default function DecisionCard() {
+  const [page, setPage] = useState(0),
+    [answers, save] = useState({}),
+    [draft, edit] = useState('')
+  const questions = [
+    'Which queue should the ingest service use?',
+    'How should we handle bad events?',
+    'Approve this ingest pipeline?',
+  ]
+  const choices = [
+    [
+      ['Kafka', 'A durable log that can replay after a bad deploy'],
+      ['SQS', 'Managed, nothing to run, but no replay'],
+      ['Postgres queue', 'The database you have may struggle with bursts'],
+      ['NATS JetStream', 'Light, with replay and a smaller community'],
+    ],
+    [
+      ['Retry', 'Try three times before moving on'],
+      ['Dead letter queue', 'Save failures for review'],
+    ],
+    [
+      ['Approve', 'Proceed with these settings'],
+      ['Decline', 'Leave the pipeline unchanged'],
+    ],
+  ][page]
+  function choose(v) {
+    save({ ...answers, [page]: v })
+    edit('')
+    setPage((page + 1) % 3)
+  }
+  return (
+    <div className="demo-decision-card">
+      <style>{styles}</style>
+      <div className="panel stack">
+        <div className="row">
+          <b className="warn">Needs you</b>
+          <small>Ingest pipeline</small>
+          <span className="end" />
+          <button onClick={() => setPage((page + 2) % 3)}>‹</button>
+          {page + 1} of 3
+          <button onClick={() => setPage((page + 1) % 3)}>›</button>
+          <button onClick={() => setPage((page + 1) % 3)}>Later</button>
+        </div>
+        <b>{questions[page]}</b>
+        {choices.map(([a, b], i) => (
+          <button
+            className="row"
+            key={a}
+            aria-pressed={answers[page] === a}
+            onClick={() => choose(a)}
+          >
+            <span>{i + 1}</span>
+            <div>
+              <b>{a}</b>
+              <br />
+              <small>{b}</small>
+            </div>
+            {i === 0 && !page && <small className="end">Recommended</small>}
+          </button>
+        ))}
+        <input
+          placeholder="Something else…"
+          value={draft}
+          onChange={(e) => edit(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && draft && choose(draft)}
+        />
+      </div>
+      <div className="panel stack">
+        <input
+          placeholder="Ask for anything…"
+          value={draft}
+          onChange={(e) => edit(e.target.value)}
+        />
+        <div className="row">
+          <Plus size={14} />
+          <small>
+            {Object.values(answers).join(' · ') || 'Request approval'}
+          </small>
+          <b className="end">Auto</b>
+          <button disabled={!draft} onClick={() => choose(draft)}>
+            ↑
+          </button>
+        </div>
       </div>
     </div>
   )

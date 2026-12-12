@@ -9,7 +9,7 @@ const styles = `.demo-deep-research-progress {
   margin: auto;
   color: #ededee;
   font:
-    500 11px/1.45 "Inter Variable",
+    500 12px/1.45 "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -115,31 +115,113 @@ const styles = `.demo-deep-research-progress {
       display: none;
     }
   }
+& .node{overflow-wrap:anywhere} & button.node[aria-pressed=true]{background:#202f43;border-color:#347db6;color:#eef6ff}
+& .grid .stack button{background:#242529}
+& .grid .stack button[aria-pressed=true]{background:#20364e;color:#9dccff}
+& .grid .stack small{padding-left:4px}
+@container(max-width:440px){& .grid .stack button{padding:5px;font-size:11px}}
+
 }
 `
-function Wires({ paths }) {
+
+function Wires({ links, vertical = false }) {
+  const ref = React.useRef(null)
+  const [lines, setLines] = useState([])
+  React.useLayoutEffect(() => {
+    const frame = ref.current.parentElement
+    const nodes = Array.from(frame.querySelectorAll('[data-port]'))
+    function draw() {
+      const area = ref.current.getBoundingClientRect()
+      if (!area.width || !area.height) return
+      const sx = ref.current.clientWidth / area.width,
+        sy = ref.current.clientHeight / area.height
+      const bounds = new Map(
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return [
+            node.dataset.port,
+            {
+              left: (r.left - area.left) * sx,
+              right: (r.right - area.left) * sx,
+              top: (r.top - area.top) * sy,
+              bottom: (r.bottom - area.top) * sy,
+            },
+          ]
+        }),
+      )
+      const paths = []
+      for (const [from, to, color = '#449fea', caption = ''] of links) {
+        const a = bounds.get(String(from)),
+          b = bounds.get(String(to))
+        if (!a || !b) continue
+        const down = vertical || (b.top >= a.bottom && b.left < a.right)
+        const x = down ? (a.left + a.right) / 2 : a.right,
+          y = down ? a.bottom : (a.top + a.bottom) / 2
+        const X = down ? (b.left + b.right) / 2 : b.left,
+          Y = down ? b.top : (b.top + b.bottom) / 2
+        const mx = (x + X) / 2,
+          my = (y + Y) / 2
+        const d = down
+          ? 'M' + x + ' ' + y + ' V' + my + ' H' + X + ' V' + Y
+          : 'M' +
+            x +
+            ' ' +
+            y +
+            ' C' +
+            mx +
+            ' ' +
+            y +
+            ' ' +
+            mx +
+            ' ' +
+            Y +
+            ' ' +
+            X +
+            ' ' +
+            Y
+        paths.push({ x, y, X, Y, d, color, caption, mx, my })
+      }
+      setLines(paths)
+    }
+    draw()
+    const observer = new ResizeObserver(draw)
+    observer.observe(frame)
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [links, vertical])
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        zIndex: -1,
+        pointerEvents: 'none',
+        overflow: 'visible',
       }}
     >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={`M${x} ${y} C${(x + X) / 2} ${y},${(x + X) / 2} ${Y},${X} ${Y}`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
+      {lines.map(({ x, y, X, Y, d, color, caption, mx, my }, i) => (
+        <g key={i} stroke={color} strokeWidth="1.35" fill="#1c1d20">
+          <path d={d} fill="none" strokeLinejoin="round" />
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={X} cy={Y} r="2.5" />
+          {caption && (
+            <text
+              x={mx}
+              y={my + 3}
+              fontSize="10"
+              textAnchor="middle"
+              stroke="#1c1d20"
+              strokeWidth="5"
+              paintOrder="stroke"
+              fill={color}
+            >
+              {caption}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   )
@@ -184,11 +266,7 @@ export default function DeepResearchProgress() {
           className="grid"
           style={{ position: 'relative', isolation: 'isolate', gap: '8%' }}
         >
-          <Wires
-            paths={[
-              [40, 10 + current * 9, 60, 15 + Math.floor(current / 2) * 18],
-            ]}
-          />
+          <Wires links={[[current, 10 + Math.floor(current / 2)]]} />
           <div className="stack">
             <small>Sources</small>
             {[
@@ -205,6 +283,7 @@ export default function DeepResearchProgress() {
             ].map((x, i) => (
               <button
                 key={x}
+                data-port={i}
                 aria-pressed={current === i}
                 onClick={() => set(current === i ? null : i)}
               >
@@ -222,6 +301,7 @@ export default function DeepResearchProgress() {
               'What to recommend',
             ].map((x, i) => (
               <button
+                data-port={i + 10}
                 className="node grow"
                 key={x}
                 aria-pressed={Math.floor(current / 2) === i}

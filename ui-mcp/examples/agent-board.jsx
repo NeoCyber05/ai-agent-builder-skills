@@ -521,5 +521,17 @@ const styles = /* css */ `.local-agent-board {
       height: 9em;
     }
   }
+  @container (max-width: 500px) {
+    .surface { font-size: 11.5px; }
+    .head { flex-wrap:wrap; }
+    .diagram { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75em; height:auto; }
+    .diagram .edges { display:none; }
+    .diagram .node { position:static; transform:none; width:100% !important; font-size:inherit; padding:.8em; border-top:2px solid #344a64; }
+    .diagram .node .line { flex-wrap:wrap; }
+    .diagram .node .line .fill { flex-basis:60%; }
+    .diagram .node .desc { height:auto; }
+    .diagram .node .chip { font-size:.91em; }
+
+  }
 }
 `

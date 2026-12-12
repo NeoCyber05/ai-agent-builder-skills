@@ -55,7 +55,7 @@ const rows = [
     description: 'Found the cause',
     status: 'Done',
     x: 17,
-    y: 47,
+    y: 44,
     width: 29,
     info: 'Confirmed empty cart triggers the crash',
   },
@@ -65,7 +65,7 @@ const rows = [
     description: 'Writing 2 tests',
     status: 'Working',
     x: 50,
-    y: 47,
+    y: 44,
     width: 29,
     info: 'Received the empty cart fix from Lead',
   },
@@ -75,7 +75,7 @@ const rows = [
     description: 'Waiting for work',
     status: 'Idle',
     x: 83,
-    y: 47,
+    y: 44,
     width: 29,
     info: 'Waiting for a patch from Coder',
   },
@@ -85,7 +85,7 @@ const rows = [
     description: 'Found 3 matches',
     status: 'Done',
     x: 19,
-    y: 75,
+    y: 71,
     width: 28,
     info: 'Three related issues in the tracker',
   },
@@ -95,7 +95,7 @@ const rows = [
     description: 'Linting 3 files',
     status: '',
     x: 52,
-    y: 75,
+    y: 71,
     width: 28,
     info: 'No errors in checkout.ts',
   },
@@ -105,7 +105,7 @@ const rows = [
     description: 'Idle',
     status: '',
     x: 84,
-    y: 75,
+    y: 71,
     width: 27,
     info: 'Watching for approval from Reviewer',
   },
@@ -115,7 +115,7 @@ const rows = [
     description: 'Waiting for build',
     status: '',
     x: 52,
-    y: 95,
+    y: 91,
     width: 28,
     info: 'Run checkout test suite',
   },
@@ -427,7 +427,7 @@ const styles = /* css */ `.local-agent-crew {
   }
   .diagram {
     position: relative;
-    height: 36em;
+    height: 41em;
   }
   .edges {
     position: absolute;
@@ -492,6 +492,18 @@ const styles = /* css */ `.local-agent-crew {
   }
   .node .desc {
     margin-bottom: 0.5em;
+  }
+  @container (max-width: 500px) {
+    .surface { font-size: 11.5px; }
+    .head { flex-wrap:wrap; }
+    .diagram { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75em; height:auto; }
+    .diagram .edges { display:none; }
+    .diagram .node { position:static; transform:none; width:100% !important; font-size:inherit; padding:.8em; border-top:2px solid #344a64; }
+    .diagram .node .line { flex-wrap:wrap; }
+    .diagram .node .line .fill { flex-basis:60%; }
+    .diagram .node .desc { height:auto; }
+    .diagram .node .chip { font-size:.91em; }
+    .diagram .node:first-of-type { grid-column:1/-1; border-top-color:var(--blue); }
   }
 }
 `

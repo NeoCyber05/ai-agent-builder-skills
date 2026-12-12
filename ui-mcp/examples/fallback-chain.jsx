@@ -9,7 +9,7 @@ const styles = `.demo-fallback-chain {
   margin: auto;
   color: #ededee;
   font:
-    500 11px/1.45 "Inter Variable",
+    500 12px/1.45 "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -100,6 +100,12 @@ const styles = `.demo-fallback-chain {
       display: none;
     }
   }
+& .node{overflow-wrap:anywhere} & button.node[aria-pressed=true]{background:#202f43;border-color:#347db6;color:#eef6ff}
+& .panel{background:#191a1d}
+& .panel .tile{padding:12px}
+& .panel .tile[data-active=true]{border-color:#437cb4;background:#202b38}
+@container(max-width:460px){& .panel.row{display:grid;grid-template-columns:1fr;gap:12px!important}& .panel svg{display:none}}
+
 }
 `
 function Bar({ value, color = '#419dfa', height = 6 }) {
@@ -123,29 +129,105 @@ function Bar({ value, color = '#419dfa', height = 6 }) {
     </div>
   )
 }
-function Wires({ paths }) {
+
+function Wires({ links, vertical = false }) {
+  const ref = React.useRef(null)
+  const [lines, setLines] = useState([])
+  React.useLayoutEffect(() => {
+    const frame = ref.current.parentElement
+    const nodes = Array.from(frame.querySelectorAll('[data-port]'))
+    function draw() {
+      const area = ref.current.getBoundingClientRect()
+      if (!area.width || !area.height) return
+      const sx = ref.current.clientWidth / area.width,
+        sy = ref.current.clientHeight / area.height
+      const bounds = new Map(
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return [
+            node.dataset.port,
+            {
+              left: (r.left - area.left) * sx,
+              right: (r.right - area.left) * sx,
+              top: (r.top - area.top) * sy,
+              bottom: (r.bottom - area.top) * sy,
+            },
+          ]
+        }),
+      )
+      const paths = []
+      for (const [from, to, color = '#449fea', caption = ''] of links) {
+        const a = bounds.get(String(from)),
+          b = bounds.get(String(to))
+        if (!a || !b) continue
+        const down = vertical || (b.top >= a.bottom && b.left < a.right)
+        const x = down ? (a.left + a.right) / 2 : a.right,
+          y = down ? a.bottom : (a.top + a.bottom) / 2
+        const X = down ? (b.left + b.right) / 2 : b.left,
+          Y = down ? b.top : (b.top + b.bottom) / 2
+        const mx = (x + X) / 2,
+          my = (y + Y) / 2
+        const d = down
+          ? 'M' + x + ' ' + y + ' V' + my + ' H' + X + ' V' + Y
+          : 'M' +
+            x +
+            ' ' +
+            y +
+            ' C' +
+            mx +
+            ' ' +
+            y +
+            ' ' +
+            mx +
+            ' ' +
+            Y +
+            ' ' +
+            X +
+            ' ' +
+            Y
+        paths.push({ x, y, X, Y, d, color, caption, mx, my })
+      }
+      setLines(paths)
+    }
+    draw()
+    const observer = new ResizeObserver(draw)
+    observer.observe(frame)
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [links, vertical])
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        zIndex: -1,
+        pointerEvents: 'none',
+        overflow: 'visible',
       }}
     >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={`M${x} ${y} C${(x + X) / 2} ${y},${(x + X) / 2} ${Y},${X} ${Y}`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
+      {lines.map(({ x, y, X, Y, d, color, caption, mx, my }, i) => (
+        <g key={i} stroke={color} strokeWidth="1.35" fill="#1c1d20">
+          <path d={d} fill="none" strokeLinejoin="round" />
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={X} cy={Y} r="2.5" />
+          {caption && (
+            <text
+              x={mx}
+              y={my + 3}
+              fontSize="10"
+              textAnchor="middle"
+              stroke="#1c1d20"
+              strokeWidth="5"
+              paintOrder="stroke"
+              fill={color}
+            >
+              {caption}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   )
@@ -187,32 +269,31 @@ export default function FallbackChain() {
           style={{ position: 'relative', isolation: 'isolate', gap: '7%' }}
         >
           <Wires
-            paths={[0, 1, 2, 3].flatMap((i) => [
+            links={[0, 1, 2, 3].flatMap((i) => [
               [
-                15,
-                50,
-                32,
-                15 + 23 * i,
+                4,
+                i,
                 i < Math.min(step, 2)
                   ? 'salmon'
                   : i === Math.min(step, 2)
                     ? '#48abff'
-                    : '#444',
+                    : '#46505e',
               ],
-              [
-                67,
-                15 + 23 * i,
-                86,
-                50,
-                i === 2 && step === 3 ? '#68db98' : '#444',
-              ],
+              [i, 5, i === 2 && step === 3 ? '#68db98' : '#46505e'],
             ])}
           />
-          <div className="tile wide">Request</div>
+          <div className="tile" data-port={4}>
+            Request
+          </div>
           <div className="grow stack">
             {['Claude Opus 5.5', 'GPT-6', 'Gemini 3.8 Pro', 'Grok 4'].map(
               (x, i) => (
-                <div key={x} className="tile stack">
+                <div
+                  key={x}
+                  className="tile stack"
+                  data-port={i}
+                  data-active={i === Math.min(step, 2)}
+                >
                   <b>{x}</b>
                   <small>
                     {i < step
@@ -231,7 +312,9 @@ export default function FallbackChain() {
               ),
             )}
           </div>
-          <div className="tile">{step === 3 ? 'Answered' : 'Response'}</div>
+          <div className="tile" data-port={5}>
+            {step === 3 ? 'Answered' : 'Response'}
+          </div>
         </div>
       </div>
     </div>

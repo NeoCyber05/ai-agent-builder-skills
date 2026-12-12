@@ -1,4 +1,13 @@
 'use client'
+import {
+  MessagesSquare,
+  Split,
+  Braces,
+  CreditCard,
+  Mail,
+  Bug,
+  UserRoundCheck,
+} from 'lucide-react'
 import React, { useState } from 'react'
 
 const styles = `.demo-decision-loop {
@@ -9,7 +18,7 @@ const styles = `.demo-decision-loop {
   margin: auto;
   color: #ededee;
   font:
-    500 10px/1.45 "Inter Variable",
+    500 12px/1.45 "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -109,31 +118,118 @@ const styles = `.demo-decision-loop {
       display: none;
     }
   }
+& .node{overflow-wrap:anywhere} & button.node[aria-pressed=true]{background:#202f43;border-color:#347db6;color:#eef6ff}
+& .editor{display:grid;grid-template-columns:1fr 1.12fr .92fr;gap:6%;align-items:center;position:relative}
+& .route{display:flex;align-items:center;gap:8px;padding-block:12px}
+& .route.active{border-color:#428a73;background:#1b322d}
+& .node input[type=range]{width:100%;padding:0;accent-color:#439ef5;height:10px}
+& .tag{background:#21364a;color:#74bfff;padding:3px 6px;border-radius:4px;display:inline-block}
+& .amount{background:#21364a;width:54px;color:#78c9ff;padding:4px}
+& .ruleLine{display:flex;justify-content:space-between;gap:6px;align-items:center}
+& .route svg{color:#67b2ff}
+@container(max-width:540px){& .editor{display:flex;flex-direction:column;gap:22px;align-items:stretch}& .routes{display:grid;grid-template-columns:1fr 1fr}& .editor>svg{display:none}}
+
 }
 `
-function Wires({ paths }) {
+
+function Wires({ links, vertical = false }) {
+  const ref = React.useRef(null)
+  const [lines, setLines] = useState([])
+  React.useLayoutEffect(() => {
+    const frame = ref.current.parentElement
+    const nodes = Array.from(frame.querySelectorAll('[data-port]'))
+    function draw() {
+      const area = ref.current.getBoundingClientRect()
+      if (!area.width || !area.height) return
+      const sx = ref.current.clientWidth / area.width,
+        sy = ref.current.clientHeight / area.height
+      const bounds = new Map(
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return [
+            node.dataset.port,
+            {
+              left: (r.left - area.left) * sx,
+              right: (r.right - area.left) * sx,
+              top: (r.top - area.top) * sy,
+              bottom: (r.bottom - area.top) * sy,
+            },
+          ]
+        }),
+      )
+      const paths = []
+      for (const [from, to, color = '#449fea', caption = ''] of links) {
+        const a = bounds.get(String(from)),
+          b = bounds.get(String(to))
+        if (!a || !b) continue
+        const down = vertical || (b.top >= a.bottom && b.left < a.right)
+        const x = down ? (a.left + a.right) / 2 : a.right,
+          y = down ? a.bottom : (a.top + a.bottom) / 2
+        const X = down ? (b.left + b.right) / 2 : b.left,
+          Y = down ? b.top : (b.top + b.bottom) / 2
+        const mx = (x + X) / 2,
+          my = (y + Y) / 2
+        const d = down
+          ? 'M' + x + ' ' + y + ' V' + my + ' H' + X + ' V' + Y
+          : 'M' +
+            x +
+            ' ' +
+            y +
+            ' C' +
+            mx +
+            ' ' +
+            y +
+            ' ' +
+            mx +
+            ' ' +
+            Y +
+            ' ' +
+            X +
+            ' ' +
+            Y
+        paths.push({ x, y, X, Y, d, color, caption, mx, my })
+      }
+      setLines(paths)
+    }
+    draw()
+    const observer = new ResizeObserver(draw)
+    observer.observe(frame)
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [links, vertical])
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        zIndex: -1,
+        pointerEvents: 'none',
+        overflow: 'visible',
       }}
     >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={`M${x} ${y} C${(x + X) / 2} ${y},${(x + X) / 2} ${Y},${X} ${Y}`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
+      {lines.map(({ x, y, X, Y, d, color, caption, mx, my }, i) => (
+        <g key={i} stroke={color} strokeWidth="1.35" fill="#1c1d20">
+          <path d={d} fill="none" strokeLinejoin="round" />
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={X} cy={Y} r="2.5" />
+          {caption && (
+            <text
+              x={mx}
+              y={my + 3}
+              fontSize="10"
+              textAnchor="middle"
+              stroke="#1c1d20"
+              strokeWidth="5"
+              paintOrder="stroke"
+              fill={color}
+            >
+              {caption}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   )
@@ -145,73 +241,111 @@ export default function DecisionLoop() {
   return (
     <div className="demo-decision-loop">
       <style>{styles}</style>
-      <div
-        className="row mobile-stack"
-        style={{ position: 'relative', isolation: 'isolate', gap: 20 }}
-      >
+      <div className="editor">
         <Wires
-          paths={[
-            [26, 50, 42, 25],
-            [50, 20, 50, 80],
-            [60, 70, 78, route ? 85 : 15],
+          links={[
+            [0, 1],
+            [1, 2],
+            ...[0, 1, 2, 3].map((i) => [
+              2,
+              i + 3,
+              i === route ? '#53c8a2' : '#384755',
+            ]),
           ]}
         />
-        <div className="node grow stack">
-          <b>▣　Intercom</b>
-          <small>Input</small>
-          <div className="tile">
+
+        <div className="node stack" data-port="0">
+          <div className="row">
+            <MessagesSquare size={17} color="#58afff" />
+            <div>
+              <b>Intercom</b>
+              <br />
+              <small>Input</small>
+            </div>
+          </div>
+          <div className="tile stack">
             <b>Charged twice for my plan</b>
-            <p>
-              Hi, I see two charges of {amount} dollars on my card. Can you
-              refund one?
-            </p>
-            <label className="blue">
-              Amount $
+            <small>
+              Hi, I see two charges of ${amount} on my card this morning. Can
+              you refund one of them?
+            </small>
+            <label>
+              Amount ${' '}
               <input
+                className="amount"
                 type="number"
                 min="1"
                 value={amount}
-                onChange={(e) => setAmount(+e.target.value)}
-                style={{ width: 60 }}
+                onChange={(e) => setAmount(Math.max(1, +e.target.value))}
               />
             </label>
-            Pro · Refunds 0
+            <small>Plan Pro · Refunds 0</small>
           </div>
         </div>
-        <div className="stack grow">
-          <div className="node stack">
-            <b>⠿　Ticket triage</b>
+        <div className="stack" style={{ gap: 28 }}>
+          <div data-port="1" className="node stack">
+            <div className="row">
+              <Split size={16} color="#68b5ff" />
+              <b>Ticket triage</b>
+            </div>
             <small>Claude Haiku 5.5 · Typed output</small>
-            <div className="tile">Choice　Refund　{score}%</div>
-            <input
-              aria-label="Refund confidence"
-              type="range"
-              value={score}
-              onChange={(e) => setScore(+e.target.value)}
-            />
-            Reply {100 - score}%
+            <div className="tile stack">
+              <div className="ruleLine">
+                <b>Refund</b>
+                <span className="tag">{score}%</span>
+              </div>
+              <input
+                aria-label="Refund confidence"
+                type="range"
+                value={score}
+                onChange={(e) => setScore(+e.target.value)}
+              />
+              <small>Reply · {100 - score}%</small>
+            </div>
           </div>
-          <div className="node stack">
-            <b>Rules</b>
-            <div className="tile">
-              IF　score ≥ 0.85　{score >= 85 ? '✓' : '×'}
-              <p>AND　amount ≤ 50　{amount <= 50 ? '✓' : '×'}</p>AND　refunds
-              &lt; 2　✓
+          <div data-port="2" className="node stack">
+            <div className="row">
+              <Braces size={16} color="#c38cff" />
+              <b>Rules</b>
+            </div>
+            <div className="tile stack">
+              {['Score ≥ 0.85', 'Amount ≤ $50', 'Refunds < 2'].map(
+                (text, i) => {
+                  const ok = [score >= 85, amount <= 50, true][i]
+                  return (
+                    <div key={text} className="ruleLine">
+                      <small>{text}</small>
+                      <b style={{ color: ok ? '#6dd6a1' : '#ff8587' }}>
+                        {ok ? '✓' : '×'}
+                      </b>
+                    </div>
+                  )
+                },
+              )}
             </div>
             <b className="ok">{route ? 'Ask a person' : 'Act alone'}</b>
           </div>
         </div>
-        <div className="stack grow">
-          {[
-            'Refund · Stripe',
-            'Reply · Help center',
-            'Bug report · Linear',
-            'Human review · Support',
-          ].map((x, i) => (
-            <div className={'node ' + (route === i ? 'blue' : 'mute')} key={x}>
-              {x}
-            </div>
-          ))}
+        <div className="stack routes">
+          {['Refund', 'Reply', 'Bug report', 'Human review'].map((title, i) => {
+            const Icon = [CreditCard, Mail, Bug, UserRoundCheck][i]
+            return (
+              <div
+                key={title}
+                data-port={i + 3}
+                className={'node route ' + (route === i ? 'active' : '')}
+              >
+                <Icon size={15} />
+                <div>
+                  <b>{title}</b>
+                  <br />
+                  <small>
+                    {['Stripe', 'Help center', 'Linear', 'Support team'][i]}
+                  </small>
+                </div>
+              </div>
+            )
+          })}
         </div>
       </div>
     </div>

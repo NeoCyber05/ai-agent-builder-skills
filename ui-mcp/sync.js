@@ -2,7 +2,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import originals, { doc as originalDoc, renames } from './originals.js'
+import originals, {
+  doc as originalDoc,
+  renames,
+  removed,
+} from './originals.js'
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const commit = '24b2e1cf8104923642e807107576aba7c5ae4ce9'
@@ -84,6 +88,8 @@ async function upstream() {
   writeFileSync('.cache/upstream.json', JSON.stringify({ items, docs }))
   return { items, docs }
 }
+items = items.filter((i) => !removed.includes(i.id))
+for (const id of removed) delete docs[id]
 mkdirSync('.cache', { recursive: true })
 let count = 0
 for (const item of items.filter((i) => i.tier === 'Free')) {

@@ -109,31 +109,111 @@ const styles = `.demo-root-cause-tree {
       display: none;
     }
   }
+& .node{overflow-wrap:anywhere} & button.node[aria-pressed=true]{background:#202f43;border-color:#347db6;color:#eef6ff}
+& .node{background:#202126}
+@container(max-width:435px){& .node{padding:6px!important;font-size:11px}}
+
 }
 `
-function Wires({ paths }) {
+
+function Wires({ links, vertical = false }) {
+  const ref = React.useRef(null)
+  const [lines, setLines] = useState([])
+  React.useLayoutEffect(() => {
+    const frame = ref.current.parentElement
+    const nodes = Array.from(frame.querySelectorAll('[data-port]'))
+    function draw() {
+      const area = ref.current.getBoundingClientRect()
+      if (!area.width || !area.height) return
+      const sx = ref.current.clientWidth / area.width,
+        sy = ref.current.clientHeight / area.height
+      const bounds = new Map(
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return [
+            node.dataset.port,
+            {
+              left: (r.left - area.left) * sx,
+              right: (r.right - area.left) * sx,
+              top: (r.top - area.top) * sy,
+              bottom: (r.bottom - area.top) * sy,
+            },
+          ]
+        }),
+      )
+      const paths = []
+      for (const [from, to, color = '#449fea', caption = ''] of links) {
+        const a = bounds.get(String(from)),
+          b = bounds.get(String(to))
+        if (!a || !b) continue
+        const down = vertical || (b.top >= a.bottom && b.left < a.right)
+        const x = down ? (a.left + a.right) / 2 : a.right,
+          y = down ? a.bottom : (a.top + a.bottom) / 2
+        const X = down ? (b.left + b.right) / 2 : b.left,
+          Y = down ? b.top : (b.top + b.bottom) / 2
+        const mx = (x + X) / 2,
+          my = (y + Y) / 2
+        const d = down
+          ? 'M' + x + ' ' + y + ' V' + my + ' H' + X + ' V' + Y
+          : 'M' +
+            x +
+            ' ' +
+            y +
+            ' C' +
+            mx +
+            ' ' +
+            y +
+            ' ' +
+            mx +
+            ' ' +
+            Y +
+            ' ' +
+            X +
+            ' ' +
+            Y
+        paths.push({ x, y, X, Y, d, color, caption, mx, my })
+      }
+      setLines(paths)
+    }
+    draw()
+    const observer = new ResizeObserver(draw)
+    observer.observe(frame)
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [links, vertical])
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        zIndex: -1,
+        pointerEvents: 'none',
+        overflow: 'visible',
       }}
     >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={`M${x} ${y} C${(x + X) / 2} ${y},${(x + X) / 2} ${Y},${X} ${Y}`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
+      {lines.map(({ x, y, X, Y, d, color, caption, mx, my }, i) => (
+        <g key={i} stroke={color} strokeWidth="1.35" fill="#1c1d20">
+          <path d={d} fill="none" strokeLinejoin="round" />
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={X} cy={Y} r="2.5" />
+          {caption && (
+            <text
+              x={mx}
+              y={my + 3}
+              fontSize="10"
+              textAnchor="middle"
+              stroke="#1c1d20"
+              strokeWidth="5"
+              paintOrder="stroke"
+              fill={color}
+            >
+              {caption}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   )
@@ -175,15 +255,16 @@ export default function RootCauseTree() {
           }}
         >
           <Wires
-            paths={[
-              [50, 18, 16, 50],
-              [50, 18, 50, 50, '#666'],
-              [50, 18, 85, 50, '#666'],
-              [16, 50, 16, 84],
-              [16, 50, 50, 84, '#666'],
+            vertical
+            links={[
+              [5, 0],
+              [5, 1, '#516379'],
+              [5, 2, '#516379'],
+              [0, 3],
+              [0, 4, '#516379'],
             ]}
           />
-          <div className="node stack" style={{ gridColumn: 2 }}>
+          <div className="node stack" data-port={5} style={{ gridColumn: 2 }}>
             <b>Checkout tests failing</b>
             <small>checkout.test.ts</small>
             <span className="bad">Failed 4 of 12</span>
@@ -192,6 +273,7 @@ export default function RootCauseTree() {
             <button
               className="node stack"
               key={x}
+              data-port={i}
               style={{ gridColumn: (i % 3) + 1, padding: 9 }}
               aria-pressed={focus === i}
               onClick={() => set(i)}

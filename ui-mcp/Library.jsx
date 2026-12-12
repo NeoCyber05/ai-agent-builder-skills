@@ -701,8 +701,6 @@ function Detail(props) {
         <div className="workspace" data-view={view}>
           <section className="result" hidden={view === 'code'}>
             <div className="panel-head">
-              <Eye />
-              {t.view}
               <span className="grow" />
               <select
                 aria-label={t.zoom}

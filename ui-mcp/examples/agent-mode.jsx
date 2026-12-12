@@ -40,7 +40,7 @@ export default function AgentMode({ onAction }) {
 .ex-agent-mode option{background:var(--plate)}
 @container(max-width:620px){.ex-agent-mode .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-agent-mode .box{padding:11px}}
 @media(prefers-reduced-motion:reduce){.ex-agent-mode *{animation:none!important;transition:none!important}}
-.ex-agent-mode .art{position:relative;width:100%;aspect-ratio:1.6;display:grid;place-items:center;overflow:hidden;isolation:isolate;border-radius:15px;font-size:clamp(10px,2.2cqw,17px)}.ex-agent-mode .glass{background:light-dark(#ffffffca,#121215dc);border:1px solid #8883;box-shadow:0 12px 28px #0002;backdrop-filter:blur(8px);border-radius:2.2cqw;padding:2.5cqw}.ex-agent-mode .art button{font-size:inherit}.ex-agent-mode .art small{font-size:.85em}.ex-agent-mode .art{background:radial-gradient(at 0 60%,#405eae,transparent),linear-gradient(#10111b,#384383)}.ex-agent-mode .glass{position:absolute;left:18%;width:95%;padding:5cqw;border-radius:7cqw;font-size:3.3cqw}.ex-agent-mode input{display:block;background:none;border:0;font-size:5cqw;margin-bottom:5cqw;padding:0}.ex-agent-mode .pointer{position:absolute;left:72%;top:85%;animation:agent-mode-move 4s infinite ease-in-out;pointer-events:none}.ex-agent-mode button[aria-pressed=true]{background:#416cbe;color:white}@keyframes agent-mode-move{45%,58%{transform:translate(-14cqw,-14cqw) scale(.82)}}`}</style>
+.ex-agent-mode .art{position:relative;width:100%;aspect-ratio:1.6;display:grid;place-items:center;overflow:hidden;isolation:isolate;border-radius:15px;font-size:clamp(10px,2.2cqw,17px)}.ex-agent-mode .glass{background:light-dark(#ffffffca,#121215dc);border:1px solid #8883;box-shadow:0 12px 28px #0002;backdrop-filter:blur(8px);border-radius:2.2cqw;padding:2.5cqw}.ex-agent-mode .art button{font-size:inherit}.ex-agent-mode .art small{font-size:.85em}.ex-agent-mode .art{background:radial-gradient(at 0 60%,#405eae,transparent),linear-gradient(#10111b,#384383)}.ex-agent-mode .glass{position:absolute;left:7%;width:86%;padding:4cqw;border-radius:5cqw;font-size:3cqw}.ex-agent-mode input{display:block;background:none;border:0;width:100%;font-size:4cqw;margin-bottom:5cqw;padding:0}.ex-agent-mode .pointer{position:absolute;left:49%;top:79%;animation:agent-mode-move 4s infinite ease-in-out;pointer-events:none}.ex-agent-mode button[aria-pressed=true]{background:#416cbe;color:white}@keyframes agent-mode-move{45%,58%{transform:translate(-14cqw,-14cqw) scale(.82)}}`}</style>
       <div className="art">
         <div className="glass">
           <input
@@ -49,7 +49,7 @@ export default function AgentMode({ onAction }) {
             onChange={(e) => T(e.target.value)}
           />
           <Row>
-            <Plus />
+            <Plus size={17} />
             <Paperclip size={17} />
             <button
               aria-pressed={on}
@@ -60,7 +60,7 @@ export default function AgentMode({ onAction }) {
             >
               <Bot size={19} /> Agent {on ? 'on' : ''}
             </button>
-            <Mic size={17} />
+            <Mic size={17} style={{ marginLeft: 'auto' }} />
           </Row>
         </div>
         <span className="pointer">

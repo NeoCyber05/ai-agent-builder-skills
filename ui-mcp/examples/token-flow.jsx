@@ -74,14 +74,13 @@ export default function TokenFlow({ onAction }) {
       [1, 1, 2, 1, 3, 3],
       [1, 2, 2, 0, 4, 10],
       [1, 2, 2, 2, 2, 1],
-    ],
-    names = ['Planner', 'Coder', 'Writer', 'Research', 'QA']
+    ]
   const [tab, T] = useState(0)
   const pos = (col, row) => [
-    95 + (col * 570) / (columns.length - 1),
-    204 +
+    109 + col * 271,
+    225 +
       (row - (columns[col].length - 1) / 2) *
-        Math.min(76, 384 / columns[col].length),
+        Math.min(78, 444 / columns[col].length),
   ]
   const active = (x, y) => x * 10 + y
   const related = ([x, y, a, b, c]) =>
@@ -116,7 +115,13 @@ export default function TokenFlow({ onAction }) {
 .ex-token-flow option{background:var(--plate)}
 @container(max-width:620px){.ex-token-flow .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-token-flow .box{padding:11px}}
 @media(prefers-reduced-motion:reduce){.ex-token-flow *{animation:none!important;transition:none!important}}
-.ex-token-flow .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-token-flow .line+.line{border-top:1px solid var(--line)}.ex-token-flow button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-token-flow .strip{overflow:auto}.ex-token-flow .dot{width:7px;height:7px;border-radius:2px;flex:none}`}</style>
+.ex-token-flow .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-token-flow .line+.line{border-top:1px solid var(--line)}.ex-token-flow button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-token-flow .strip{overflow:auto}.ex-token-flow .dot{width:7px;height:7px;border-radius:2px;flex:none}
+.ex-token-flow .strip b{display:block;line-height:1.15;font-size:12px}
+.ex-token-flow .meter{height:3px;margin-top:4px;background:#8882;border-radius:4px;overflow:hidden}
+.ex-token-flow .meter i{display:block;height:100%;border-radius:4px;transition:width .3s}
+.ex-token-flow .strip button:hover{border-color:#48acff}
+@container(max-width:486px){.ex-token-flow .strip b{font-size:11px}.ex-token-flow .strip small{font-size:10px}.ex-token-flow .strip button{padding:6px 4px!important;overflow-wrap:anywhere}}
+`}</style>
       <div className="box">
         <Row>
           <Grid3X3 size={14} color="#389bf8" />
@@ -133,12 +138,18 @@ export default function TokenFlow({ onAction }) {
           <div
             style={{
               position: 'relative',
-              width: 760,
-              height: 405,
+              width: '100%',
+              height: 450,
               margin: 'auto',
             }}
           >
-            <svg width={760} height={405}>
+            <svg
+              viewBox="0 0 760 450"
+              width="100%"
+              height="450"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
               {edges.map(([x, y, a, b, c, w], i) => {
                 const [l, t] = pos(x, y),
                   [r, d] = pos(a, b)
@@ -147,7 +158,14 @@ export default function TokenFlow({ onAction }) {
                     key={i}
                     fill="none"
                     stroke={colors[c]}
-                    strokeWidth={w || 2}
+                    strokeWidth={
+                      tab
+                        ? (w *
+                            parseFloat(columns[x][y].split('|')[2].slice(1)) *
+                            301) /
+                          (parseFloat(columns[x][y].split('|')[1]) * 1.38)
+                        : w
+                    }
                     opacity={related(edges[i]) ? 0.45 : 0.09}
                     d={
                       'M' +
@@ -178,18 +196,19 @@ export default function TokenFlow({ onAction }) {
                 const [name, qty, fee] = s.split('|')
                 return (
                   <button
+                    aria-pressed={at === active(x, y)}
                     key={active(x, y)}
                     style={{
                       position: 'absolute',
-                      left,
+                      left: left / 7.6 + '%',
                       top,
                       transform: 'translate(-50%,-50%)',
-                      width: x === 1 && false ? 120 : 174,
+                      width: '27%',
                       display: 'block',
                       textAlign: 'left',
-                      padding: '8px 12px',
-                      color: false && x === 1 ? colors[(y % 3) + 2] : 'inherit',
-                      background: 'var(--plate)',
+                      padding: '8px 9px',
+                      color: 'inherit',
+                      background: 'light-dark(#f7f8fa,#2b2c30)',
                       outline:
                         at === active(x, y) ? '2px solid var(--blue)' : '',
                     }}
@@ -199,8 +218,28 @@ export default function TokenFlow({ onAction }) {
                     {qty && (
                       <div>
                         <small>
-                          {tab ? fee : qty} {fee && !tab ? ' · ' + fee : ''}
+                          {tab ? fee : qty} ·{' '}
+                          {Math.round(
+                            (parseFloat(tab ? fee.slice(1) : qty) /
+                              (tab ? 1.38 : 301)) *
+                              100,
+                          )}
+                          %
                         </small>
+                        <div className="meter">
+                          <i
+                            style={{
+                              background: colors[(x * 2 + y) % colors.length],
+                              width:
+                                Math.max(
+                                  1,
+                                  (parseFloat(tab ? fee.slice(1) : qty) /
+                                    (tab ? 1.38 : 301)) *
+                                    100,
+                                ) + '%',
+                            }}
+                          />
+                        </div>
                       </div>
                     )}
                   </button>

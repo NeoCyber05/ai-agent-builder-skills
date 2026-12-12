@@ -1,5 +1,6 @@
 'use client'
 import React, { useState, useEffect } from 'react'
+import { ChartNoAxesCombined, Pause, Play } from 'lucide-react'
 const marks = {
   'slack-icon':
     'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20256%20256%22%3E%3Cpath%20fill%3D%22%23e01e5a%22%20d%3D%22M53.841%20161.32c0%2014.832-11.987%2026.82-26.819%2026.82S.203%20176.152.203%20161.32c0-14.831%2011.987-26.818%2026.82-26.818H53.84zm13.41%200c0-14.831%2011.987-26.818%2026.819-26.818s26.819%2011.987%2026.819%2026.819v67.047c0%2014.832-11.987%2026.82-26.82%2026.82c-14.83%200-26.818-11.988-26.818-26.82z%22%2F%3E%3Cpath%20fill%3D%22%2336c5f0%22%20d%3D%22M94.07%2053.638c-14.832%200-26.82-11.987-26.82-26.819S79.239%200%2094.07%200s26.819%2011.987%2026.819%2026.819v26.82zm0%2013.613c14.832%200%2026.819%2011.987%2026.819%2026.819s-11.987%2026.819-26.82%2026.819H26.82C11.987%20120.889%200%20108.902%200%2094.069c0-14.83%2011.987-26.818%2026.819-26.818z%22%2F%3E%3Cpath%20fill%3D%22%232eb67d%22%20d%3D%22M201.55%2094.07c0-14.832%2011.987-26.82%2026.818-26.82s26.82%2011.988%2026.82%2026.82s-11.988%2026.819-26.82%2026.819H201.55zm-13.41%200c0%2014.832-11.988%2026.819-26.82%2026.819c-14.831%200-26.818-11.987-26.818-26.82V26.82C134.502%2011.987%20146.489%200%20161.32%200s26.819%2011.987%2026.819%2026.819z%22%2F%3E%3Cpath%20fill%3D%22%23ecb22e%22%20d%3D%22M161.32%20201.55c14.832%200%2026.82%2011.987%2026.82%2026.818s-11.988%2026.82-26.82%2026.82c-14.831%200-26.818-11.988-26.818-26.82V201.55zm0-13.41c-14.831%200-26.818-11.988-26.818-26.82c0-14.831%2011.987-26.818%2026.819-26.818h67.25c14.832%200%2026.82%2011.987%2026.82%2026.819s-11.988%2026.819-26.82%2026.819z%22%2F%3E%3C%2Fsvg%3E',
@@ -23,89 +24,116 @@ function logo(k) {
     />
   )
 }
+
+const apps = [
+  ['Slack', 'slack-icon', 'Messages'],
+  ['ClickUp', 'clickup-icon', 'Tasks'],
+  ['Gmail', 'google-gmail-2020', 'Threads'],
+  ['Linear', 'linear-icon', 'Issues'],
+  ['Notion', 'notion-icon', 'Pages'],
+]
 export default function IntegrationFlow({ onAction }) {
-  const [beat, B] = useState(0),
-    [pause, P] = useState(false)
+  const [active, select] = useState(2)
+  const [playing, play] = useState(false)
   useEffect(() => {
-    if (pause || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return
-    const id = setInterval(() => B((x) => (x + 1) % 120), 1200)
-    return () => clearInterval(id)
-  }, [pause])
-  const list = [
-    ['Slack', logo('slack-icon')],
-    ['ClickUp', logo('clickup-icon')],
-    ['Gmail', logo('google-gmail-2020')],
-    ['Linear', logo('linear-icon')],
-    ['Notion', logo('notion-icon')],
-  ]
+    play(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }, [])
+  useEffect(() => {
+    if (!playing) return
+    const timer = setInterval(() => select((i) => (i + 1) % apps.length), 2400)
+    return () => clearInterval(timer)
+  }, [playing])
   return (
-    <div
-      className="ex-integration-flow"
-      style={{ width: '100%', maxWidth: 630 }}
-    >
-      <style>{`.ex-integration-flow{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-integration-flow *{box-sizing:border-box;min-width:0}
-.ex-integration-flow :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-integration-flow :is(button,select,summary){cursor:pointer}
-.ex-integration-flow button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-integration-flow button:hover,.ex-integration-flow button[aria-pressed=true]{background:#8883}
-.ex-integration-flow button:disabled{opacity:.4;cursor:default}
-.ex-integration-flow .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-integration-flow .primary:hover{opacity:.84}
-.ex-integration-flow .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-integration-flow .r+.r{margin-top:9px}
-.ex-integration-flow .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-integration-flow .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-integration-flow .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-integration-flow .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-integration-flow .tabs button[aria-pressed=true],.ex-integration-flow .tabs button:hover{color:inherit;background:#8883}
-.ex-integration-flow small,.ex-integration-flow .quiet{color:var(--dim);font-weight:430}
-.ex-integration-flow small{font-size:11.5px}
-.ex-integration-flow .push{margin-left:auto}
-.ex-integration-flow .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-integration-flow hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-integration-flow progress{accent-color:var(--blue)}
-.ex-integration-flow :is(h2,h3,p){margin:0}
-.ex-integration-flow button svg{flex:none}
-.ex-integration-flow option{background:var(--plate)}
-@container(max-width:620px){.ex-integration-flow .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-integration-flow .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-integration-flow *{animation:none!important;transition:none!important}}
-.ex-integration-flow .art{position:relative;width:100%;aspect-ratio:1.6;display:grid;place-items:center;overflow:hidden;isolation:isolate;border-radius:15px;font-size:clamp(10px,2.2cqw,17px)}.ex-integration-flow .glass{background:light-dark(#ffffffca,#121215dc);border:1px solid #8883;box-shadow:0 12px 28px #0002;backdrop-filter:blur(8px);border-radius:2.2cqw;padding:2.5cqw}.ex-integration-flow .art button{font-size:inherit}.ex-integration-flow .art small{font-size:.85em}.ex-integration-flow .art{background:radial-gradient(at 32% 20%,#bc512c,transparent 72%),linear-gradient(#9d4658,#141315)}.ex-integration-flow .art .glass{color:white;background:#171719bb;border-radius:60px}.ex-integration-flow .beam{height:2px;position:absolute;left:34%;width:22%;background:linear-gradient(90deg,transparent,white,transparent);animation:integration-flow-flow 1.3s linear infinite}.ex-integration-flow .art button{position:absolute;width:36%;height:15%;transition:top .55s,left .55s,opacity .5s;font-size:2cqw}.ex-integration-flow button small{color:#ccc}@keyframes integration-flow-flow{from{transform:translateX(-40%);opacity:0}to{transform:translateX(38%);opacity:1}}`}</style>
-      <div className="art">
-        <div
-          className="glass"
-          style={{ position: 'absolute', left: '6%', borderRadius: 60 }}
-        >
-          Data Analysis　✺
+    <div className="integrations-orbit">
+      <style>{css}</style>
+      <div className="io-stage" data-playing={playing}>
+        <svg viewBox="0 0 600 375" aria-hidden="true">
+          {apps.map(([name], i) => {
+            const x = 350 + Math.abs(2 - i) ** 2 * 10
+            const path =
+              'M' +
+              x +
+              ' ' +
+              (39 + i * 74.25) +
+              ' C270 ' +
+              (39 + i * 74.25) +
+              ' 300 187.5 175 187.5'
+            return (
+              <g key={name}>
+                <path
+                  d={path}
+                  stroke={i === active ? '#61dec7' : '#aed4ff45'}
+                  strokeWidth={2}
+                  fill="none"
+                />
+                {i === active && (
+                  <path
+                    d={path}
+                    className="io-pulse"
+                    stroke="white"
+                    strokeWidth={3}
+                    fill="none"
+                    strokeLinecap="round"
+                    pathLength="100"
+                  />
+                )}
+              </g>
+            )
+          })}
+        </svg>
+        <div className="io-hub">
+          <ChartNoAxesCombined />
+          <b>Analytics</b>
+          <span>{apps[active][2]}</span>
         </div>
-        <div className="beam" />
-        {list.map(([name, icon], i) => {
-          const offset = ((i - (beat % 5) + 7) % 5) - 2
-          return (
-            <button
-              className="glass"
-              key={name}
-              style={{
-                left: 56 + offset ** 2 * 3 + '%',
-                top: 43 + offset * 23 + '%',
-                opacity: offset === 0 ? 1 : 0.46,
-              }}
-              onClick={() => {
-                B(i)
-                P(!pause)
-              }}
-            >
-              {icon}
-              <div>
-                API Integration
-                <br />
-                <small>{name}</small>
-              </div>
-            </button>
-          )
-        })}
+        {apps.map(([name, key], i) => (
+          <button
+            type="button"
+            key={name}
+            className="io-app"
+            aria-pressed={i === active}
+            style={{
+              top: 10.4 + i * 19.8 + '%',
+              left: (350 + Math.abs(2 - i) ** 2 * 10) / 6 + '%',
+            }}
+            onClick={() => {
+              play(false)
+              select(i)
+              onAction?.(name)
+            }}
+          >
+            {logo(key)}
+            {name}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="io-toggle"
+          aria-label={playing ? 'Pause' : 'Play'}
+          onClick={() => play(!playing)}
+        >
+          {playing ? <Pause size={14} /> : <Play size={14} />}
+        </button>
       </div>
     </div>
   )
 }
+const css = /* css */ `
+.integrations-orbit{container-type:inline-size;width:min(100%,650px);font:550 14px/1.4 system-ui,sans-serif;color:white;text-align:left}
+.io-stage{position:relative;aspect-ratio:1.6;border-radius:16px;isolation:isolate;background:radial-gradient(ellipse at 20% 50%,#14565e,transparent 55%),linear-gradient(130deg,#121c2c,#121922 80%);font-size:clamp(11px,2.65cqw,17px)}
+.io-stage:before{content:'';position:absolute;inset:0;background:radial-gradient(#9ddde02b .9px,transparent 1px) 0 0/18px 18px;z-index:-1}
+.io-stage>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.io-stage button,.io-hub{position:absolute;display:flex;align-items:center;gap:2cqw;border-radius:2.5cqw;padding:0 3cqw;box-sizing:border-box;transform:translateY(-50%);border:1px solid #919fac40;background:#192432;color:#d1dce8;font:inherit}
+.io-stage button{cursor:pointer;transition:background .3s,border-color .3s}
+.io-stage .io-app{width:30%;height:14.6%}
+.io-app img{width:4cqw;height:4cqw;object-fit:contain}
+.io-app:nth-of-type(4) img{filter:invert(1)}
+.io-stage button:hover,.io-stage button[aria-pressed=true]{background:#163c40;border-color:#60decb;color:#fff;box-shadow:0 0 25px #60decb18}
+.io-hub{top:50%;left:7%;flex-direction:column;width:25%;padding:3cqw 1cqw;gap:.5cqw;color:#ecffff;border-color:#69decd66;background:#0e2b31;box-shadow:0 8px 32px #0c182466,0 0 36px #70fff329}
+.io-hub svg{width:5cqw;height:5cqw;color:#61dec7;margin-bottom:1cqw}
+.io-hub span{font-size:.8em;color:#9ec9cf}
+.io-stage .io-toggle{left:3%;bottom:4%;transform:none;padding:7px;border-radius:50%}
+.io-pulse{stroke-dasharray:10 94;stroke-dashoffset:0}
+.io-stage[data-playing=true] .io-pulse{animation:io-stream 1.2s linear infinite}
+@keyframes io-stream{to{stroke-dashoffset:-104}}
+`

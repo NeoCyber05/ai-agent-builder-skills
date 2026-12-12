@@ -1,161 +1,4 @@
-System.register([],(function(e,t){"use strict";return{execute:(function(){e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState, useEffect } from 'react'
-import { Files, File } from 'lucide-react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
-function Meter({ v, color = '#46aaff' }) {
-  return (
-    <div
-      style={{
-        height: 5,
-        borderRadius: 10,
-        background: '#8883',
-        overflow: 'hidden',
-      }}
-    >
-      <div
-        style={{
-          background: color,
-          width: v + '%',
-          height: '100%',
-          transition: 'width .3s',
-        }}
-      />
-    </div>
-  )
-}
-export default function Dropzone({ onAction }) {
-  const [files, F] = useState([
-    { name: 'Q3 Report.pdf', size: 1540000, pct: 100 },
-    { name: 'Product Demo.mp4', size: 31e6, pct: 0 },
-  ])
-  const [drag, D] = useState(false)
-  const add = (ls) => {
-    const next = Array.from(ls).map((f) => ({
-      name: f.name,
-      size: f.size,
-      pct: 0,
-    }))
-    F((a) => [...a, ...next])
-    onAction?.(ls)
-  }
-  useEffect(() => {
-    if (!files.some((x) => x.pct < 100 && x.size <= 25e6)) return
-    const t = setTimeout(
-      () =>
-        F((prev) =>
-          prev.map((x) =>
-            x.size > 25e6 ? x : { ...x, pct: Math.min(100, x.pct + 8) },
-          ),
-        ),
-      160,
-    )
-    return () => clearTimeout(t)
-  }, [files])
-  return (
-    <div className="ex-dropzone" style={{ width: '100%', maxWidth: 450 }}>
-      <style>{\`.ex-dropzone{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-dropzone *{box-sizing:border-box;min-width:0}
-.ex-dropzone :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-dropzone :is(button,select,summary){cursor:pointer}
-.ex-dropzone button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-dropzone button:hover,.ex-dropzone button[aria-pressed=true]{background:#8883}
-.ex-dropzone button:disabled{opacity:.4;cursor:default}
-.ex-dropzone .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-dropzone .primary:hover{opacity:.84}
-.ex-dropzone .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-dropzone .r+.r{margin-top:9px}
-.ex-dropzone .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-dropzone .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-dropzone .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-dropzone .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-dropzone .tabs button[aria-pressed=true],.ex-dropzone .tabs button:hover{color:inherit;background:#8883}
-.ex-dropzone small,.ex-dropzone .quiet{color:var(--dim);font-weight:430}
-.ex-dropzone small{font-size:11.5px}
-.ex-dropzone .push{margin-left:auto}
-.ex-dropzone .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-dropzone hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-dropzone progress{accent-color:var(--blue)}
-.ex-dropzone :is(h2,h3,p){margin:0}
-.ex-dropzone button svg{flex:none}
-.ex-dropzone option{background:var(--plate)}
-@container(max-width:620px){.ex-dropzone .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-dropzone .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-dropzone *{animation:none!important;transition:none!important}}
-\`}</style>
-      <div className="box">
-        <label
-          style={{
-            display: 'grid',
-            placeItems: 'center',
-            gap: 8,
-            padding: 28,
-            border: '2px dashed #8885',
-            borderRadius: 12,
-            background: drag ? '#3baaff22' : '',
-            cursor: 'pointer',
-          }}
-          onDragOver={(e) => {
-            e.preventDefault()
-            D(true)
-          }}
-          onDragLeave={() => D(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            D(false)
-            add(e.dataTransfer.files)
-          }}
-        >
-          <Files size={28} />
-          <b>Drop files here or browse</b>
-          <small>Up to 25 MB each · local preview</small>
-          <input
-            style={{ width: '100%' }}
-            type="file"
-            multiple
-            onChange={(e) => add(e.target.files)}
-          />
-        </label>
-        {files.map((x, i) => (
-          <div key={i}>
-            <hr />
-            <Row>
-              <File size={17} />
-              <div>
-                {x.name}
-                <br />
-                <small>{(x.size / 1e6).toFixed(2)} MB</small>
-              </div>
-              <span className="push">
-                {x.size > 25e6
-                  ? 'Too large'
-                  : x.pct === 100
-                    ? '✓'
-                    : x.pct + '%'}
-              </span>
-              <button onClick={() => F(files.filter((_, j) => i !== j))}>
-                ×
-              </button>
-            </Row>
-            {x.size <= 25e6 && x.pct < 100 && <Meter v={x.pct} />}
-          </div>
-        ))}
-        <hr />
-        <Row>
-          {files.filter((x) => x.pct === 100).length} of {files.length} ready
-          <button className="push" onClick={() => F([])}>
-            Clear
-          </button>
-        </Row>
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+System.register([],(function(e,t){"use strict";return{execute:(function(){e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { ChartColumn } from 'lucide-react'
 function Row({ children, ...p }) {
@@ -309,7 +152,7 @@ const styles = \`.demo-extraction-review {
   margin: auto;
   color: #ededee;
   font:
-    500 10px/1.45 "Inter Variable",
+    500 12px/1.45 "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -416,6 +259,15 @@ const styles = \`.demo-extraction-review {
       display: none;
     }
   }
+& .node{overflow-wrap:anywhere} & button.node[aria-pressed=true]{background:#202f43;border-color:#347db6;color:#eef6ff}
+& .node{padding:10px}
+& .node .row{padding:6px 5px;gap:4px}
+& .node .row[aria-pressed=true]{background:#283949}
+& .node .tile{margin-top:9px}
+& .node .tile button{padding:2px 4px}
+& .node .tile p{margin:9px 0}
+@container(max-width:590px){& .mobile-stack{display:grid;grid-template-columns:1fr;gap:10px!important}& .mobile-stack>svg{display:none}}
+
 }
 \`
 function Tabs({ labels, value, onChange }) {
@@ -433,29 +285,105 @@ function Tabs({ labels, value, onChange }) {
     </div>
   )
 }
-function Wires({ paths }) {
+
+function Wires({ links, vertical = false }) {
+  const ref = React.useRef(null)
+  const [lines, setLines] = useState([])
+  React.useLayoutEffect(() => {
+    const frame = ref.current.parentElement
+    const nodes = Array.from(frame.querySelectorAll('[data-port]'))
+    function draw() {
+      const area = ref.current.getBoundingClientRect()
+      if (!area.width || !area.height) return
+      const sx = ref.current.clientWidth / area.width,
+        sy = ref.current.clientHeight / area.height
+      const bounds = new Map(
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return [
+            node.dataset.port,
+            {
+              left: (r.left - area.left) * sx,
+              right: (r.right - area.left) * sx,
+              top: (r.top - area.top) * sy,
+              bottom: (r.bottom - area.top) * sy,
+            },
+          ]
+        }),
+      )
+      const paths = []
+      for (const [from, to, color = '#449fea', caption = ''] of links) {
+        const a = bounds.get(String(from)),
+          b = bounds.get(String(to))
+        if (!a || !b) continue
+        const down = vertical || (b.top >= a.bottom && b.left < a.right)
+        const x = down ? (a.left + a.right) / 2 : a.right,
+          y = down ? a.bottom : (a.top + a.bottom) / 2
+        const X = down ? (b.left + b.right) / 2 : b.left,
+          Y = down ? b.top : (b.top + b.bottom) / 2
+        const mx = (x + X) / 2,
+          my = (y + Y) / 2
+        const d = down
+          ? 'M' + x + ' ' + y + ' V' + my + ' H' + X + ' V' + Y
+          : 'M' +
+            x +
+            ' ' +
+            y +
+            ' C' +
+            mx +
+            ' ' +
+            y +
+            ' ' +
+            mx +
+            ' ' +
+            Y +
+            ' ' +
+            X +
+            ' ' +
+            Y
+        paths.push({ x, y, X, Y, d, color, caption, mx, my })
+      }
+      setLines(paths)
+    }
+    draw()
+    const observer = new ResizeObserver(draw)
+    observer.observe(frame)
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [links, vertical])
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        zIndex: -1,
+        pointerEvents: 'none',
+        overflow: 'visible',
       }}
     >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={\`M\${x} \${y} C\${(x + X) / 2} \${y},\${(x + X) / 2} \${Y},\${X} \${Y}\`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
+      {lines.map(({ x, y, X, Y, d, color, caption, mx, my }, i) => (
+        <g key={i} stroke={color} strokeWidth="1.35" fill="#1c1d20">
+          <path d={d} fill="none" strokeLinejoin="round" />
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={X} cy={Y} r="2.5" />
+          {caption && (
+            <text
+              x={mx}
+              y={my + 3}
+              fontSize="10"
+              textAnchor="middle"
+              stroke="#1c1d20"
+              strokeWidth="5"
+              paintOrder="stroke"
+              fill={color}
+            >
+              {caption}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   )
@@ -528,18 +456,14 @@ export default function ExtractionReview() {
           style={{ gap: '6%', isolation: 'isolate', position: 'relative' }}
         >
           <Wires
-            paths={colors
-              .slice(0, 5)
-              .map((c, j) => [
-                30,
-                45 + j * 3,
-                37,
-                18 + j * 12,
-                c,
-                j === field ? 2 : 1,
-              ])}
+            links={[
+              ...colors
+                .slice(0, 5)
+                .map((c, i) => [7, i, i === field ? c : c + '88']),
+              [field, 8, colors[field]],
+            ]}
           />
-          <div className="grow node">
+          <div className="grow node" data-port={7}>
             <b>▣　Intercom</b>
             <small>　Input</small>
             <div className="tile">
@@ -568,6 +492,7 @@ export default function ExtractionReview() {
             {fields.map((x, j) => (
               <button
                 key={x}
+                data-port={j}
                 className="row wrap"
                 aria-pressed={field === j}
                 onClick={() => set(j)}
@@ -577,7 +502,7 @@ export default function ExtractionReview() {
               </button>
             ))}
           </div>
-          <div className="node grow stack">
+          <div className="node grow stack" data-port={8}>
             <small>{fields[field]}</small>
             <b>{values[field]}</b>Where it came from
             <div className="tile">
@@ -618,7 +543,7 @@ const styles = \`.demo-fallback-chain {
   margin: auto;
   color: #ededee;
   font:
-    500 11px/1.45 "Inter Variable",
+    500 12px/1.45 "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -709,6 +634,12 @@ const styles = \`.demo-fallback-chain {
       display: none;
     }
   }
+& .node{overflow-wrap:anywhere} & button.node[aria-pressed=true]{background:#202f43;border-color:#347db6;color:#eef6ff}
+& .panel{background:#191a1d}
+& .panel .tile{padding:12px}
+& .panel .tile[data-active=true]{border-color:#437cb4;background:#202b38}
+@container(max-width:460px){& .panel.row{display:grid;grid-template-columns:1fr;gap:12px!important}& .panel svg{display:none}}
+
 }
 \`
 function Bar({ value, color = '#419dfa', height = 6 }) {
@@ -732,29 +663,105 @@ function Bar({ value, color = '#419dfa', height = 6 }) {
     </div>
   )
 }
-function Wires({ paths }) {
+
+function Wires({ links, vertical = false }) {
+  const ref = React.useRef(null)
+  const [lines, setLines] = useState([])
+  React.useLayoutEffect(() => {
+    const frame = ref.current.parentElement
+    const nodes = Array.from(frame.querySelectorAll('[data-port]'))
+    function draw() {
+      const area = ref.current.getBoundingClientRect()
+      if (!area.width || !area.height) return
+      const sx = ref.current.clientWidth / area.width,
+        sy = ref.current.clientHeight / area.height
+      const bounds = new Map(
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return [
+            node.dataset.port,
+            {
+              left: (r.left - area.left) * sx,
+              right: (r.right - area.left) * sx,
+              top: (r.top - area.top) * sy,
+              bottom: (r.bottom - area.top) * sy,
+            },
+          ]
+        }),
+      )
+      const paths = []
+      for (const [from, to, color = '#449fea', caption = ''] of links) {
+        const a = bounds.get(String(from)),
+          b = bounds.get(String(to))
+        if (!a || !b) continue
+        const down = vertical || (b.top >= a.bottom && b.left < a.right)
+        const x = down ? (a.left + a.right) / 2 : a.right,
+          y = down ? a.bottom : (a.top + a.bottom) / 2
+        const X = down ? (b.left + b.right) / 2 : b.left,
+          Y = down ? b.top : (b.top + b.bottom) / 2
+        const mx = (x + X) / 2,
+          my = (y + Y) / 2
+        const d = down
+          ? 'M' + x + ' ' + y + ' V' + my + ' H' + X + ' V' + Y
+          : 'M' +
+            x +
+            ' ' +
+            y +
+            ' C' +
+            mx +
+            ' ' +
+            y +
+            ' ' +
+            mx +
+            ' ' +
+            Y +
+            ' ' +
+            X +
+            ' ' +
+            Y
+        paths.push({ x, y, X, Y, d, color, caption, mx, my })
+      }
+      setLines(paths)
+    }
+    draw()
+    const observer = new ResizeObserver(draw)
+    observer.observe(frame)
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [links, vertical])
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        zIndex: -1,
+        pointerEvents: 'none',
+        overflow: 'visible',
       }}
     >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={\`M\${x} \${y} C\${(x + X) / 2} \${y},\${(x + X) / 2} \${Y},\${X} \${Y}\`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
+      {lines.map(({ x, y, X, Y, d, color, caption, mx, my }, i) => (
+        <g key={i} stroke={color} strokeWidth="1.35" fill="#1c1d20">
+          <path d={d} fill="none" strokeLinejoin="round" />
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={X} cy={Y} r="2.5" />
+          {caption && (
+            <text
+              x={mx}
+              y={my + 3}
+              fontSize="10"
+              textAnchor="middle"
+              stroke="#1c1d20"
+              strokeWidth="5"
+              paintOrder="stroke"
+              fill={color}
+            >
+              {caption}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   )
@@ -796,32 +803,31 @@ export default function FallbackChain() {
           style={{ position: 'relative', isolation: 'isolate', gap: '7%' }}
         >
           <Wires
-            paths={[0, 1, 2, 3].flatMap((i) => [
+            links={[0, 1, 2, 3].flatMap((i) => [
               [
-                15,
-                50,
-                32,
-                15 + 23 * i,
+                4,
+                i,
                 i < Math.min(step, 2)
                   ? 'salmon'
                   : i === Math.min(step, 2)
                     ? '#48abff'
-                    : '#444',
+                    : '#46505e',
               ],
-              [
-                67,
-                15 + 23 * i,
-                86,
-                50,
-                i === 2 && step === 3 ? '#68db98' : '#444',
-              ],
+              [i, 5, i === 2 && step === 3 ? '#68db98' : '#46505e'],
             ])}
           />
-          <div className="tile wide">Request</div>
+          <div className="tile" data-port={4}>
+            Request
+          </div>
           <div className="grow stack">
             {['Claude Opus 5.5', 'GPT-6', 'Gemini 3.8 Pro', 'Grok 4'].map(
               (x, i) => (
-                <div key={x} className="tile stack">
+                <div
+                  key={x}
+                  className="tile stack"
+                  data-port={i}
+                  data-active={i === Math.min(step, 2)}
+                >
                   <b>{x}</b>
                   <small>
                     {i < step
@@ -840,7 +846,9 @@ export default function FallbackChain() {
               ),
             )}
           </div>
-          <div className="tile">{step === 3 ? 'Answered' : 'Response'}</div>
+          <div className="tile" data-port={5}>
+            {step === 3 ? 'Answered' : 'Response'}
+          </div>
         </div>
       </div>
     </div>
@@ -1245,7 +1253,16 @@ export default function FeedbackMemory() {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import {
+  MessageSquareText,
+  Database,
+  Mail,
+  Timer,
+  Plus,
+  Play,
+  Trash2,
+} from 'lucide-react'
 import React, { useState } from 'react'
 
 const styles = \`.demo-flow-builder {
@@ -1353,6 +1370,23 @@ const styles = \`.demo-flow-builder {
       display: none;
     }
   }
+& .grid{gap:7%;position:relative;padding-top:22px}
+& .grid::before{content:"";position:absolute;inset:0 23.25% auto;height:22px;border:1px solid #537496;border-bottom:none;border-radius:9px 9px 0 0}
+& .lane{display:flex;flex-direction:column;align-items:center;position:relative;min-width:0}
+& .lane strong{border-radius:24px;padding:4px 12px;background:#27394e;color:#83c8ff}
+& .lane .node{width:100%;padding:12px;transition:opacity .2s}
+& .lane .node input{font-weight:620;width:100%;padding:0}
+& .lane .node button{padding:4px;color:#9e9fa6}
+& .lane .node button:hover{color:#fa9787}
+& .lane .node .active{color:#68d99e}
+& .insert{height:41px;display:grid;place-items:center;background:linear-gradient(#496c97,#496c97) center/1px 100% no-repeat}
+& .insert button{display:grid;place-items:center;padding:3px;border:1px solid #4d6381;background:#1f252d;border-radius:50%;color:#80c3ff}
+& .insert button:hover{background:#265683}
+& .lane[data-active=false] .node{opacity:.66}
+& .lane[data-active=false] strong{background:#29292d;color:#afb1ba}
+& .strong{display:flex;align-items:center;gap:6px;padding:7px 12px}
+& .strong:hover{background:#cfe4ff;color:#111}
+@container(max-width:390px){& .lane .node{padding:7px}& .lane .row>svg{display:none}& .lane .node small{font-size:10px}& .grid{gap:4%}}
 }
 \`
 function Bar({ value, color = '#419dfa', height = 6 }) {
@@ -1376,71 +1410,122 @@ function Bar({ value, color = '#419dfa', height = 6 }) {
     </div>
   )
 }
+
 export default function FlowBuilder() {
-  const [steps, set] = useState([
-      ['Tell sales', 'Create deal'],
-      ['Send welcome email', 'Wait', 'Send tips email'],
-    ]),
-    [branch, toggle] = useState(1)
+  const [steps, setSteps] = useState([
+    ['Tell sales', 'Create deal'],
+    ['Send welcome email', 'Wait', 'Send tips email'],
+  ])
+  const [branch, choose] = useState(1),
+    [run, setRun] = useState(0)
+  const operations = [
+    ['Tell sales', MessageSquareText, 'Slack · #new-accounts'],
+    ['Create deal', Database, 'CRM · Inbound pipeline'],
+    ['Send welcome email', Mail, 'Gmail · From Flo'],
+    ['Wait', Timer, '2 days'],
+    ['Send tips email', Mail, 'Gmail · 3 quick wins'],
+  ]
+  function update(i, j, count, ...replacement) {
+    setSteps((prev) =>
+      prev.map((list, k) =>
+        i === k
+          ? [...list.slice(0, j), ...replacement, ...list.slice(j + count)]
+          : list,
+      ),
+    )
+  }
+  function insert(i, j) {
+    return (
+      <div className="insert">
+        <button
+          aria-label="Insert step"
+          onClick={() => update(i, j, 0, 'New step')}
+        >
+          <Plus size={13} />
+        </button>
+      </div>
+    )
+  }
   return (
     <div className="demo-flow-builder">
       <style>{styles}</style>
       <div className="stack">
         <div className="row">
           <b>Onboard new signups</b>
-          <small>{steps.flat().length + 3} steps</small>
-          <button className="strong end" onClick={() => toggle(1 - branch)}>
-            ▷ Run test
+          <small>{steps.flat().length} steps</small>
+          <button
+            className="strong end"
+            onClick={() => {
+              choose(1 - branch)
+              setRun(run + 1)
+            }}
+          >
+            <Play size={12} />
+            Run test
           </button>
         </div>
+        <div className="center" style={{ marginTop: 12 }}>
+          <small>Account type</small>
+        </div>
         <div className="grid">
-          {steps.map((items, i) => (
-            <div className="stack center" key={i}>
-              <span className="blue">{i ? 'Self-serve' : 'Enterprise'}</span>
-              {items.map((name, j) => (
-                <React.Fragment key={j}>
-                  <button
-                    onClick={() =>
-                      set(
-                        steps.map((list, k) =>
-                          k === i
-                            ? [
-                                ...list.slice(0, j),
-                                'New step',
-                                ...list.slice(j),
-                              ]
-                            : list,
-                        ),
-                      )
-                    }
-                  >
-                    ＋
-                  </button>
-                  <div
-                    className="node stack"
-                    style={{ opacity: branch === i ? 1 : 0.48 }}
-                  >
-                    <input
-                      aria-label="Step name"
-                      defaultValue={name}
-                      key={name}
-                    />
-                    <small>
-                      {i ? 'Gmail · from Flo' : 'Slack · #new-accounts'}　
-                      {branch === i ? '✓ Passed' : 'Skipped'}
-                    </small>
-                    <Bar value={branch === i ? 100 : 0} />
-                  </div>
-                </React.Fragment>
-              ))}
+          {steps.map((list, i) => (
+            <div key={i} className="lane" data-active={i === branch}>
+              <strong>{i ? 'Self-serve' : 'Enterprise'}</strong>
+              {list.map((name, j) => {
+                const [, Icon, detail] = operations.find(
+                  (x) => x[0] === name,
+                ) || [name, Mail, 'Custom step']
+                return (
+                  <React.Fragment key={j}>
+                    {insert(i, j)}
+                    <div className="node stack">
+                      <div className="row">
+                        <Icon size={16} color="#86b3e8" />
+                        <input
+                          value={name}
+                          aria-label="Step name"
+                          onChange={(e) => update(i, j, 1, e.target.value)}
+                        />
+                        <button
+                          aria-label={'Delete ' + name}
+                          onClick={() => update(i, j, 1)}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                      <small>{detail}</small>
+                      <div className="row">
+                        <small className={i === branch ? 'active' : ''}>
+                          {i === branch ? '✓ Passed' : 'Skipped'}
+                        </small>
+                        <div style={{ flex: 1 }}>
+                          <Bar value={i === branch ? 100 : 0} height={3} />
+                        </div>
+                        <small>
+                          {i === branch
+                            ? (0.6 + j * 0.1).toFixed(1) + 's'
+                            : '—'}
+                        </small>
+                      </div>
+                    </div>
+                  </React.Fragment>
+                )
+              })}
+              {insert(i, list.length)}
             </div>
           ))}
         </div>
+        {run > 0 && (
+          <small aria-live="polite">
+            Run {run} · {steps[branch].length} steps passed on{' '}
+            {branch ? 'Self-serve' : 'Enterprise'}
+          </small>
+        )}
       </div>
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 
 const styles = \`.demo-guardrail-funnel {
@@ -1679,6 +1764,238 @@ export default function GuardrailFunnel() {
               {allowed ? 'Revoke' : 'Allow once'}
             </button>
           )}
+        </div>
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+
+const styles = \`.demo-handoff-relay {
+  container-type: inline-size;
+  color-scheme: dark;
+  max-width: 455px;
+  width: 100%;
+  margin: auto;
+  color: #ededee;
+  font:
+    500 14px/1.45 "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  & * {
+    box-sizing: border-box;
+  }
+  & :is(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    border: 0;
+    background: transparent;
+    border-radius: 6px;
+    padding: 4px 7px;
+    min-width: 0;
+  }
+  & button {
+    text-align: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  & button:hover,
+  & button[aria-pressed="true"] {
+    background-color: #ffffff14;
+    color: white;
+  }
+  & button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  & small {
+    color: #a3a3aa;
+    font-size: 0.9em;
+  }
+  & b {
+    font-weight: 620;
+  }
+  & svg {
+    flex-shrink: 0;
+  }
+  & .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  & .end {
+    margin-left: auto;
+  }
+  & .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  & .panel {
+    border: 1px solid #2c2c30;
+    background: #1d1d1f;
+    border-radius: 13px;
+    padding: 14px;
+    box-shadow: 0 3px 8px #0001;
+  }
+  & .rule {
+    border-top: 1px solid #353539;
+    padding-top: 10px;
+    margin-top: 10px;
+  }
+  & .ok {
+    color: #68d79b;
+  }
+  & .center {
+    text-align: center;
+  }
+  & .node {
+    padding: 10px;
+    border: 1px solid #303034;
+    border-radius: 9px;
+    background: #1c1c1f;
+    box-shadow: 0 2px 3px #0002;
+  }
+
+  @container (max-width:460px) {
+    & .panel {
+      padding: 10px;
+    }
+    & .row {
+      gap: 5px;
+    }
+    & .mobile-stack {
+      grid-template-columns: 1fr;
+      display: grid;
+    }
+    & .wide {
+      display: none;
+    }
+  }
+}
+\`
+function Wires({ paths }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        zIndex: -1,
+      }}
+    >
+      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
+        <path
+          key={i}
+          d={\`M\${x} \${y} C\${(x + X) / 2} \${y},\${(x + X) / 2} \${Y},\${X} \${Y}\`}
+          vectorEffect="non-scaling-stroke"
+          stroke={color}
+          strokeWidth={width}
+          fill="none"
+        />
+      ))}
+    </svg>
+  )
+}
+function usePlayback(start, total, ms = 1000) {
+  const [step, setStep] = React.useState(start),
+    [playing, setPlaying] = React.useState(true)
+  React.useEffect(() => {
+    if (playing && step < total) {
+      const t = setTimeout(() => setStep(step + 1), ms)
+      return () => clearTimeout(t)
+    }
+  }, [step, playing, total, ms])
+  const control = (
+    <button
+      onClick={() => {
+        if (step === total) setStep(0)
+        setPlaying(step === total || !playing)
+      }}
+    >
+      {step === total ? 'Replay' : playing ? 'Pause' : 'Resume'}
+    </button>
+  )
+  return [step, control, setStep]
+}
+export default function HandoffRelay() {
+  const [step, control, set] = usePlayback(3, 4, 1800),
+    names = ['Triage', 'Researcher', 'Writer', 'Reviewer']
+  return (
+    <div className="demo-handoff-relay">
+      <style>{styles}</style>
+      <div className="panel stack">
+        <div className="row">
+          <b>Handoff Relay</b>
+          <small className="end">
+            {(step * 2.625).toFixed(1)}s　\${(0.0925 * step).toFixed(2)}
+          </small>
+          {control}
+        </div>
+        <small>Summarize churn drivers from Q2 tickets</small>
+        <div
+          className="row"
+          style={{
+            margin: '24px 0',
+            justifyContent: 'space-between',
+            position: 'relative',
+            isolation: 'isolate',
+          }}
+        >
+          <Wires paths={[[10, 24, 90, 24]]} />
+          {names.map((x, i) => (
+            <button
+              className="center"
+              key={x}
+              onClick={() => set(i)}
+              style={{ padding: 0, opacity: i > step ? 0.4 : 1 }}
+            >
+              <span
+                className="node"
+                style={{
+                  display: 'inline-block',
+                  fontSize: 20,
+                  color: ['#469bff', '#bf7bff', '#ff8e41', '#5fdd96'][i],
+                }}
+              >
+                ⠿
+              </span>
+              <div>{x}</div>
+              <small>{['Router', 'Analyst', 'Author', 'Approver'][i]}</small>
+            </button>
+          ))}
+        </div>
+        <div className="stack rule">
+          {[
+            'Read Q2 ticket sample',
+            'Grouped churn reasons',
+            'Draft v1 attached',
+            'Checking citations',
+            'Policy scan clean',
+            'Posting to #cx-insights',
+            'Reviewer signed off',
+          ]
+            .slice(Math.max(0, step - 2), step + 3)
+            .map((x, i) => (
+              <div className="row" key={x}>
+                <span className="ok">⠿</span>
+                {x}
+                <small className="end">
+                  {Math.max(0, step * 2.625 - (4 - i) * 0.6).toFixed(1)}s
+                </small>
+              </div>
+            ))}
         </div>
       </div>
     </div>

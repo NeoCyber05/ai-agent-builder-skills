@@ -1,244 +1,5 @@
 System.register([],(function(e,t){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
-import {
-  Sparkle,
-  Bot,
-  PanelsLeftBottom,
-  List,
-  MessageSquare,
-  Wrench,
-  Check,
-  AlertTriangle,
-  RotateCcw,
-  Ban,
-} from 'lucide-react'
-
-const initial = [
-  {
-    id: 1,
-    title: 'Migrate users table',
-    text: 'Split accounts and profiles. Staging checks passed.',
-    model: 'Opus 5.5',
-    time: '6m 14s',
-    messages: 9,
-    tools: 14,
-    status: 'waiting',
-    steps: [
-      'Mapped schema and relations',
-      'Prepared migration',
-      'Dry run passed on staging',
-      'Confirm production change',
-    ],
-  },
-  {
-    id: 2,
-    title: 'Clean up CRM contacts',
-    text: 'Review possible duplicates before merging records.',
-    model: 'Sonnet 4.6',
-    time: '2m',
-    messages: 2,
-    tools: 6,
-    status: 'failed',
-    steps: ['Imported contacts', 'Merge requires confirmation'],
-  },
-  {
-    id: 3,
-    title: 'Review PR #482',
-    text: 'Checking billing webhooks and running the test suite.',
-    model: 'Opus 5.5',
-    time: '3m 42s',
-    messages: 12,
-    tools: 21,
-    status: 'running',
-    steps: ['Fetched pull request', 'Running unit tests'],
-  },
-  {
-    id: 4,
-    title: 'Release notes v2.4',
-    text: 'Grouping merged changes by feature and owner.',
-    model: 'Sonnet 4.6',
-    time: '1m 8s',
-    messages: 4,
-    tools: 5,
-    status: 'running',
-    steps: ['Loaded release history', 'Grouping changes'],
-  },
-  {
-    id: 5,
-    title: 'Weekly metrics digest',
-    text: 'Combined metrics from three dashboards into one summary.',
-    model: 'Haiku 4.5',
-    time: '18s',
-    messages: 1,
-    tools: 8,
-    status: 'done',
-    steps: ['Read dashboards', 'Generated summary'],
-  },
-]
-const columns = ['Needs you', 'Running', 'Done']
-const group = (status) =>
-  ['waiting', 'failed'].includes(status) ? 0 : status === 'running' ? 1 : 2
-const icons = {
-  waiting: AlertTriangle,
-  failed: AlertTriangle,
-  running: Sparkle,
-  done: Check,
-  rejected: Ban,
-}
-const colors = {
-  waiting: '#f1b353',
-  failed: '#e06452',
-  running: '#60afff',
-  done: '#55bf8d',
-  rejected: '#aaa',
-}
-
-export default function AgentInbox({ initialTasks = initial, onAction }) {
-  const [tasks, set] = useState(initialTasks)
-  const [board, layout] = useState(true)
-  const [expanded, toggle] = useState(tasks[0]?.id)
-  function change(task, status) {
-    set((prev) => prev.map((t) => (t.id === task.id ? { ...t, status } : t)))
-    toggle(null)
-    onAction?.(task.id, status)
-  }
-  return (
-    <div className="inbox-example">
-      <style>{\`
- .inbox-example{color:light-dark(#17171b,#edecef);width:100%;font:500 12px/1.4 'Inter Variable',sans-serif;container-type:inline-size;--quiet:light-dark(#636366,#98989d);--base:light-dark(#eeeef1,#19191b);--surface:light-dark(white,#202022)}
- .inbox-example *{box-sizing:border-box}
- .inbox-example :is(header,footer){padding:0;height:auto}
- .inbox-example .ix-row,.inbox-example button{display:flex;align-items:center;gap:6px}
- .inbox-example button{border:none;background:none;color:inherit;font:inherit;cursor:pointer;padding:5px 8px;border-radius:6px}
- .inbox-example button:hover{filter:brightness(1.2);text-decoration:underline}
- .inbox-example .ix-toggle{padding:3px;background:var(--base);border-radius:9px;gap:0;color:var(--quiet)}
- .inbox-example button[aria-pressed=true]{background:var(--surface);color:light-dark(#17171b,#eee)}
- .inbox-example .ix-cols{display:grid;gap:8px;align-items:start}
- .inbox-example .ix-board{grid-template-columns:repeat(3,minmax(0,1fr))}
- .inbox-example .ix-lane{padding:5px;border-radius:11px;background:var(--base);min-width:0}
- .inbox-example .ix-label{padding:6px 8px;letter-spacing:1px;font-size:10px;text-transform:uppercase;color:var(--quiet)}
- .inbox-example .ix-count{background:#8882;padding:0 5px;border-radius:5px;margin-left:auto}
- .inbox-example .ix-item{background:var(--surface);border-radius:9px;box-shadow:0 1px 3px #0002;overflow-wrap:anywhere}
- .inbox-example .ix-item+.ix-item{margin-top:5px}
- .inbox-example button.ix-summary{padding:11px;display:block;width:100%;text-align:left}
- .inbox-example .ix-desc{margin:6px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--quiet);font-weight:430}
- .inbox-example .ix-meta{color:var(--quiet);font-size:11px;gap:4px}
- .inbox-example .ix-history{padding:10px 12px;border-top:1px solid #8882;color:var(--quiet)}
- .inbox-example ol{padding-left:17px;line-height:1.5}
- .inbox-example li{color:inherit;line-height:1.5}
- .inbox-example .ix-primary{background:light-dark(#222,#eee);color:light-dark(white,#181818)}
- @container(max-width:545px){.inbox-example .ix-board{grid-template-columns:1fr}.inbox-example .ix-crumb{display:none}}
- \`}</style>
-      <div
-        className="ix-row"
-        style={{ justifyContent: 'space-between', marginBottom: 16 }}
-      >
-        <div>
-          <span className="ix-crumb" style={{ color: 'var(--quiet)' }}>
-            Agents　/　
-          </span>
-          Agent Inbox
-        </div>
-        <div className="ix-row ix-toggle">
-          <button aria-pressed={board} onClick={() => layout(true)}>
-            <PanelsLeftBottom size={13} />
-            Board
-          </button>
-          <button aria-pressed={!board} onClick={() => layout(false)}>
-            <List size={13} />
-            List
-          </button>
-        </div>
-      </div>
-      <div className={'ix-cols ' + (board ? 'ix-board' : '')}>
-        {columns.map((name, n) => {
-          const entries = tasks.filter((t) => group(t.status) === n)
-          return (
-            <div key={name} className="ix-lane">
-              <div className="ix-row ix-label">
-                <Sparkle size={11} fill="#4ea5d7" color="#4ea5d7" />
-                {name}
-                <span className="ix-count">{entries.length}</span>
-              </div>
-              {entries.map((t) => {
-                const Icon = icons[t.status]
-                return (
-                  <div className="ix-item" key={t.id}>
-                    <button
-                      type="button"
-                      className="ix-summary"
-                      aria-expanded={expanded === t.id}
-                      onClick={() => toggle(expanded === t.id ? null : t.id)}
-                    >
-                      <span className="ix-row">
-                        <Bot size={15} color="#bc90f7" />
-                        {t.title}
-                      </span>
-                      <span className="ix-desc">{t.text}</span>
-                      <span className="ix-row ix-meta">
-                        <Icon size={12} color={colors[t.status]} />
-                        {t.status === 'running' ? t.time : t.status}
-                        <span style={{ flex: 1 }} />
-                        <MessageSquare size={12} />
-                        {t.messages}
-                        <Wrench size={12} />
-                        {t.tools}
-                      </span>
-                    </button>
-                    {expanded === t.id && (
-                      <div className="ix-history">
-                        {t.model}
-                        <ol>
-                          {t.steps.map((step) => (
-                            <li key={step}>{step}</li>
-                          ))}
-                        </ol>
-                        <div
-                          className="ix-row"
-                          style={{ justifyContent: 'flex-end' }}
-                        >
-                          {t.status === 'waiting' && (
-                            <>
-                              <button onClick={() => change(t, 'rejected')}>
-                                Reject
-                              </button>
-                              <button
-                                className="ix-primary"
-                                onClick={() => change(t, 'running')}
-                              >
-                                Approve
-                              </button>
-                            </>
-                          )}
-                          {t.status === 'failed' && (
-                            <button
-                              className="ix-primary"
-                              onClick={() => change(t, 'running')}
-                            >
-                              <RotateCcw size={12} />
-                              Retry
-                            </button>
-                          )}
-                          {t.status === 'running' && (
-                            <button onClick={() => change(t, 'done')}>
-                              Mark done
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
 import { GitBranch } from 'lucide-react'
 const colors = [
   '#44adff',
@@ -478,7 +239,7 @@ const styles = /* css */ \`.local-agent-issue-stack {
   }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { X } from 'lucide-react'
 const colors = [
@@ -794,7 +555,7 @@ const styles = /* css */ \`.local-agent-lanes {
   }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { Grid3X3 } from 'lucide-react'
 const marks = {
@@ -949,7 +710,7 @@ export default function AgentLedger({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { X } from 'lucide-react'
 const colors = [
@@ -1418,7 +1179,7 @@ const styles = /* css */ \`.local-agent-loop {
   }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { X } from 'lucide-react'
 const colors = [
@@ -1866,220 +1627,433 @@ const styles = /* css */ \`.local-agent-mailroom {
       font-size: 0.94em;
     }
   }
+  @container (max-width: 590px) {
+    .surface { font-size: 11.5px; }
+    .head { flex-wrap:wrap; }
+    .diagram { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75em; height:auto; }
+    .diagram .edges { display:none; }
+    .diagram .node { position:static; transform:none; width:100% !important; font-size:inherit; padding:.8em; border-top:2px solid #344a64; }
+    .diagram .node .line { flex-wrap:wrap; }
+    .diagram .node .line .fill { flex-basis:60%; }
+    .diagram .node .desc { height:auto; }
+    .diagram .node .chip { font-size:.91em; }
+
+  }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+
 import React, { useState } from 'react'
-import { Grid3X3 } from 'lucide-react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
+import { X, Grid2X2 } from 'lucide-react'
+
+const stations = [
+  ['Question', 0, 0],
+  ['Search', 1, 0],
+  ['Read docs', 2, 0],
+  ['Write fix', 3, 1, 'under'],
+  ['Brief', 0, 2, 'under'],
+  ['Split work', 1, 2, 'before'],
+  ['Track', 3, 2, 'under'],
+  ['Review', 5, 2, 'after'],
+  ['Branch', 2, 1],
+  ['Tests', 4, 1],
+  ['Draft notes', 2, 3, 'under'],
+  ['Screenshots', 3, 3, 'under'],
+  ['Proofread', 4, 3, 'right'],
+  ['Help article', 5, 4, 'under'],
+  ['Translate', 6, 4, 'under'],
+  ['Publish docs', 7, 4, 'under'],
+  ['E2E tests', 7, 3, 'under'],
+  ['Load test', 8, 3, 'under'],
+  ['Sign-off', 8, 2, 'right'],
+  ['Staging', 6, 2, 'under'],
+  ['Production', 9, 1],
+]
+const routes = [
+  ['Planner', '#589aff', [4, 5, 6, 7, 19, 18, 20]],
+  ['Coder', '#b06eff', [5, 8, 3, 9, 7]],
+  ['Writer', '#21cdb7', [5, 10, 11, 12, 7]],
+  ['Researcher', '#ff9f39', [0, 1, 2, 3]],
+  ['QA', '#ff559d', [7, 16, 17, 18]],
+  ['Support', '#8994ff', [12, 13, 14, 15]],
+]
+const point = ([, x, y]) => [6.35 + 9.7 * x, 8 + 20.6 * y]
+const pending = new Set([17, 18, 19, 20])
+
 export default function AgentMetroMap({ onAction }) {
-  const colors = [
-    '#519bff',
-    '#9765ef',
-    '#ed5095',
-    '#ed9b32',
-    '#18c6b0',
-    '#929195',
-  ]
-  const [at, A] = useState(-1)
-  const pick = (i) => {
-    A(i === at ? -1 : i)
+  const [route, select] = useState(-1)
+  const [stop, inspect] = useState(-1)
+  function choose(i) {
+    select(i === route ? -1 : i)
+    inspect(-1)
     onAction?.(i)
   }
-  const columns = [
-      ['Question', '', 'Brief'],
-      ['Search', '', 'Split work'],
-      ['Read docs', 'Results', '', 'Draft notes'],
-      ['', 'Write fix', 'Trace', 'Screenshots'],
-      ['', 'Tests', '', 'Proofread'],
-      ['', '', 'Review', '', 'Help article'],
-      ['', '', 'Staging', 'E2E tests', 'Translate'],
-      ['', '', 'Sign-off', 'Load test', 'Publish docs'],
-      ['', 'Production'],
-    ],
-    edges = [
-      [0, 0, 1, 0, 3],
-      [1, 0, 2, 0, 3],
-      [2, 0, 3, 1, 3],
-      [0, 2, 1, 2, 0],
-      [1, 2, 3, 2, 0],
-      [3, 2, 5, 2, 0],
-      [1, 2, 2, 1, 1],
-      [2, 1, 4, 1, 1],
-      [4, 1, 5, 2, 1],
-      [1, 2, 2, 3, 2],
-      [2, 3, 4, 3, 2],
-      [4, 3, 5, 2, 2],
-      [4, 3, 5, 4, 0],
-      [5, 4, 7, 4, 0],
-      [5, 2, 6, 3, 4],
-      [6, 3, 7, 3, 4],
-      [7, 3, 7, 2, 4],
-      [5, 2, 7, 2, 0],
-      [7, 2, 8, 1, 0],
-    ],
-    names = ['Planner', 'Coder', 'Writer', 'Research', 'QA']
-  const pos = (col, row) => [
-    95 + (col * 570) / (columns.length - 1),
-    36 + row * 73,
-  ]
-  const active = (x, y) => x * 10 + y
-  const related = ([x, y, a, b, c]) => at < 0 || c === at
-
+  const visible = (i) =>
+    route < 0 ? stop < 0 || routes[i][2].includes(stop) : route === i
   return (
-    <div
-      className="ex-agent-metro-map"
-      style={{ width: '100%', maxWidth: 810 }}
-    >
-      <style>{\`.ex-agent-metro-map{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-agent-metro-map *{box-sizing:border-box;min-width:0}
-.ex-agent-metro-map :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-agent-metro-map :is(button,select,summary){cursor:pointer}
-.ex-agent-metro-map button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-agent-metro-map button:hover,.ex-agent-metro-map button[aria-pressed=true]{background:#8883}
-.ex-agent-metro-map button:disabled{opacity:.4;cursor:default}
-.ex-agent-metro-map .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-agent-metro-map .primary:hover{opacity:.84}
-.ex-agent-metro-map .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-agent-metro-map .r+.r{margin-top:9px}
-.ex-agent-metro-map .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-agent-metro-map .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-agent-metro-map .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-agent-metro-map .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-agent-metro-map .tabs button[aria-pressed=true],.ex-agent-metro-map .tabs button:hover{color:inherit;background:#8883}
-.ex-agent-metro-map small,.ex-agent-metro-map .quiet{color:var(--dim);font-weight:430}
-.ex-agent-metro-map small{font-size:11.5px}
-.ex-agent-metro-map .push{margin-left:auto}
-.ex-agent-metro-map .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-agent-metro-map hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-agent-metro-map progress{accent-color:var(--blue)}
-.ex-agent-metro-map :is(h2,h3,p){margin:0}
-.ex-agent-metro-map button svg{flex:none}
-.ex-agent-metro-map option{background:var(--plate)}
-@container(max-width:620px){.ex-agent-metro-map .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-agent-metro-map .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-agent-metro-map .train{display:none}.ex-agent-metro-map *{animation:none!important;transition:none!important}}
-.ex-agent-metro-map .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-agent-metro-map .line+.line{border-top:1px solid var(--line)}.ex-agent-metro-map button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-agent-metro-map .strip{overflow:auto}.ex-agent-metro-map .dot{width:7px;height:7px;border-radius:2px;flex:none}\`}</style>
-      <div className="box">
-        <Row>
-          <Grid3X3 size={14} color="#389bf8" />
+    <div className="diagram-metro-map">
+      <style>{styles}</style>
+      <div className="board">
+        <div className="title">
           <b>Ship v2.4</b>
-          <span className="push" />
-          {names.map((s, i) => (
-            <button
-              style={{ color: colors[i], padding: 4, fontSize: 11 }}
-              key={s}
-              onClick={() => pick(i)}
-            >
-              {s}
-            </button>
-          ))}
-        </Row>
-        <hr />
-        <div className="strip">
-          <div
-            style={{
-              position: 'relative',
-              width: 760,
-              height: 405,
-              margin: 'auto',
-            }}
+          <div className="choices push">
+            {routes.map(([name, color], i) => (
+              <button
+                type="button"
+                key={name}
+                onClick={() => choose(i)}
+                aria-pressed={i === route}
+              >
+                <i style={{ background: color }} />
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="scene">
+          <svg
+            className="wires"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
           >
-            <svg width={760} height={405}>
-              {edges.map(([x, y, a, b, c, w], i) => {
-                const [l, t] = pos(x, y),
-                  [r, d] = pos(a, b)
-                const route = 'M' + l + ' ' + t + ' L' + r + ' ' + d
+            {routes.map(([, color, path], i) =>
+              path.slice(1).map((next, k) => {
+                const [x, y] = point(stations[path[k]]),
+                  [nx, ny] = point(stations[next])
+                const d =
+                  'M' +
+                  x +
+                  ' ' +
+                  y +
+                  (next === 16 ? 'L 63.8 68.5 Q 65 69.8 66 69.8 ' : '') +
+                  'L' +
+                  nx +
+                  ' ' +
+                  ny
                 return (
-                  <g key={i}>
-                    <path
-                      fill="none"
-                      stroke={colors[c]}
-                      strokeWidth={w || 2}
-                      opacity={related(edges[i]) ? 1 : 0.09}
-                      d={route}
-                    />
-                    {related(edges[i]) && [1, 4, 7, 10, 15].includes(i) && (
-                      <circle
-                        className="train"
-                        r="4.5"
-                        fill={colors[c]}
-                        stroke="var(--plate)"
-                      >
-                        <animateMotion
-                          dur="3s"
-                          repeatCount="indefinite"
-                          path={route}
-                        />
-                      </circle>
-                    )}
-                  </g>
-                )
-              })}
-            </svg>
-            {columns.map((col, x) =>
-              col.map((s, y) => {
-                if (!s) return null
-                const [left, top] = pos(x, y)
-                const name = s
-                return (
-                  <button
-                    key={active(x, y)}
-                    style={{
-                      position: 'absolute',
-                      left,
-                      top,
-                      transform: 'translate(-50%,-50%)',
-                      borderRadius: '50%',
-                      width: 12,
-                      height: 12,
-                      padding: 0,
-                      border: '2px solid var(--blue)',
-                      background: 'var(--plate)',
-                      outline:
-                        at === active(x, y) ? '2px solid var(--blue)' : '',
-                    }}
-                    onClick={() =>
-                      pick(
-                        edges.find(
-                          (e) =>
-                            (e[0] === x && e[1] === y) ||
-                            (e[2] === x && e[3] === y),
-                        )?.[4] ?? 0,
-                      )
-                    }
-                  >
-                    <small
-                      style={{
-                        position: 'absolute',
-                        top: y % 2 ? 14 : -24,
-                        whiteSpace: 'nowrap',
-                        color: 'inherit',
-                      }}
-                    >
-                      {name}
-                    </small>
-                  </button>
+                  <path
+                    key={i + '-' + k}
+                    d={d}
+                    stroke={color}
+                    opacity={!visible(i) ? 0.1 : pending.has(next) ? 0.29 : 1}
+                    fill="none"
+                    vectorEffect="non-scaling-stroke"
+                    strokeWidth={route === i ? 2.75 : 1.65}
+                  />
                 )
               }),
             )}
-          </div>
+          </svg>
+          {stations.map((station, i) => {
+            const [name, , , position = 'above'] = station
+            const [x, y] = point(station)
+            const owners = routes.filter(
+              (r, j) => r[2].includes(i) && visible(j),
+            )
+            const color = owners.length === 1 ? owners[0][1] : '#bcc4d1'
+            return (
+              <button
+                type="button"
+                key={name}
+                className={'stop ' + position}
+                aria-pressed={stop === i}
+                onClick={() => {
+                  inspect(stop === i ? -1 : i)
+                  select(-1)
+                  onAction?.(name)
+                }}
+                style={{
+                  left: x + '%',
+                  top: y + '%',
+                  opacity: !owners.length
+                    ? 0.24
+                    : pending.has(i) && i !== stop
+                      ? 0.56
+                      : 1,
+                  '--accent': color,
+                }}
+              >
+                {i === 7 || i === 16 ? (
+                  <Grid2X2
+                    size="1.4em"
+                    color={i === 7 ? '#6eaaff' : '#ed609d'}
+                  />
+                ) : (
+                  <i />
+                )}
+                <span>{name}</span>
+              </button>
+            )
+          })}
         </div>
-        <small>
-          {at < 0
-            ? 'Select a route'
-            : names[at] + ' · ' + edges.filter(related).length + ' connections'}
-        </small>
+        {(route >= 0 || stop >= 0) && (
+          <div className="summary" role="status">
+            {stop >= 0 ? (
+              <span>
+                <b>{stations[stop][0]}</b> ·{' '}
+                {routes
+                  .filter((r) => r[2].includes(stop))
+                  .map((r) => r[0])
+                  .join(', ')}{' '}
+                ·{' '}
+                {pending.has(stop)
+                  ? 'Scheduled'
+                  : [7, 16].includes(stop)
+                    ? 'Working'
+                    : 'Complete'}
+              </span>
+            ) : (
+              <span>
+                <b>{routes[route][0]}</b> ·{' '}
+                {routes[route][2].map((i) => stations[i][0]).join(' → ')}
+              </span>
+            )}
+            <button
+              type="button"
+              aria-label="Show all routes"
+              onClick={() => {
+                inspect(-1)
+                select(-1)
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+const styles = /* css */ \`.diagram-metro-map {
+  width: 100%;
+  max-width: 730px;
+  margin: auto;
+  container-type: inline-size;
+  --bg: #1d1d20;
+  --dim: #a2a2aa;
+  --fg: #f0f0f3;
+  --line: #37373e;
+  --blue: #65baff;
+  color: var(--fg);
+  font:
+    500 12px/1.4 "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  text-align: left;
+  * {
+    box-sizing: border-box;
+  }
+  .board {
+    background: var(--bg);
+    border: 1px solid #29292d;
+    padding: 1.45em;
+    border-radius: 14px;
+  }
+  .title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65em;
+    margin-bottom: 1em;
+  }
+  .push {
+    margin-left: auto;
+  }
+  b {
+    font-weight: 620;
+  }
+  small {
+    font-size: 0.92em;
+    color: var(--dim);
+  }
+  button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    border-radius: 0.55em;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    padding-top: 0.8em;
+    border-top: 1px solid var(--line);
+    margin-top: 1em;
+    color: #c6c6ce;
+  }
+  .summary button {
+    margin-left: auto;
+    display: flex;
+  }
+  .summary b {
+    color: var(--fg);
+  }
+  .scene {
+    position: relative;
+  }
+  .wires {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+  @container (max-width:480px) {
+    .board {
+      padding: 1em;
+      font-size: 11px;
+    }
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38em;
+  }
+  .choices button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.42em 0.68em;
+    background: #29292d;
+    font-size: 0.94em;
+  }
+  .choices button:hover,
+  .choices button[aria-pressed="true"] {
+    background: #3a3a41;
+  }
+  .choices i {
+    width: 1em;
+    height: 2px;
+  }
+  .scene {
+    height: clamp(300px, 53cqw, 400px);
+    margin-top: 2em;
+    font-size: clamp(10px, 1.58cqw, 11.5px);
+  }
+  .stop {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    transition: opacity 0.2s;
+  }
+  .stop i {
+    width: 0.86em;
+    height: 0.86em;
+    border-radius: 50%;
+    border: 1.6px solid var(--accent);
+    background: #222228;
+  }
+  .stop svg {
+    padding: 2px;
+    background: #2c2c34;
+    border-radius: 0.35em;
+  }
+  .stop span {
+    position: absolute;
+    white-space: nowrap;
+    bottom: 100%;
+    line-height: 1.22;
+  }
+  .stop.under span {
+    top: 100%;
+    bottom: auto;
+  }
+  .stop.before span {
+    right: 50%;
+  }
+  .stop.after span {
+    left: 85%;
+  }
+  .stop.right span {
+    left: 100%;
+    bottom: auto;
+  }
+  .stop:hover i,
+  .stop[aria-pressed="true"] i {
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .stop:hover span,
+  .stop[aria-pressed="true"] span {
+    color: var(--accent);
+  }
+  @container (max-width:620px) {
+    .choices {
+      margin: 0;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .scene {
+      margin-top: 1em;
+      height: 340px; margin-bottom: 1.2em;
+    }
+    .stop span {
+      white-space: normal;
+      width: 6em;
+    }
+    .stop.under span,
+    .stop.above span {
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .stop:nth-of-type(12) span,
+    .stop:nth-of-type(15) span {
+      top: 4.15em;
+    }
+    .stop:nth-of-type(2) span {
+      top: 100%;
+      bottom: auto;
+    }
+    .stop:nth-of-type(18) span {
+      top: auto;
+      bottom: 100%;
+    }
+    .stop:nth-of-type(21) span {
+      right: -0.25em;
+      left: auto;
+      transform: none;
+      text-align: right;
+    }
+    .stop.right span {
+      width: 5em;
+      text-align: left;
+    }
+    .stop:nth-of-type(1) span,
+    .stop:nth-of-type(5) span {width:max-content}
+    .stop:nth-of-type(13) span {bottom:100%;left:15%;width:max-content}
+    .stop:nth-of-type(14) span { left:25% } .stop:nth-of-type(16) span{left:75%}.stop:nth-of-type(19) span {
+      left: 65%;
+      width: max-content;
+      bottom: 100%;
+    }
+    .stop:nth-of-type(6) span {
+      right: 0;
+    }
+  }
+}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { ChevronsUpDown, GitBranch, Terminal, FileText } from 'lucide-react'
 const colors = [
@@ -2376,6 +2350,482 @@ const styles = /* css */ \`.local-agent-monitor {
   .surface {
     border: 1px solid #303034;
     box-shadow: 0 12px 24px #0003;
+  }
+}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { X, Bot } from 'lucide-react'
+const colors = [
+  '#44adff',
+  '#b282ff',
+  '#f451a5',
+  '#ffad4f',
+  '#3bcbba',
+  '#65d593',
+  '#f77961',
+  '#8e97ff',
+]
+function Dot({ i = 0 }) {
+  return <span className="mark" style={{ color: colors[i % colors.length] }} />
+}
+function Detail({ children, close }) {
+  return (
+    <div className="foot line" role="status">
+      <span className="fill">{children}</span>
+      <button type="button" aria-label="Close details" onClick={close}>
+        <X size="1.2em" />
+      </button>
+    </div>
+  )
+}
+const rows = [
+  {
+    name: 'Lena Hoffmann',
+    model: 'Operations lead',
+    description: 'Leads 2 people',
+    status: '',
+    x: 50,
+    y: 13,
+    width: 25,
+    info: 'Noah Bennett and Mara Lindqvist report to Lena',
+  },
+  {
+    name: 'Noah Bennett',
+    model: 'Support lead',
+    description: 'Owns 2 agents',
+    status: '',
+    x: 24,
+    y: 39,
+    width: 24,
+    info: 'Triage and Refunds escalate to Noah',
+  },
+  {
+    name: 'Mara Lindqvist',
+    model: 'Engineering lead',
+    description: 'Owns 3 agents',
+    status: '',
+    x: 75,
+    y: 39,
+    width: 25,
+    info: 'Code review, Test runner and Docs writer',
+  },
+  {
+    name: 'Triage',
+    model: 'Haiku 4.5',
+    description: 'Working',
+    status: '',
+    x: 12,
+    y: 66,
+    width: 23,
+    info: 'Sorting new customer tickets',
+  },
+  {
+    name: 'Refunds',
+    model: 'Sonnet 4.5',
+    description: 'Working',
+    status: '',
+    x: 38,
+    y: 66,
+    width: 23,
+    info: 'Reviewing refund requests',
+  },
+  {
+    name: 'Code review',
+    model: 'GPT-5',
+    description: 'Working',
+    status: '',
+    x: 75,
+    y: 66,
+    width: 24,
+    info: 'Checking recent changes',
+  },
+  {
+    name: 'Test runner',
+    model: 'Gemini 2.5',
+    description: 'Working',
+    status: '',
+    x: 62,
+    y: 91,
+    width: 23,
+    info: 'Testing checkout changes',
+  },
+  {
+    name: 'Docs writer',
+    model: 'Sonnet 4.5',
+    description: 'Idle',
+    status: '',
+    x: 88,
+    y: 91,
+    width: 23,
+    info: 'Waiting for tests to pass',
+  },
+]
+const links = [
+  [0, 1],
+  [0, 2],
+  [1, 3],
+  [1, 4],
+  [2, 5],
+  [5, 6],
+  [5, 7],
+]
+
+export default function AgentOrgChart() {
+  const [selected, select] = useState(-1)
+  return (
+    <div className="local-agent-org-chart">
+      <style>{styles}</style>
+      <div className="surface">
+        <div className="line head">
+          <b>Operations</b>
+          <small className="end">3 people · 4/5 working</small>
+        </div>
+
+        <div className="diagram">
+          <svg
+            aria-hidden="true"
+            className="edges"
+            width="100%"
+            height="100%"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            {links.map(([a, b, c = 0], j) => {
+              const p = rows[a],
+                q = rows[b],
+                mid = (p.y + q.y) / 2,
+                side = (p.x + q.x) / 2
+              const d =
+                Math.abs(p.y - q.y) > 20
+                  ? 'M' + p.x + ' ' + p.y + ' V' + mid + ' H' + q.x + ' V' + q.y
+                  : 'M' +
+                    p.x +
+                    ' ' +
+                    p.y +
+                    ' H' +
+                    side +
+                    ' V' +
+                    q.y +
+                    ' H' +
+                    q.x
+              return (
+                <path
+                  key={j}
+                  d={d}
+                  fill="none"
+                  stroke={
+                    selected === a || selected === b
+                      ? colors[c % 8]
+                      : selected < 0
+                        ? colors[c % 8] + '77'
+                        : '#343438'
+                  }
+                  vectorEffect="non-scaling-stroke"
+                  strokeWidth={selected === a || selected === b ? 1.5 : 0.8}
+                  strokeLinejoin="round"
+                />
+              )
+            })}
+          </svg>
+          {rows.map(({ name, model, description, status, x, y, width }, i) => (
+            <button
+              type="button"
+              className="node"
+              key={i}
+              style={{ left: x + '%', top: y + '%', width: width + '%' }}
+              onClick={() => {
+                select(selected === i ? -1 : i)
+              }}
+              aria-pressed={selected === i}
+            >
+              <div className="line panel">
+                <span
+                  className="avatar"
+                  style={{ background: colors[i] + '44' }}
+                >
+                  {i < 3 ? (
+                    name
+                      .split(' ')
+                      .map((s) => s[0])
+                      .join('')
+                  ) : (
+                    <Bot size="1.2em" />
+                  )}
+                </span>
+                <span>
+                  <b>{name}</b>
+                  <small>{model}</small>
+                </span>
+              </div>
+              <div className="line">
+                <Dot i={i + 1} />
+                <Dot i={i + 2} />
+                <small className="end">{description}</small>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {selected >= 0 && (
+          <Detail close={() => select(-1)}>
+            <b>{rows[selected].name}</b> ·{' '}
+            {rows[selected].info ||
+              rows[selected].description ||
+              rows[selected].model}{' '}
+          </Detail>
+        )}
+      </div>
+    </div>
+  )
+}
+const styles = /* css */ \`.local-agent-org-chart {
+  width: 100%;
+  max-width: 746px;
+  margin: auto;
+  container-type: inline-size;
+  font:
+    500 12px/1.4 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.022em;
+  color: #ececef;
+  color-scheme: dark;
+  text-align: left;
+  --line: #343438;
+  --shade: #2b2b2e;
+  --gray: #a0a0a6;
+  --blue: #57b3ff;
+  --green: #64d991;
+  --orange: #ffb347;
+  --red: #f37077;
+  * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  .surface {
+    background: #1d1d20;
+    border-radius: 1em;
+    padding: 1em;
+    border: 1px solid #29292d;
+    overflow-wrap: anywhere;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border: none;
+    background: transparent;
+    padding: 0;
+    text-align: inherit;
+  }
+  button,
+  select {
+    cursor: pointer;
+    border-radius: 0.45em;
+  }
+  button:enabled:hover,
+  button[aria-pressed="true"] {
+    background-color: #ffffff12;
+    color: white;
+  }
+  button:disabled {
+    opacity: 0.52;
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--blue);
+  }
+  input:not([type="checkbox"]),
+  textarea,
+  select {
+    background: var(--shade);
+    padding: 0.45em 0.7em;
+    border-radius: 0.5em;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+  b,
+  strong {
+    font-weight: 620;
+  }
+  small {
+    font-size: 0.87em;
+    color: var(--gray);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .fill {
+    flex: 1;
+  }
+  .end {
+    margin-left: auto;
+  }
+  .chip,
+  code,
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.2em 0.5em;
+    border-radius: 0.4em;
+    background: var(--shade);
+    font-size: 0.88em;
+  }
+  .cta,
+  .cta:enabled:hover {
+    background: #f2f2f3;
+    color: #151518;
+    padding: 0.5em 0.85em;
+    font-weight: 600;
+  }
+  .panel {
+    background: #232326;
+    padding: 0.85em;
+    border: 1px solid #29292d;
+    border-radius: 0.8em;
+  }
+  .foot {
+    border-top: 1px solid var(--line);
+    margin-top: 0.8em;
+    padding-top: 0.85em;
+  }
+  .head {
+    margin-bottom: 0.85em;
+  }
+  .meter {
+    height: 0.32em;
+    border-radius: 5px;
+    background: #353538;
+    overflow: hidden;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
+    gap: 0.8em;
+  }
+  .mark {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.68em;
+    height: 0.68em;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  @container (max-width:440px) {
+    .surface {
+      font-size: min(12px, 4cqw);
+      padding: 0.8em;
+    }
+    .line {
+      gap: 0.4em;
+    }
+    .cols {
+      gap: 0.4em;
+    }
+  }
+  .surface {
+    container-type: inline-size;
+    font-size: min(12px, 2.55cqw);
+  }
+  .diagram {
+    position: relative;
+    height: 37em;
+  }
+  .edges {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: #202023;
+    border: 1px solid #2a2a2e;
+    box-shadow: 0 3px 7px #0002;
+    padding: 0.84em;
+    border-radius: 0.8em;
+  }
+  .node[aria-pressed="true"],
+  .node:enabled:hover {
+    background: #2a2d34;
+    border-color: #518ed0;
+  }
+  .node small {
+    display: block;
+  }
+  .node .desc {
+    margin-top: 0.7em;
+    color: #ccccd1;
+    white-space: pre-line;
+  }
+  .node .chip {
+    font-size: 0.84em;
+  }
+  .node .mark {
+    box-shadow: 0 0 0 0.38em #2e2f33;
+    margin: 0.4em;
+  }
+  .node .meter {
+    margin-top: 0.6em;
+  }
+  @container (max-width:470px) {
+    .node {
+      padding: 0.55em;
+    }
+    .node .chip {
+      font-size: 0.78em;
+    }
+    .node .mark {
+      margin: 0.2em;
+    }
+    .diagram {
+      height: 42.55em;
+    }
+  }
+  .node {
+    padding: 0;
+  }
+  .node .line {
+    padding: 0.5em;
+  }
+  .node .panel {
+    background: #2c2d31;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    border-radius: 100%;
+    width: 2em;
+    height: 2em;
+  }
+  .edges path {
+    stroke: #55555b;
+  }
+  @container (max-width: 500px) {
+    .surface { font-size: 11.5px; }
+    .head { flex-wrap:wrap; }
+    .diagram { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75em; height:auto; }
+    .diagram .edges { display:none; }
+    .diagram .node { position:static; transform:none; width:100% !important; font-size:inherit; padding:.8em; border-top:2px solid #344a64; }
+    .diagram .node .line { flex-wrap:wrap; }
+    .diagram .node .line .fill { flex-basis:60%; }
+    .diagram .node .desc { height:auto; }
+    .diagram .node .chip { font-size:.91em; }
+    .diagram .node:first-of-type { grid-column:1/-1; border-top-color:var(--blue); }
   }
 }
 \`

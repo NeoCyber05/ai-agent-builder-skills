@@ -1,498 +1,5 @@
 System.register([],(function(e,t){"use strict";return{execute:(function(){e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
-import { X } from 'lucide-react'
-const colors = [
-  '#44adff',
-  '#b282ff',
-  '#f451a5',
-  '#ffad4f',
-  '#3bcbba',
-  '#65d593',
-  '#f77961',
-  '#8e97ff',
-]
-function Badge({ children, color = '#b5b5bb' }) {
-  return (
-    <span className="chip" style={{ color, background: color + '1a' }}>
-      {children}
-    </span>
-  )
-}
-function Dot({ i = 0 }) {
-  return <span className="mark" style={{ color: colors[i % colors.length] }} />
-}
-function Detail({ children, close }) {
-  return (
-    <div className="foot line" role="status">
-      <span className="fill">{children}</span>
-      <button type="button" aria-label="Close details" onClick={close}>
-        <X size="1.2em" />
-      </button>
-    </div>
-  )
-}
-const rows = [
-  {
-    name: 'Read the claim',
-    model: 'Intake agent',
-    description: 'Done · 2s',
-    status: '',
-    x: 16,
-    y: 21,
-    width: 27,
-    info: 'Extracted claim details',
-  },
-  {
-    name: 'Check the cover',
-    model: 'Policy agent',
-    description: 'Done · 2s',
-    status: '',
-    x: 16,
-    y: 52,
-    width: 27,
-    info: 'Matched policy and cover',
-  },
-  {
-    name: 'Claim opened',
-    model: '',
-    description: 'Complete',
-    status: '',
-    x: 16,
-    y: 82,
-    width: 27,
-    info: 'The claim is ready to assess',
-  },
-  {
-    name: 'Assess the damage',
-    model: 'Vision agent',
-    description: 'Done · 2s',
-    status: '',
-    x: 50,
-    y: 21,
-    width: 27,
-    info: 'Photos verified',
-  },
-  {
-    name: 'Price the repair',
-    model: 'Estimate agent',
-    description: 'Done · 2s',
-    status: '',
-    x: 50,
-    y: 52,
-    width: 27,
-    info: 'Repair estimate $2,480',
-  },
-  {
-    name: 'Site visit',
-    model: 'Thomas Lee',
-    description: 'Optional',
-    status: '',
-    x: 50,
-    y: 82,
-    width: 27,
-    info: 'No site visit required',
-  },
-  {
-    name: 'Approve the payout',
-    model: 'Mara Lindqvist',
-    description: 'Needs approval',
-    status: '',
-    x: 84,
-    y: 21,
-    width: 27,
-    info: 'Review repair estimate and coverage',
-  },
-  {
-    name: 'Pay out $2,480',
-    model: 'Stripe',
-    description: 'Waiting',
-    status: '',
-    x: 84,
-    y: 52,
-    width: 27,
-    info: 'Needs approval before payout',
-  },
-  {
-    name: 'Claim settled',
-    model: '',
-    description: 'Waiting',
-    status: '',
-    x: 84,
-    y: 82,
-    width: 27,
-    info: 'Waiting on settlement',
-  },
-]
-const links = [
-  [0, 1],
-  [1, 2],
-  [0, 3],
-  [3, 4],
-  [4, 5],
-  [4, 6],
-  [6, 7],
-  [7, 8],
-]
-
-export default function CaseModel() {
-  const [selected, select] = useState(-1)
-  const [claim, choose] = useState(0)
-  const [accepted, approve] = useState([])
-  return (
-    <div className="local-case-model">
-      <style>{styles}</style>
-      <div className="surface">
-        <div className="line head">
-          {[8621, 8652, 8639].map((n, i) => (
-            <button
-              type="button"
-              className="chip"
-              key={i}
-              aria-pressed={claim === i}
-              onClick={() => choose(i)}
-            >
-              <Dot i={i} />
-              Claim #{n}
-            </button>
-          ))}
-          <small className="end hide">Claim form　 Policy　 Photos</small>
-        </div>
-        <div className="cols">
-          {['Intake', 'Assessment', 'Settlement'].map((s) => (
-            <small key={s}>{s}</small>
-          ))}
-        </div>
-        <div className="diagram">
-          <svg
-            aria-hidden="true"
-            className="edges"
-            width="100%"
-            height="100%"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-          >
-            {links.map(([a, b, c = 0], j) => {
-              const p = rows[a],
-                q = rows[b],
-                mid = (p.y + q.y) / 2,
-                side = (p.x + q.x) / 2
-              const d =
-                Math.abs(p.y - q.y) > 20
-                  ? 'M' + p.x + ' ' + p.y + ' V' + mid + ' H' + q.x + ' V' + q.y
-                  : 'M' +
-                    p.x +
-                    ' ' +
-                    p.y +
-                    ' H' +
-                    side +
-                    ' V' +
-                    q.y +
-                    ' H' +
-                    q.x
-              return (
-                <path
-                  key={j}
-                  d={d}
-                  fill="none"
-                  stroke={
-                    selected === a || selected === b
-                      ? colors[c % 8]
-                      : selected < 0
-                        ? colors[c % 8] + '77'
-                        : '#343438'
-                  }
-                  vectorEffect="non-scaling-stroke"
-                  strokeWidth={selected === a || selected === b ? 1.5 : 0.8}
-                  strokeLinejoin="round"
-                />
-              )
-            })}
-          </svg>
-          {rows.map(({ name, model, description, status, x, y, width }, i) => (
-            <button
-              type="button"
-              className="node"
-              key={i}
-              style={{ left: x + '%', top: y + '%', width: width + '%' }}
-              onClick={() => {
-                select(selected === i ? -1 : i)
-              }}
-              aria-pressed={selected === i}
-            >
-              <b>{i === 7 ? 'Pay out $' + [2480, 1600, 3200][claim] : name}</b>
-              <small>{model}</small>
-              <Badge
-                color={
-                  i === 6 && !accepted.includes(claim) ? colors[3] : colors[5]
-                }
-              >
-                {i >= 6 && accepted.includes(claim)
-                  ? i === 6
-                    ? 'Approved'
-                    : 'Ready'
-                  : description}
-              </Badge>
-            </button>
-          ))}
-        </div>
-
-        {selected >= 0 && (
-          <Detail close={() => select(-1)}>
-            <b>{rows[selected].name}</b> ·{' '}
-            {rows[selected].info ||
-              rows[selected].description ||
-              rows[selected].model}{' '}
-            {selected === 6 && !accepted.includes(claim) && (
-              <button
-                type="button"
-                className="chip"
-                onClick={() => approve([...accepted, claim])}
-              >
-                Approve
-              </button>
-            )}
-          </Detail>
-        )}
-      </div>
-    </div>
-  )
-}
-const styles = /* css */ \`.local-case-model {
-  width: 100%;
-  max-width: 585px;
-  margin: auto;
-  container-type: inline-size;
-  font:
-    500 10px/1.4 "Inter Variable",
-    Inter,
-    Arial,
-    sans-serif;
-  letter-spacing: -0.022em;
-  color: #ececef;
-  color-scheme: dark;
-  text-align: left;
-  --line: #343438;
-  --shade: #2b2b2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --orange: #ffb347;
-  --red: #f37077;
-  * {
-    box-sizing: border-box;
-    min-width: 0;
-  }
-  .surface {
-    background: #1d1d20;
-    border-radius: 1em;
-    padding: 1em;
-    border: 1px solid #29292d;
-    overflow-wrap: anywhere;
-  }
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-    letter-spacing: inherit;
-    color: inherit;
-    border: none;
-    background: transparent;
-    padding: 0;
-    text-align: inherit;
-  }
-  button,
-  select {
-    cursor: pointer;
-    border-radius: 0.45em;
-  }
-  button:enabled:hover,
-  button[aria-pressed="true"] {
-    background-color: #ffffff12;
-    color: white;
-  }
-  button:disabled {
-    opacity: 0.52;
-  }
-  button:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--blue);
-  }
-  input:not([type="checkbox"]),
-  textarea,
-  select {
-    background: var(--shade);
-    padding: 0.45em 0.7em;
-    border-radius: 0.5em;
-  }
-  svg {
-    flex-shrink: 0;
-  }
-  b,
-  strong {
-    font-weight: 620;
-  }
-  small {
-    font-size: 0.87em;
-    color: var(--gray);
-  }
-  .line {
-    display: flex;
-    align-items: center;
-    gap: 0.6em;
-  }
-  .fill {
-    flex: 1;
-  }
-  .end {
-    margin-left: auto;
-  }
-  .chip,
-  code,
-  kbd {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.2em 0.5em;
-    border-radius: 0.4em;
-    background: var(--shade);
-    font-size: 0.88em;
-  }
-  .cta,
-  .cta:enabled:hover {
-    background: #f2f2f3;
-    color: #151518;
-    padding: 0.5em 0.85em;
-    font-weight: 600;
-  }
-  .foot {
-    border-top: 1px solid var(--line);
-    margin-top: 0.8em;
-    padding-top: 0.85em;
-  }
-  .head {
-    margin-bottom: 0.85em;
-  }
-  .meter {
-    height: 0.32em;
-    border-radius: 5px;
-    background: #353538;
-    overflow: hidden;
-  }
-  .meter i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-  }
-  .cols {
-    display: grid;
-    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
-    gap: 0.8em;
-  }
-  .mark {
-    display: inline-block;
-    flex-shrink: 0;
-    width: 0.68em;
-    height: 0.68em;
-    border-radius: 2px;
-    background: currentColor;
-  }
-  @container (max-width:440px) {
-    .surface {
-      font-size: min(10px, 4cqw);
-      padding: 0.8em;
-    }
-    .hide {
-      display: none;
-    }
-    .line {
-      gap: 0.4em;
-    }
-    .cols {
-      gap: 0.4em;
-    }
-  }
-  .surface {
-    container-type: inline-size;
-    font-size: min(10px, 2.55cqw);
-  }
-  .diagram {
-    position: relative;
-    height: 26em;
-  }
-  .edges {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-  .node {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    background: #202023;
-    border: 1px solid #2a2a2e;
-    box-shadow: 0 3px 7px #0002;
-    padding: 0.84em;
-    border-radius: 0.8em;
-  }
-  .node[aria-pressed="true"],
-  .node:enabled:hover {
-    background: #2a2d34;
-    border-color: #518ed0;
-  }
-  .node small {
-    display: block;
-  }
-  .node .desc {
-    margin-top: 0.7em;
-    color: #ccccd1;
-    white-space: pre-line;
-  }
-  .node .chip {
-    font-size: 0.84em;
-  }
-  .node .mark {
-    box-shadow: 0 0 0 0.38em #2e2f33;
-    margin: 0.4em;
-  }
-  .node .meter {
-    margin-top: 0.6em;
-  }
-  @container (max-width:470px) {
-    .node {
-      padding: 0.55em;
-    }
-    .node .chip {
-      font-size: 0.78em;
-    }
-    .node .mark {
-      margin: 0.2em;
-    }
-    .diagram {
-      height: 29.9em;
-    }
-  }
-  .diagram {
-    background: repeating-linear-gradient(
-      90deg,
-      #ffffff08 0 32%,
-      transparent 32% 34%
-    );
-  }
-  .node {
-    background: #19191c;
-  }
-  .node .chip {
-    margin-top: 0.45em;
-  }
-  @container (max-width:440px) {
-    .diagram {
-      height: 34em;
-    }
-  }
-}
-\`
-`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
 function Row({ children, ...p }) {
   return (
     <div className="r" {...p}>
@@ -598,7 +105,7 @@ export default function CitedAnswer({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { Grid3X3, Grid2X2, Paperclip } from 'lucide-react'
 function Row({ children, ...p }) {
@@ -753,7 +260,7 @@ export default function CollaborationStream({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 function Row({ children, ...p }) {
   return (
@@ -894,7 +401,7 @@ export default function Combobox({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 const marks = {
   'google-gmail-2020':
@@ -1018,7 +525,7 @@ export default function CommandMenu({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 function Row({ children, ...p }) {
   return (
@@ -1127,7 +634,7 @@ export default function CommentsPanel({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import { X, Check } from 'lucide-react'
 function Badge({ children, color = '#b5b5bb' }) {
@@ -1238,7 +745,7 @@ export default function CommitTrail() {
   )
 }
 const styles = /* css */ \`.local-commit-trail { width:100%; max-width:580px; margin:auto; container-type:inline-size; font:500 17px/1.4 "Inter Variable",Inter,Arial,sans-serif; letter-spacing:-.022em;color:#ececef; color-scheme:dark;text-align:left; --line:#343438;--shade:#2b2b2e;--gray:#a0a0a6;--blue:#57b3ff; --green:#64d991;--orange:#ffb347;--red:#f37077; *{box-sizing:border-box; min-width:0} .surface{background:#1d1d20; border-radius:1em;padding:1em;border:1px solid #29292d;overflow-wrap:anywhere} button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit;border:none;background:transparent;padding:0;text-align:inherit} button,select{cursor:pointer;border-radius:.45em} button:enabled:hover,button[aria-pressed=true]{background-color:#ffffff12;color:white} button:disabled{opacity:.52} button:focus-visible,input:focus-visible{outline:2px solid var(--blue)} input:not([type=checkbox]),textarea,select{background:var(--shade); padding:.45em .7em; border-radius:.5em} svg{flex-shrink:0} b,strong{font-weight:620} small{font-size:.87em;color:var(--gray)} .line{display:flex; align-items:center;gap:.6em} .fill{flex:1} .end{margin-left:auto} .fade{color:var(--gray)} .blue{color:var(--blue)} .chip,code,kbd{display:inline-flex;align-items:center;gap:.4em;padding:.2em .5em;border-radius:.4em;background:var(--shade);font-size:.88em} .cta,.cta:enabled:hover{background:#f2f2f3;color:#151518;padding:.5em .85em;font-weight:600} .item{width:100%;padding:.45em .2em} .foot{border-top:1px solid var(--line);margin-top:.8em;padding-top:.85em} .head{margin-bottom:.85em} .meter i{display:block;height:100%;border-radius:inherit} .cols{display:grid;grid-template-columns:repeat(var(--columns,3),minmax(0,1fr));gap:.8em} @container (max-width:440px){ .surface{font-size:min(17px,4cqw);padding:.8em} .line{gap:.4em} .cols{gap:.4em} } .rail{position:relative;} .rail:before{content:"";position:absolute;left:.58em;top:1em;bottom:1em;border-left:1px solid #398cc7;pointer-events:none}.rail .point{display:grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;flex:none;background:#203d55;color:#64baff;z-index:1}.rail .pending{background:#1d1d20;border:1px dashed #838388}.sub{margin-left:1.2em;width:calc(100% - 1.2em);border-left:1px solid var(--blue);font-size:.9em;color:var(--gray)} .sub .point{margin-left:-.85em;background:none} }\`
-`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 function Row({ children, ...p }) {
   return (
@@ -1369,6 +876,184 @@ export default function CompactBreakdown({ onAction }) {
         <small>
           {focus === null ? 'Largest' : 'Selected'} · {labels[focus ?? 0]}
         </small>
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+import { Grid3X3 } from 'lucide-react'
+function Row({ children, ...p }) {
+  return (
+    <div className="r" {...p}>
+      {children}
+    </div>
+  )
+}
+function Grid({ children, n = 2 }) {
+  return (
+    <div className="g" style={{ '--cols': n }}>
+      {children}
+    </div>
+  )
+}
+function Meter({ v, color = '#46aaff' }) {
+  return (
+    <div
+      style={{
+        height: 5,
+        borderRadius: 10,
+        background: '#8883',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          background: color,
+          width: v + '%',
+          height: '100%',
+          transition: 'width .3s',
+        }}
+      />
+    </div>
+  )
+}
+export default function ConflictRadar({ onAction }) {
+  const colors = [
+    '#519bff',
+    '#9765ef',
+    '#ed5095',
+    '#ed9b32',
+    '#18c6b0',
+    '#929195',
+  ]
+  const [at, A] = useState(-1)
+  const pick = (i) => {
+    A(i === at ? -1 : i)
+    onAction?.(i)
+  }
+  const [kept, K] = useState({}),
+    files = [
+      'src/checkout/payment.ts',
+      'src/checkout/receipt.tsx',
+      'tests/checkout.spec.ts',
+      'src/lib/stripe.ts',
+      'src/lib/retry.ts',
+      'package.json',
+    ],
+    branches = ['Checkout', 'Stripe v2', 'Retries']
+  const file = at < 0 ? 0 : at
+  return (
+    <div className="ex-conflict-radar" style={{ width: '100%', maxWidth: 680 }}>
+      <style>{\`.ex-conflict-radar{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
+.ex-conflict-radar *{box-sizing:border-box;min-width:0}
+.ex-conflict-radar :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
+.ex-conflict-radar :is(button,select,summary){cursor:pointer}
+.ex-conflict-radar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
+.ex-conflict-radar button:hover,.ex-conflict-radar button[aria-pressed=true]{background:#8883}
+.ex-conflict-radar button:disabled{opacity:.4;cursor:default}
+.ex-conflict-radar .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
+.ex-conflict-radar .primary:hover{opacity:.84}
+.ex-conflict-radar .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-conflict-radar .r+.r{margin-top:9px}
+.ex-conflict-radar .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.ex-conflict-radar .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
+.ex-conflict-radar .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
+.ex-conflict-radar .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
+.ex-conflict-radar .tabs button[aria-pressed=true],.ex-conflict-radar .tabs button:hover{color:inherit;background:#8883}
+.ex-conflict-radar small,.ex-conflict-radar .quiet{color:var(--dim);font-weight:430}
+.ex-conflict-radar small{font-size:11.5px}
+.ex-conflict-radar .push{margin-left:auto}
+.ex-conflict-radar .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
+.ex-conflict-radar hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.ex-conflict-radar progress{accent-color:var(--blue)}
+.ex-conflict-radar :is(h2,h3,p){margin:0}
+.ex-conflict-radar button svg{flex:none}
+.ex-conflict-radar option{background:var(--plate)}
+@container(max-width:620px){.ex-conflict-radar .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-conflict-radar .box{padding:11px}}
+@media(prefers-reduced-motion:reduce){.ex-conflict-radar *{animation:none!important;transition:none!important}}
+.ex-conflict-radar .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-conflict-radar .line+.line{border-top:1px solid var(--line)}.ex-conflict-radar button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-conflict-radar .strip{overflow:auto}.ex-conflict-radar .dot{width:7px;height:7px;border-radius:2px;flex:none}.ex-conflict-radar table{border-collapse:collapse;width:100%;margin-bottom:16px}.ex-conflict-radar :is(th,td){border:1px solid var(--line);padding:8px;font-weight:500}.ex-conflict-radar td button{background:none;border:none;padding:0}.ex-conflict-radar p{margin:9px 0}\`}</style>
+      <div className="box">
+        <Row>
+          <Grid3X3 size={14} color="#389bf8" />
+          <b>Parallel work</b>
+          <small className="push">
+            {2 - Object.keys(kept).length} conflicts to settle
+          </small>
+        </Row>
+        <hr />
+        <div className="strip">
+          <table>
+            <thead>
+              <tr>
+                <th>Changed · Conflict · Kept</th>
+                {branches.map((b) => (
+                  <th key={b}>{b}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {files.map((s, i) => (
+                <tr
+                  key={s}
+                  style={{ background: file === i ? '#c980231c' : '' }}
+                >
+                  <td>
+                    <button onClick={() => pick(i)}>{s}</button>
+                  </td>
+                  {branches.map((b, j) => (
+                    <td key={b}>
+                      <Meter
+                        v={
+                          kept[i] === j
+                            ? 100
+                            : i === 0 || (i === 2 && j !== 1)
+                              ? 70
+                              : i % 3 === j
+                                ? 55
+                                : 0
+                        }
+                        color={
+                          kept[i] === j
+                            ? '#23ad78'
+                            : i % 2 || i === 4
+                              ? colors[0]
+                              : colors[3]
+                        }
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>Pick a way · {files[file]}</p>
+        <Grid n={3}>
+          {branches.map((b, i) => (
+            <button
+              key={b}
+              disabled={![0, 2].includes(file) || (file === 2 && i === 1)}
+              aria-pressed={kept[file] === i}
+              onClick={() => K({ ...kept, [file]: i })}
+            >
+              <div>
+                {b}
+                <p>
+                  <small>
+                    {
+                      [
+                        'Wait for charge before rendering',
+                        'Move to PaymentIntents.confirm',
+                        'Wrap in three retries',
+                      ][i]
+                    }
+                  </small>
+                </p>
+              </div>
+            </button>
+          ))}
+        </Grid>
       </div>
     </div>
   )

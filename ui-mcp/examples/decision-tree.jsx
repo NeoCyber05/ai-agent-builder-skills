@@ -9,7 +9,7 @@ const styles = `.demo-decision-tree {
   margin: auto;
   color: #ededee;
   font:
-    500 11px/1.45 "Inter Variable",
+    500 12px/1.45 "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -106,31 +106,117 @@ const styles = `.demo-decision-tree {
       display: none;
     }
   }
+& .node{overflow-wrap:anywhere} & button.node[aria-pressed=true]{background:#202f43;border-color:#347db6;color:#eef6ff}
+& .decision{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6%;align-items:center;position:relative}
+& .choice,.decision input{padding:13px 10px}
+& .decision input{border:1px dashed #42444c;background:#1c1d20}
+& .decision .warn{display:inline-block;padding:2px 6px;border-radius:4px;background:#403020}
+& .decision .node p{margin:8px 0}
+& .decision .tile[aria-pressed=true]{background:#203a35;color:#70dbb1;border-color:#3c886e}
+& .decision .tile{line-height:1.6;text-align:left;padding:11px}
+@container(max-width:515px){& .decision{display:flex;flex-direction:column;align-items:stretch;gap:14px}& .decision>svg{display:none}}
+
 }
 `
-function Wires({ paths }) {
+
+function Wires({ links, vertical = false }) {
+  const ref = React.useRef(null)
+  const [lines, setLines] = useState([])
+  React.useLayoutEffect(() => {
+    const frame = ref.current.parentElement
+    const nodes = Array.from(frame.querySelectorAll('[data-port]'))
+    function draw() {
+      const area = ref.current.getBoundingClientRect()
+      if (!area.width || !area.height) return
+      const sx = ref.current.clientWidth / area.width,
+        sy = ref.current.clientHeight / area.height
+      const bounds = new Map(
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return [
+            node.dataset.port,
+            {
+              left: (r.left - area.left) * sx,
+              right: (r.right - area.left) * sx,
+              top: (r.top - area.top) * sy,
+              bottom: (r.bottom - area.top) * sy,
+            },
+          ]
+        }),
+      )
+      const paths = []
+      for (const [from, to, color = '#449fea', caption = ''] of links) {
+        const a = bounds.get(String(from)),
+          b = bounds.get(String(to))
+        if (!a || !b) continue
+        const down = vertical || (b.top >= a.bottom && b.left < a.right)
+        const x = down ? (a.left + a.right) / 2 : a.right,
+          y = down ? a.bottom : (a.top + a.bottom) / 2
+        const X = down ? (b.left + b.right) / 2 : b.left,
+          Y = down ? b.top : (b.top + b.bottom) / 2
+        const mx = (x + X) / 2,
+          my = (y + Y) / 2
+        const d = down
+          ? 'M' + x + ' ' + y + ' V' + my + ' H' + X + ' V' + Y
+          : 'M' +
+            x +
+            ' ' +
+            y +
+            ' C' +
+            mx +
+            ' ' +
+            y +
+            ' ' +
+            mx +
+            ' ' +
+            Y +
+            ' ' +
+            X +
+            ' ' +
+            Y
+        paths.push({ x, y, X, Y, d, color, caption, mx, my })
+      }
+      setLines(paths)
+    }
+    draw()
+    const observer = new ResizeObserver(draw)
+    observer.observe(frame)
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [links, vertical])
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        zIndex: -1,
+        pointerEvents: 'none',
+        overflow: 'visible',
       }}
     >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={`M${x} ${y} C${(x + X) / 2} ${y},${(x + X) / 2} ${Y},${X} ${Y}`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
+      {lines.map(({ x, y, X, Y, d, color, caption, mx, my }, i) => (
+        <g key={i} stroke={color} strokeWidth="1.35" fill="#1c1d20">
+          <path d={d} fill="none" strokeLinejoin="round" />
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={X} cy={Y} r="2.5" />
+          {caption && (
+            <text
+              x={mx}
+              y={my + 3}
+              fontSize="10"
+              textAnchor="middle"
+              stroke="#1c1d20"
+              strokeWidth="5"
+              paintOrder="stroke"
+              fill={color}
+            >
+              {caption}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   )
@@ -149,26 +235,19 @@ export default function DecisionTree() {
       <style>{styles}</style>
       <div className="stack">
         <b>
-          ⚯　Decisions　<small>2 waiting for you</small>
+          ⚯　Decisions　
+          <small>{answer ? 'Response selected' : 'Waiting for you'}</small>
         </b>
-        <div
-          className="row mobile-stack"
-          style={{
-            gap: 22,
-            position: 'relative',
-            isolation: 'isolate',
-            minHeight: 260,
-          }}
-        >
+        <div className="decision">
           <Wires
-            paths={[
-              [24, 50, 44, 30],
-              [24, 50, 44, 50],
-              [24, 50, 44, 70],
-              [50, 30 + choice * 20, 84, 50],
+            links={[
+              [0, 1, choice === 0 ? '#4bafff' : '#415063'],
+              [0, 2, choice === 1 ? '#4bafff' : '#415063'],
+              [0, 3, choice === 2 ? '#4bafff' : '#415063'],
+              ...paths[choice].map((_, i) => [choice + 1, 4 + i]),
             ]}
           />
-          <div className="node grow">
+          <div className="node grow" data-port="0">
             <span className="warn">Medium risk</span>
             <p>Sales agent</p>
             <b>
@@ -180,10 +259,14 @@ export default function DecisionTree() {
           <div className="stack grow">
             {options.map((a, i) => (
               <button
-                className="node"
+                className="node choice"
+                data-port={i + 1}
                 key={a}
                 aria-pressed={choice === i}
-                onClick={() => set(i)}
+                onClick={() => {
+                  set(i)
+                  send('')
+                }}
               >
                 {i + 1}　{a}
                 {!i && <div className="blue">Agent’s pick</div>}
@@ -204,8 +287,14 @@ export default function DecisionTree() {
                 ][choice]
               }
             </small>
-            {paths[choice].map((v) => (
-              <button className="tile" key={v} onClick={() => send(v)}>
+            {paths[choice].map((v, i) => (
+              <button
+                className="tile"
+                key={v}
+                data-port={i + 4}
+                aria-pressed={answer === v}
+                onClick={() => send(v)}
+              >
                 {v}
               </button>
             ))}

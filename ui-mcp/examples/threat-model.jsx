@@ -1,182 +1,146 @@
 'use client'
 import React, { useState } from 'react'
-import { Grid3X3 } from 'lucide-react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
+import {
+  ShieldCheck,
+  ShieldAlert,
+  MessagesSquare,
+  Database,
+  Bot,
+  Cloud,
+  ArrowRight,
+  Check,
+} from 'lucide-react'
+const nodes = [
+  [
+    MessagesSquare,
+    'Web chat',
+    'Customer request',
+    'The customer asks about the status of an order.',
+  ],
+  [
+    Bot,
+    'Support agent',
+    'Message + order ID',
+    'Only the support agent can query the customer record.',
+  ],
+  [
+    Database,
+    'Customer records',
+    'Order details',
+    'The lookup returns the shipping status and customer email.',
+  ],
+  [
+    Cloud,
+    'Model provider',
+    'Draft reply',
+    'The external provider receives the prompt for the reply.',
+  ],
+]
 export default function ThreatModel({ onAction }) {
-  const colors = [
-    '#519bff',
-    '#9765ef',
-    '#ed5095',
-    '#ed9b32',
-    '#18c6b0',
-    '#929195',
-  ]
-  const [at, A] = useState(-1)
-  const pick = (i) => {
-    A(i === at ? -1 : i)
-    onAction?.(i)
-  }
-  const columns = [
-      ['Customer|Web chat'],
-      [
-        'Help docs|Vector index',
-        'Support agent|Tool access',
-        'Customers|Postgres',
-      ],
-      ['Claude|Model provider', 'Stripe|Payments', 'Slack|Support'],
-    ],
-    edges = [
-      [0, 0, 1, 1, 0],
-      [1, 1, 1, 0, 5],
-      [1, 1, 1, 2, 5],
-      [1, 1, 2, 0, 2],
-      [1, 1, 2, 1, 0],
-      [1, 1, 2, 2, 3],
-    ],
-    names = ['Planner', 'Coder', 'Writer', 'Research', 'QA']
-  const [tab, T] = useState(0)
-  const pos = (col, row) => [
-    95 + (col * 570) / (columns.length - 1),
-    204 +
-      (row - (columns[col].length - 1) / 2) *
-        Math.min(76, 384 / columns[col].length),
-  ]
-  const active = (x, y) => x * 10 + y
-  const related = ([x, y, a, b, c]) =>
-    at < 0 || [active(x, y), active(a, b)].includes(at)
-
+  const [redact, protect] = useState(false)
+  const [active, pick] = useState(3)
+  const Status = redact ? ShieldCheck : ShieldAlert
   return (
-    <div className="ex-threat-model" style={{ width: '100%', maxWidth: 810 }}>
-      <style>{`.ex-threat-model{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-threat-model *{box-sizing:border-box;min-width:0}
-.ex-threat-model :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-threat-model :is(button,select,summary){cursor:pointer}
-.ex-threat-model button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-threat-model button:hover,.ex-threat-model button[aria-pressed=true]{background:#8883}
-.ex-threat-model button:disabled{opacity:.4;cursor:default}
-.ex-threat-model .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-threat-model .primary:hover{opacity:.84}
-.ex-threat-model .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-threat-model .r+.r{margin-top:9px}
-.ex-threat-model .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-threat-model .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-threat-model .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-threat-model .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-threat-model .tabs button[aria-pressed=true],.ex-threat-model .tabs button:hover{color:inherit;background:#8883}
-.ex-threat-model small,.ex-threat-model .quiet{color:var(--dim);font-weight:430}
-.ex-threat-model small{font-size:11.5px}
-.ex-threat-model .push{margin-left:auto}
-.ex-threat-model .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-threat-model hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-threat-model progress{accent-color:var(--blue)}
-.ex-threat-model :is(h2,h3,p){margin:0}
-.ex-threat-model button svg{flex:none}
-.ex-threat-model option{background:var(--plate)}
-@container(max-width:620px){.ex-threat-model .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-threat-model .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-threat-model *{animation:none!important;transition:none!important}}
-.ex-threat-model .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-threat-model .line+.line{border-top:1px solid var(--line)}.ex-threat-model button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-threat-model .strip{overflow:auto}.ex-threat-model .dot{width:7px;height:7px;border-radius:2px;flex:none}`}</style>
-      <div className="box">
-        <Row>
-          <Grid3X3 size={14} color="#389bf8" />
-          <b>Threat model</b>
-          <small className="push">Trust boundaries</small>
-        </Row>
-        <hr />
-        <div className="strip">
-          <div
-            style={{
-              position: 'relative',
-              width: 760,
-              height: 405,
-              margin: 'auto',
-            }}
-          >
-            <svg width={760} height={405}>
-              {edges.map(([x, y, a, b, c, w], i) => {
-                const [l, t] = pos(x, y),
-                  [r, d] = pos(a, b)
-                return (
-                  <path
-                    key={i}
-                    fill="none"
-                    stroke={colors[c]}
-                    strokeWidth={w || 2}
-                    opacity={related(edges[i]) ? 0.45 : 0.09}
-                    d={
-                      'M' +
-                      l +
-                      ' ' +
-                      t +
-                      ' C' +
-                      (l + r) / 2 +
-                      ' ' +
-                      t +
-                      ' ' +
-                      (l + r) / 2 +
-                      ' ' +
-                      d +
-                      ' ' +
-                      r +
-                      ' ' +
-                      d
-                    }
-                  />
-                )
-              })}
-            </svg>
-            {columns.map((col, x) =>
-              col.map((s, y) => {
-                if (!s) return null
-                const [left, top] = pos(x, y)
-                const [name, qty, fee] = s.split('|')
-                return (
-                  <button
-                    key={active(x, y)}
-                    style={{
-                      position: 'absolute',
-                      left,
-                      top,
-                      transform: 'translate(-50%,-50%)',
-                      width: x === 1 && false ? 120 : 174,
-                      display: 'block',
-                      textAlign: 'left',
-                      padding: '8px 12px',
-                      color: false && x === 1 ? colors[(y % 3) + 2] : 'inherit',
-                      background: 'var(--plate)',
-                      outline:
-                        at === active(x, y) ? '2px solid var(--blue)' : '',
-                    }}
-                    onClick={() => pick(active(x, y))}
-                  >
-                    <b>{name}</b>
-                    {qty && (
-                      <div>
-                        <small>
-                          {tab ? fee : qty} {fee && !tab ? ' · ' + fee : ''}
-                        </small>
-                      </div>
-                    )}
-                  </button>
-                )
-              }),
-            )}
+    <section
+      className="flow-audit"
+      style={{ '--alert': redact ? '#51dbac' : '#ff9386' }}
+    >
+      <style>{css}</style>
+      <div className="fa-body">
+        <header>
+          <Status size={18} />
+          Data flow <span>{redact ? 'Protected' : '1 privacy issue'}</span>
+        </header>
+        <div className="fa-diagram">
+          <div className="fa-zone">
+            <small>Workspace</small>
+            <div className="fa-pair">
+              {node(0)}
+              <ArrowRight size={17} />
+              {node(1)}
+            </div>
+            <div className="fa-query">
+              <span>Order ID</span>
+              <span>Lookup</span>
+            </div>
+            {node(2)}
+          </div>
+          <div className="fa-route">
+            <span>{redact ? 'Masked' : 'Email'}</span>
+            <ArrowRight size={17} />
+          </div>
+          <div className="fa-zone fa-external">
+            <small>Third party</small>
+            {node(3)}
           </div>
         </div>
-        <small>
-          {at < 0
-            ? 'Select a node to inspect connections'
-            : columns[Math.floor(at / 10)][at % 10].split('|')[0] +
-              ' · ' +
-              edges.filter(related).length +
-              ' connections'}
-        </small>
+        <div className="fa-description" aria-live="polite">
+          <b>{nodes[active][1]}</b> {nodes[active][3]}
+        </div>
+        <div className="fa-fix">
+          <div>
+            <b>
+              {redact ? 'Email hidden' : 'Email sent outside the workspace'}
+            </b>
+            <code>{redact ? '[redacted]' : 'mira@example.org'}</code>
+          </div>
+          <button
+            type="button"
+            aria-pressed={redact}
+            onClick={() => protect(!redact)}
+          >
+            {redact && <Check size={15} />}
+            {redact ? 'Undo' : 'Redact email'}
+          </button>
+        </div>
       </div>
-    </div>
+    </section>
   )
+  function node(i) {
+    const [Icon, label, caption] = nodes[i]
+    return (
+      <button
+        type="button"
+        aria-pressed={active === i}
+        onClick={() => {
+          pick(i)
+          onAction?.(i)
+        }}
+      >
+        <Icon size={18} />
+        <b>{label}</b>
+        <small>{caption}</small>
+      </button>
+    )
+  }
 }
+const css = /* css */ `
+.flow-audit{container-type:inline-size;width:min(100%,740px);font:500 13px/1.5 system-ui,sans-serif;text-align:left;letter-spacing:-.01em;color:#f1f3f7;--line:#ffffff1f;--sub:#acb5c6}
+.flow-audit *{box-sizing:border-box;min-width:0}
+.flow-audit .fa-body{background:#191d24;padding:clamp(12px,3cqw,21px);border:1px solid var(--line);border-radius:17px}
+.flow-audit header,.flow-audit .fa-fix{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flow-audit header{font-size:15px;font-weight:650}
+.flow-audit header svg,.flow-audit header span,.flow-audit .fa-route,.flow-audit .fa-fix b{color:var(--alert)}
+.flow-audit header span{margin-left:auto;font-size:12px}
+.flow-audit .fa-diagram{display:grid;grid-template-columns:2fr 76px 1fr;margin:18px 0 12px}
+.flow-audit .fa-zone{border:1px dashed #879bb64d;border-radius:12px;padding:12px;background:radial-gradient(#8394a51c 1px,transparent 1px) 0 0/14px 14px}
+.flow-audit .fa-zone>small{display:block;margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em;font-size:10px;font-weight:650}
+.flow-audit .fa-pair{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;justify-items:center;color:#7cbbfc}
+.flow-audit button{cursor:pointer;background:#242933;color:#f5f6fa;border-radius:9px;padding:12px;border:1px solid var(--line);font:inherit;display:flex;gap:5px;align-items:center}
+.flow-audit .fa-zone button{width:100%;flex-direction:column;font-size:12px}
+.flow-audit .fa-zone button:is(:hover,[aria-pressed=true]){background:#2a323d;border-color:#74baff}
+.flow-audit button svg{color:#74baff}
+.flow-audit .fa-external button svg{color:var(--alert)}
+.flow-audit small,.flow-audit .fa-description{font-size:11px;color:var(--sub)}
+.flow-audit .fa-route{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:62px;align-self:start;font-size:11px}
+.flow-audit .fa-query{height:37px;width:48%;margin-left:auto;display:flex;justify-content:center;align-items:center;gap:10px;font-size:10px;color:#82bcfb;background:linear-gradient(#69aeff,#69aeff) center/1px 100% no-repeat}
+.flow-audit .fa-zone>button{width:48%;margin-left:auto}
+.flow-audit .fa-external>button{width:100%}
+.flow-audit .fa-description{font-size:12px;margin:14px 0}
+.flow-audit .fa-description b{color:#eff2f8;margin-right:6px}
+.flow-audit .fa-fix{background:color-mix(in srgb,var(--alert) 8%,transparent);padding:13px;border-radius:10px;justify-content:space-between;font-size:12px}
+.flow-audit .fa-fix button{padding:7px 11px;background:#eff2f6;color:#141821;font-weight:650}
+.flow-audit .fa-fix button:hover{background:white}
+.flow-audit code{display:block;margin-top:5px}
+@container(max-width:600px){.flow-audit .fa-diagram{grid-template-columns:1fr}.flow-audit .fa-route{margin:8px}.flow-audit .fa-route svg{transform:rotate(90deg)}.flow-audit .fa-query{width:100%}.flow-audit .fa-zone>button{width:100%}.flow-audit .fa-zone button{padding:9px 5px}.flow-audit .fa-zone{padding:8px}.flow-audit .fa-pair button{height:100%}}
+`

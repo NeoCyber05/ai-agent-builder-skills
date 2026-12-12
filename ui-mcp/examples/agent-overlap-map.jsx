@@ -64,11 +64,9 @@ export default function AgentOverlapMap({ onAction }) {
       [1, 6, 2, 2, 3],
       [0, 3, 1, 7, 3],
       [1, 7, 2, 3, 3],
-    ],
-    names = ['Planner', 'Coder', 'Writer', 'Research', 'QA']
-  const [tab, T] = useState(0)
+    ]
   const pos = (col, row) => [
-    95 + (col * 570) / (columns.length - 1),
+    115 + (col * 530) / (columns.length - 1),
     204 +
       (row - (columns[col].length - 1) / 2) *
         Math.min(76, 384 / columns[col].length),
@@ -117,16 +115,22 @@ export default function AgentOverlapMap({ onAction }) {
           <small className="push">Needs a decision · Heads-up · Minor</small>
         </Row>
         <hr />
-        <div className="strip">
+        <div className="strip" style={{ overflow: 'visible' }}>
           <div
             style={{
               position: 'relative',
-              width: 760,
+              width: '100%',
               height: 405,
               margin: 'auto',
             }}
           >
-            <svg width={760} height={405}>
+            <svg
+              width="100%"
+              height={405}
+              viewBox="0 0 760 405"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
               {edges.map(([x, y, a, b, c, w], i) => {
                 const [l, t] = pos(x, y),
                   [r, d] = pos(a, b)
@@ -135,8 +139,8 @@ export default function AgentOverlapMap({ onAction }) {
                     key={i}
                     fill="none"
                     stroke={colors[c]}
-                    strokeWidth={w || 2}
-                    opacity={related(edges[i]) ? 0.45 : 0.09}
+                    strokeWidth={at < 0 ? 1.6 : 2.4}
+                    opacity={related(edges[i]) ? (at < 0 ? 0.59 : 1) : 0.09}
                     d={
                       'M' +
                       l +
@@ -163,20 +167,23 @@ export default function AgentOverlapMap({ onAction }) {
               col.map((s, y) => {
                 if (!s) return null
                 const [left, top] = pos(x, y)
-                const [name, qty, fee] = s.split('|')
+                const [name, model] = s.split(' · ')
                 return (
                   <button
                     key={active(x, y)}
+                    aria-pressed={at === active(x, y)}
                     style={{
                       position: 'absolute',
-                      left,
+                      left: left / 7.6 + '%',
                       top,
                       transform: 'translate(-50%,-50%)',
-                      width: x === 1 && true ? 120 : 174,
+                      width: x === 1 ? '23%' : '29%',
                       display: 'block',
-                      textAlign: 'left',
-                      padding: '8px 12px',
-                      color: true && x === 1 ? colors[(y % 3) + 2] : 'inherit',
+
+                      padding: '6px 3px',
+                      fontSize: 'clamp(10px,1.85cqw,13px)',
+                      textAlign: 'center',
+                      color: x === 1 ? colors[edges[2 * y][4]] : 'inherit',
                       background: 'var(--plate)',
                       outline:
                         at === active(x, y) ? '2px solid var(--blue)' : '',
@@ -184,11 +191,9 @@ export default function AgentOverlapMap({ onAction }) {
                     onClick={() => pick(active(x, y))}
                   >
                     <b>{name}</b>
-                    {qty && (
-                      <div>
-                        <small>
-                          {tab ? fee : qty} {fee && !tab ? ' · ' + fee : ''}
-                        </small>
+                    {model && (
+                      <div style={{ fontSize: '0.95em', color: 'var(--dim)' }}>
+                        {model}
                       </div>
                     )}
                   </button>

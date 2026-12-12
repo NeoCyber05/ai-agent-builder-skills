@@ -1017,3 +1017,117 @@
 .demoFrame {
   max-width: 100%;
 }
+.demoMention {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  text-align: left;
+}
+.demoMention > small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink3);
+}
+.demoChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--panel);
+  font: inherit;
+  font-weight: 600;
+  cursor: default;
+}
+.demoChip svg {
+  padding: 3px;
+  border-radius: 999px;
+  color: #a88aec;
+  background: #a88aec22;
+  box-sizing: content-box;
+}
+.demoProfile {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+.demoProfile > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.demoProfile > div:first-child > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+}
+.demoProfile p {
+  margin: 0;
+  line-height: 1.5;
+}
+.demoProfile > button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.demoProfile > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent, #58a9ff);
+  font-size: 13px;
+}
+.demoTile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #a88aec;
+  background: #a88aec22;
+}
+.demoRate {
+  display: grid;
+  width: 380px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  text-align: left;
+}
+.demoRate section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.demoRate section + section {
+  border-top: 1px solid var(--line);
+}
+.demoRate section:first-child {
+  display: grid;
+}
+.demoRate section > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.demoRate section:not(:first-child) > div:first-child {
+  display: grid;
+  gap: 2px;
+}
+.demoRate p {
+  margin: 0;
+  line-height: 1.5;
+}
+.demoRate p svg {
+  vertical-align: -2px;
+}
+.demoRate section > :last-child {
+  flex-shrink: 0;
+}

@@ -1,203 +1,4 @@
-System.register([],(function(e,t){"use strict";return{execute:(function(){e("r",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-
-const styles = \`.demo-running-now {
-  container-type: inline-size;
-  color-scheme: dark;
-  max-width: 510px;
-  width: 100%;
-  margin: auto;
-  color: #ededee;
-  font:
-    500 12px/1.45 "Inter Variable",
-    Inter,
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-  & * {
-    box-sizing: border-box;
-  }
-  & :is(button, input, select, textarea) {
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-    border: 0;
-    background: transparent;
-    border-radius: 6px;
-    padding: 4px 7px;
-    min-width: 0;
-  }
-  & button {
-    text-align: inherit;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  & button:hover,
-  & button[aria-pressed="true"] {
-    background-color: #ffffff14;
-    color: white;
-  }
-  & button:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-  & small {
-    color: #a3a3aa;
-    font-size: 0.9em;
-  }
-  & b {
-    font-weight: 620;
-  }
-  & svg {
-    flex-shrink: 0;
-  }
-  & .row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  & .end {
-    margin-left: auto;
-  }
-  & .grow {
-    flex: 1;
-    min-width: 0;
-  }
-  & .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-  & .panel {
-    border: 1px solid #2c2c30;
-    background: #1d1d1f;
-    border-radius: 13px;
-    padding: 14px;
-    box-shadow: 0 3px 8px #0001;
-  }
-  & .rule {
-    border-top: 1px solid #353539;
-    padding-top: 10px;
-    margin-top: 10px;
-  }
-  & .ok {
-    color: #68d79b;
-  }
-  & .warn {
-    color: #ffb455;
-  }
-  & .strong {
-    background: #eee;
-    color: #17171a;
-    font-weight: 600;
-  }
-
-  @container (max-width:460px) {
-    & .panel {
-      padding: 10px;
-    }
-    & .row {
-      gap: 5px;
-    }
-    & .mobile-stack {
-      grid-template-columns: 1fr;
-      display: grid;
-    }
-    & .wide {
-      display: none;
-    }
-  }
-}
-\`
-
-export default function RunningNow() {
-  const [open, toggle] = useState(true),
-    [statuses, set] = useState([1, 2, 1, 0, 1]),
-    [review, show] = useState(false),
-    [expanded, expand] = useState(false)
-  return (
-    <div className="demo-running-now">
-      <style>{styles}</style>
-      <div className="stack">
-        <div className="panel row">
-          <b>◩　Acme / Agents</b>
-          <button
-            className="end"
-            aria-expanded={open}
-            onClick={() => toggle(!open)}
-          >
-            ◉ {statuses.filter((x) => x === 1).length} running　·　
-            {statuses.includes(2) ? '1 needs you' : 'All clear'}{' '}
-            {open ? '⌃' : '⌄'}
-          </button>
-        </div>
-        {open && (
-          <div
-            className="panel stack end"
-            style={{ width: expanded ? '100%' : 'min(100%,310px)' }}
-          >
-            <small>BACKGROUND TASKS　5</small>
-            {[
-              'Ingest pipeline',
-              'Refund review',
-              'Weekly report',
-              'Dependency upgrade',
-              'Lead enrichment',
-            ].map((x, i) => (
-              <div className="row" key={x}>
-                <span className={statuses[i] === 2 ? 'warn' : 'ok'}>◷</span>
-                <div className="grow">
-                  <b>{x}</b>
-                  <br />
-                  <small>
-                    {statuses[i] === 0 ? 'Paused · ' : ''}
-                    {
-                      [
-                        'Writing the index',
-                        'Approve a $240 refund',
-                        'Checking numbers',
-                        'Running 212 tests',
-                        'Finding titles',
-                      ][i]
-                    }
-                  </small>
-                </div>
-                <button
-                  disabled={statuses[i] === 3}
-                  onClick={() =>
-                    statuses[i] === 2
-                      ? show(!review)
-                      : set(statuses.map((v, k) => (k === i ? 1 - v : v)))
-                  }
-                >
-                  {['Resume', 'Pause', 'Open', 'Approved'][statuses[i]]}
-                </button>
-              </div>
-            ))}
-            {review && (
-              <button
-                className="strong"
-                onClick={() => {
-                  set(statuses.map((x) => (x === 2 ? 3 : x)))
-                  show(false)
-                }}
-              >
-                Approve $240 refund
-              </button>
-            )}
-            <button className="rule" onClick={() => expand(!expanded)}>
-              {expanded ? 'Collapse' : 'Open Tasks　›'}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("s",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+System.register([],(function(e,t){"use strict";return{execute:(function(){e("s",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 
 const styles = \`.demo-scheduled-runs {
@@ -775,7 +576,7 @@ const styles = \`.demo-source-map {
   margin: auto;
   color: #ededee;
   font:
-    500 10px/1.45 "Inter Variable",
+    500 12px/1.45 "Inter Variable",
     Inter,
     system-ui,
     sans-serif;
@@ -869,31 +670,116 @@ const styles = \`.demo-source-map {
       display: none;
     }
   }
+& .node{overflow-wrap:anywhere} & button.node[aria-pressed=true]{background:#202f43;border-color:#347db6;color:#eef6ff}
+& .node{padding:10px}
+& .node .row{padding:6px 5px;gap:4px}
+& .node .row[aria-pressed=true]{background:#283949}
+& .node .tile{margin-top:9px}
+& .node .tile button{padding:2px 4px}
+& .node .tile p{margin:9px 0}
+@container(max-width:430px){& .mobile-stack{display:grid;grid-template-columns:1fr;gap:10px!important}& .mobile-stack>svg{display:none}}
+
 }
 \`
-function Wires({ paths }) {
+
+function Wires({ links, vertical = false }) {
+  const ref = React.useRef(null)
+  const [lines, setLines] = useState([])
+  React.useLayoutEffect(() => {
+    const frame = ref.current.parentElement
+    const nodes = Array.from(frame.querySelectorAll('[data-port]'))
+    function draw() {
+      const area = ref.current.getBoundingClientRect()
+      if (!area.width || !area.height) return
+      const sx = ref.current.clientWidth / area.width,
+        sy = ref.current.clientHeight / area.height
+      const bounds = new Map(
+        nodes.map((node) => {
+          const r = node.getBoundingClientRect()
+          return [
+            node.dataset.port,
+            {
+              left: (r.left - area.left) * sx,
+              right: (r.right - area.left) * sx,
+              top: (r.top - area.top) * sy,
+              bottom: (r.bottom - area.top) * sy,
+            },
+          ]
+        }),
+      )
+      const paths = []
+      for (const [from, to, color = '#449fea', caption = ''] of links) {
+        const a = bounds.get(String(from)),
+          b = bounds.get(String(to))
+        if (!a || !b) continue
+        const down = vertical || (b.top >= a.bottom && b.left < a.right)
+        const x = down ? (a.left + a.right) / 2 : a.right,
+          y = down ? a.bottom : (a.top + a.bottom) / 2
+        const X = down ? (b.left + b.right) / 2 : b.left,
+          Y = down ? b.top : (b.top + b.bottom) / 2
+        const mx = (x + X) / 2,
+          my = (y + Y) / 2
+        const d = down
+          ? 'M' + x + ' ' + y + ' V' + my + ' H' + X + ' V' + Y
+          : 'M' +
+            x +
+            ' ' +
+            y +
+            ' C' +
+            mx +
+            ' ' +
+            y +
+            ' ' +
+            mx +
+            ' ' +
+            Y +
+            ' ' +
+            X +
+            ' ' +
+            Y
+        paths.push({ x, y, X, Y, d, color, caption, mx, my })
+      }
+      setLines(paths)
+    }
+    draw()
+    const observer = new ResizeObserver(draw)
+    observer.observe(frame)
+    nodes.forEach((node) => observer.observe(node))
+    return () => observer.disconnect()
+  }, [links, vertical])
   return (
     <svg
+      ref={ref}
       aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
       style={{
         position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',
-        zIndex: -1,
+        pointerEvents: 'none',
+        overflow: 'visible',
       }}
     >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={\`M\${x} \${y} C\${(x + X) / 2} \${y},\${(x + X) / 2} \${Y},\${X} \${Y}\`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
+      {lines.map(({ x, y, X, Y, d, color, caption, mx, my }, i) => (
+        <g key={i} stroke={color} strokeWidth="1.35" fill="#1c1d20">
+          <path d={d} fill="none" strokeLinejoin="round" />
+          <circle cx={x} cy={y} r="2.5" />
+          <circle cx={X} cy={Y} r="2.5" />
+          {caption && (
+            <text
+              x={mx}
+              y={my + 3}
+              fontSize="10"
+              textAnchor="middle"
+              stroke="#1c1d20"
+              strokeWidth="5"
+              paintOrder="stroke"
+              fill={color}
+            >
+              {caption}
+            </text>
+          )}
+        </g>
       ))}
     </svg>
   )
@@ -961,18 +847,13 @@ export default function SourceMap() {
           style={{ gap: '6%', isolation: 'isolate', position: 'relative' }}
         >
           <Wires
-            paths={colors
-              .slice(0, 5)
-              .map((c, j) => [
-                46,
-                45 + j * 3,
-                54,
-                18 + j * 12,
-                c,
-                j === field ? 2 : 1,
-              ])}
+            links={[
+              ...colors
+                .slice(0, 5)
+                .map((c, i) => [7, i, i === field ? c : c + '88']),
+            ]}
           />
-          <div className="grow node">
+          <div className="grow node" data-port={7}>
             <b>▣　Intercom</b>
             <small>　Input</small>
             <div className="tile">
@@ -1001,6 +882,7 @@ export default function SourceMap() {
             {fields.map((x, j) => (
               <button
                 key={x}
+                data-port={j}
                 className="row wrap"
                 aria-pressed={field === j}
                 onClick={() => set(j)}
@@ -1328,184 +1210,374 @@ export default function StepperForm({ onAction }) {
 }
 `},Symbol.toStringTag,{value:"Module"}))),e("t",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
-import { Grid3X3 } from 'lucide-react'
-function Row({ children, ...p }) {
-  return (
-    <div className="r" {...p}>
-      {children}
-    </div>
-  )
-}
+import {
+  ShieldCheck,
+  ShieldAlert,
+  MessagesSquare,
+  Database,
+  Bot,
+  Cloud,
+  ArrowRight,
+  Check,
+} from 'lucide-react'
+const nodes = [
+  [
+    MessagesSquare,
+    'Web chat',
+    'Customer request',
+    'The customer asks about the status of an order.',
+  ],
+  [
+    Bot,
+    'Support agent',
+    'Message + order ID',
+    'Only the support agent can query the customer record.',
+  ],
+  [
+    Database,
+    'Customer records',
+    'Order details',
+    'The lookup returns the shipping status and customer email.',
+  ],
+  [
+    Cloud,
+    'Model provider',
+    'Draft reply',
+    'The external provider receives the prompt for the reply.',
+  ],
+]
 export default function ThreatModel({ onAction }) {
-  const colors = [
-    '#519bff',
-    '#9765ef',
-    '#ed5095',
-    '#ed9b32',
-    '#18c6b0',
-    '#929195',
-  ]
-  const [at, A] = useState(-1)
-  const pick = (i) => {
-    A(i === at ? -1 : i)
-    onAction?.(i)
-  }
-  const columns = [
-      ['Customer|Web chat'],
-      [
-        'Help docs|Vector index',
-        'Support agent|Tool access',
-        'Customers|Postgres',
-      ],
-      ['Claude|Model provider', 'Stripe|Payments', 'Slack|Support'],
-    ],
-    edges = [
-      [0, 0, 1, 1, 0],
-      [1, 1, 1, 0, 5],
-      [1, 1, 1, 2, 5],
-      [1, 1, 2, 0, 2],
-      [1, 1, 2, 1, 0],
-      [1, 1, 2, 2, 3],
-    ],
-    names = ['Planner', 'Coder', 'Writer', 'Research', 'QA']
-  const [tab, T] = useState(0)
-  const pos = (col, row) => [
-    95 + (col * 570) / (columns.length - 1),
-    204 +
-      (row - (columns[col].length - 1) / 2) *
-        Math.min(76, 384 / columns[col].length),
-  ]
-  const active = (x, y) => x * 10 + y
-  const related = ([x, y, a, b, c]) =>
-    at < 0 || [active(x, y), active(a, b)].includes(at)
-
+  const [redact, protect] = useState(false)
+  const [active, pick] = useState(3)
+  const Status = redact ? ShieldCheck : ShieldAlert
   return (
-    <div className="ex-threat-model" style={{ width: '100%', maxWidth: 810 }}>
-      <style>{\`.ex-threat-model{box-sizing:border-box;font:500 13px/1.48 Inter,system-ui,sans-serif;letter-spacing:-.015em;color:light-dark(#19191b,#ededee);--plate:light-dark(white,#1d1d1f);--dim:light-dark(#66666b,#a09fa5);--line:#8883;--wash:#8881;--blue:#48acff;container-type:inline-size}
-.ex-threat-model *{box-sizing:border-box;min-width:0}
-.ex-threat-model :is(button,input,textarea,select){font:inherit;color:inherit;background:var(--wash);border:1px solid var(--line);padding:7px 10px;border-radius:7px;max-width:100%}
-.ex-threat-model :is(button,select,summary){cursor:pointer}
-.ex-threat-model button{display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:.2s}
-.ex-threat-model button:hover,.ex-threat-model button[aria-pressed=true]{background:#8883}
-.ex-threat-model button:disabled{opacity:.4;cursor:default}
-.ex-threat-model .primary{background:light-dark(#202022,#eee);color:light-dark(white,#222)}
-.ex-threat-model .primary:hover{opacity:.84}
-.ex-threat-model .r{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.ex-threat-model .r+.r{margin-top:9px}
-.ex-threat-model .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
-.ex-threat-model .box{background:var(--plate);border:1px solid #8882;border-radius:13px;box-shadow:0 2px 4px #0001;padding:16px}
-.ex-threat-model .tabs{display:inline-flex;flex-wrap:wrap;gap:2px;border-radius:8px;background:#8881;padding:3px}
-.ex-threat-model .tabs button{background:none;border:0;color:var(--dim);padding:4px 9px;font-size:12px}
-.ex-threat-model .tabs button[aria-pressed=true],.ex-threat-model .tabs button:hover{color:inherit;background:#8883}
-.ex-threat-model small,.ex-threat-model .quiet{color:var(--dim);font-weight:430}
-.ex-threat-model small{font-size:11.5px}
-.ex-threat-model .push{margin-left:auto}
-.ex-threat-model .big{font-size:25px;font-weight:620;letter-spacing:-.04em}
-.ex-threat-model hr{border:0;border-top:1px solid var(--line);margin:14px 0}
-.ex-threat-model progress{accent-color:var(--blue)}
-.ex-threat-model :is(h2,h3,p){margin:0}
-.ex-threat-model button svg{flex:none}
-.ex-threat-model option{background:var(--plate)}
-@container(max-width:620px){.ex-threat-model .g{grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}.ex-threat-model .box{padding:11px}}
-@media(prefers-reduced-motion:reduce){.ex-threat-model *{animation:none!important;transition:none!important}}
-.ex-threat-model .line{display:flex;align-items:center;text-align:left;justify-content:start;gap:8px;width:100%;border:none;padding:10px;background:transparent}.ex-threat-model .line+.line{border-top:1px solid var(--line)}.ex-threat-model button.line:is(:hover,[aria-pressed=true]){background:#8882}.ex-threat-model .strip{overflow:auto}.ex-threat-model .dot{width:7px;height:7px;border-radius:2px;flex:none}\`}</style>
-      <div className="box">
-        <Row>
-          <Grid3X3 size={14} color="#389bf8" />
-          <b>Threat model</b>
-          <small className="push">Trust boundaries</small>
-        </Row>
-        <hr />
-        <div className="strip">
-          <div
-            style={{
-              position: 'relative',
-              width: 760,
-              height: 405,
-              margin: 'auto',
-            }}
-          >
-            <svg width={760} height={405}>
-              {edges.map(([x, y, a, b, c, w], i) => {
-                const [l, t] = pos(x, y),
-                  [r, d] = pos(a, b)
-                return (
-                  <path
-                    key={i}
-                    fill="none"
-                    stroke={colors[c]}
-                    strokeWidth={w || 2}
-                    opacity={related(edges[i]) ? 0.45 : 0.09}
-                    d={
-                      'M' +
-                      l +
-                      ' ' +
-                      t +
-                      ' C' +
-                      (l + r) / 2 +
-                      ' ' +
-                      t +
-                      ' ' +
-                      (l + r) / 2 +
-                      ' ' +
-                      d +
-                      ' ' +
-                      r +
-                      ' ' +
-                      d
-                    }
-                  />
-                )
-              })}
-            </svg>
-            {columns.map((col, x) =>
-              col.map((s, y) => {
-                if (!s) return null
-                const [left, top] = pos(x, y)
-                const [name, qty, fee] = s.split('|')
-                return (
-                  <button
-                    key={active(x, y)}
-                    style={{
-                      position: 'absolute',
-                      left,
-                      top,
-                      transform: 'translate(-50%,-50%)',
-                      width: x === 1 && false ? 120 : 174,
-                      display: 'block',
-                      textAlign: 'left',
-                      padding: '8px 12px',
-                      color: false && x === 1 ? colors[(y % 3) + 2] : 'inherit',
-                      background: 'var(--plate)',
-                      outline:
-                        at === active(x, y) ? '2px solid var(--blue)' : '',
-                    }}
-                    onClick={() => pick(active(x, y))}
-                  >
-                    <b>{name}</b>
-                    {qty && (
-                      <div>
-                        <small>
-                          {tab ? fee : qty} {fee && !tab ? ' · ' + fee : ''}
-                        </small>
-                      </div>
-                    )}
-                  </button>
-                )
-              }),
-            )}
+    <section
+      className="flow-audit"
+      style={{ '--alert': redact ? '#51dbac' : '#ff9386' }}
+    >
+      <style>{css}</style>
+      <div className="fa-body">
+        <header>
+          <Status size={18} />
+          Data flow <span>{redact ? 'Protected' : '1 privacy issue'}</span>
+        </header>
+        <div className="fa-diagram">
+          <div className="fa-zone">
+            <small>Workspace</small>
+            <div className="fa-pair">
+              {node(0)}
+              <ArrowRight size={17} />
+              {node(1)}
+            </div>
+            <div className="fa-query">
+              <span>Order ID</span>
+              <span>Lookup</span>
+            </div>
+            {node(2)}
+          </div>
+          <div className="fa-route">
+            <span>{redact ? 'Masked' : 'Email'}</span>
+            <ArrowRight size={17} />
+          </div>
+          <div className="fa-zone fa-external">
+            <small>Third party</small>
+            {node(3)}
           </div>
         </div>
-        <small>
-          {at < 0
-            ? 'Select a node to inspect connections'
-            : columns[Math.floor(at / 10)][at % 10].split('|')[0] +
-              ' · ' +
-              edges.filter(related).length +
-              ' connections'}
-        </small>
+        <div className="fa-description" aria-live="polite">
+          <b>{nodes[active][1]}</b> {nodes[active][3]}
+        </div>
+        <div className="fa-fix">
+          <div>
+            <b>
+              {redact ? 'Email hidden' : 'Email sent outside the workspace'}
+            </b>
+            <code>{redact ? '[redacted]' : 'mira@example.org'}</code>
+          </div>
+          <button
+            type="button"
+            aria-pressed={redact}
+            onClick={() => protect(!redact)}
+          >
+            {redact && <Check size={15} />}
+            {redact ? 'Undo' : 'Redact email'}
+          </button>
+        </div>
       </div>
+    </section>
+  )
+  function node(i) {
+    const [Icon, label, caption] = nodes[i]
+    return (
+      <button
+        type="button"
+        aria-pressed={active === i}
+        onClick={() => {
+          pick(i)
+          onAction?.(i)
+        }}
+      >
+        <Icon size={18} />
+        <b>{label}</b>
+        <small>{caption}</small>
+      </button>
+    )
+  }
+}
+const css = /* css */ \`
+.flow-audit{container-type:inline-size;width:min(100%,740px);font:500 13px/1.5 system-ui,sans-serif;text-align:left;letter-spacing:-.01em;color:#f1f3f7;--line:#ffffff1f;--sub:#acb5c6}
+.flow-audit *{box-sizing:border-box;min-width:0}
+.flow-audit .fa-body{background:#191d24;padding:clamp(12px,3cqw,21px);border:1px solid var(--line);border-radius:17px}
+.flow-audit header,.flow-audit .fa-fix{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flow-audit header{font-size:15px;font-weight:650}
+.flow-audit header svg,.flow-audit header span,.flow-audit .fa-route,.flow-audit .fa-fix b{color:var(--alert)}
+.flow-audit header span{margin-left:auto;font-size:12px}
+.flow-audit .fa-diagram{display:grid;grid-template-columns:2fr 76px 1fr;margin:18px 0 12px}
+.flow-audit .fa-zone{border:1px dashed #879bb64d;border-radius:12px;padding:12px;background:radial-gradient(#8394a51c 1px,transparent 1px) 0 0/14px 14px}
+.flow-audit .fa-zone>small{display:block;margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em;font-size:10px;font-weight:650}
+.flow-audit .fa-pair{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;justify-items:center;color:#7cbbfc}
+.flow-audit button{cursor:pointer;background:#242933;color:#f5f6fa;border-radius:9px;padding:12px;border:1px solid var(--line);font:inherit;display:flex;gap:5px;align-items:center}
+.flow-audit .fa-zone button{width:100%;flex-direction:column;font-size:12px}
+.flow-audit .fa-zone button:is(:hover,[aria-pressed=true]){background:#2a323d;border-color:#74baff}
+.flow-audit button svg{color:#74baff}
+.flow-audit .fa-external button svg{color:var(--alert)}
+.flow-audit small,.flow-audit .fa-description{font-size:11px;color:var(--sub)}
+.flow-audit .fa-route{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:62px;align-self:start;font-size:11px}
+.flow-audit .fa-query{height:37px;width:48%;margin-left:auto;display:flex;justify-content:center;align-items:center;gap:10px;font-size:10px;color:#82bcfb;background:linear-gradient(#69aeff,#69aeff) center/1px 100% no-repeat}
+.flow-audit .fa-zone>button{width:48%;margin-left:auto}
+.flow-audit .fa-external>button{width:100%}
+.flow-audit .fa-description{font-size:12px;margin:14px 0}
+.flow-audit .fa-description b{color:#eff2f8;margin-right:6px}
+.flow-audit .fa-fix{background:color-mix(in srgb,var(--alert) 8%,transparent);padding:13px;border-radius:10px;justify-content:space-between;font-size:12px}
+.flow-audit .fa-fix button{padding:7px 11px;background:#eff2f6;color:#141821;font-weight:650}
+.flow-audit .fa-fix button:hover{background:white}
+.flow-audit code{display:block;margin-top:5px}
+@container(max-width:600px){.flow-audit .fa-diagram{grid-template-columns:1fr}.flow-audit .fa-route{margin:8px}.flow-audit .fa-route svg{transform:rotate(90deg)}.flow-audit .fa-query{width:100%}.flow-audit .fa-zone>button{width:100%}.flow-audit .fa-zone button{padding:9px 5px}.flow-audit .fa-zone{padding:8px}.flow-audit .fa-pair button{height:100%}}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useEffect, useRef, useState } from 'react'
+import {
+  CircleCheck,
+  CloudUpload,
+  Loader,
+  RefreshCw,
+  Save,
+  Trash2,
+  TriangleAlert,
+  X,
+} from 'lucide-react'
+
+const kinds = {
+  save: [Save, '#58b8ff', 'Draft saved', 'Q3 Board Report · v4', null],
+  delete: [Trash2, '#ff7a85', 'File deleted', 'forecast-old.xlsx', 'Undo'],
+  upload: [
+    CloudUpload,
+    '#5ed39e',
+    'Report uploaded',
+    'Shared with Finance',
+    'View',
+  ],
+  sync: [
+    RefreshCw,
+    '#ffb454',
+    'Sync paused',
+    'Drive asked to re-connect',
+    'Retry',
+  ],
+}
+const life = 6000
+
+export default function Toaster({ onAction }) {
+  const [toasts, setToasts] = useState([
+    // Seed toasts stay until dismissed so the stack is visible on first paint.
+    { id: 1, kind: 'sync', sticky: true },
+    { id: 2, kind: 'save', sticky: true },
+    { id: 3, kind: 'upload', sticky: true },
+  ])
+  const [open, setOpen] = useState(false)
+  const [hovered, setHovered] = useState(false),
+    next = useRef(4)
+  const [message, setMessage] = useState('Edited just now')
+  const close = (id) => setToasts((list) => list.filter((t) => t.id !== id))
+  const push = (kind) => {
+    const item = { id: next.current++, kind, at: Date.now() }
+    setToasts((list) => [...list, item].slice(-4))
+    onAction?.(kind)
+  }
+  // Expire toasts while the stack is not hovered; restart their clocks after a hover.
+  useEffect(() => {
+    if (toasts.every((t) => t.sticky)) return
+    const timer = setInterval(() => {
+      if (hovered || open) return
+      setToasts((list) => {
+        const visible = list.filter((t) => t.sticky || Date.now() - t.at < life)
+        return visible.length === list.length ? list : visible
+      })
+    }, 250)
+    return () => clearInterval(timer)
+  }, [toasts, hovered, open])
+  const hover = (on) => {
+    setHovered(on)
+    if (!on) setToasts((list) => list.map((t) => ({ ...t, at: Date.now() })))
+  }
+  useEffect(() => {
+    if (toasts.length < 2) setOpen(false)
+  }, [toasts.length])
+  const shown = toasts.slice().reverse()
+
+  return (
+    <div className="ex-toaster">
+      <style>{css}</style>
+      <div className="tt-doc">
+        <header>
+          <b>Q3 Board Report</b>
+          <small aria-live="polite">{message}</small>
+        </header>
+        <div className="tt-actions">
+          <button type="button" onClick={() => push('save')}>
+            <Save size={15} /> Save
+          </button>
+          <button type="button" onClick={() => push('upload')}>
+            <CloudUpload size={15} /> Upload
+          </button>
+          <button type="button" onClick={() => push('sync')}>
+            <RefreshCw size={15} /> Sync
+          </button>
+          <button
+            type="button"
+            className="danger"
+            onClick={() => push('delete')}
+          >
+            <Trash2 size={15} /> Delete
+          </button>
+        </div>
+      </div>
+      {shown.length > 1 && (
+        <button
+          className="tt-toggle"
+          type="button"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open)
+            hover(false)
+          }}
+        >
+          {open ? 'Collapse' : 'Show all'} · {shown.length} notifications
+        </button>
+      )}
+      <ol
+        className="tt-stack"
+        data-open={open || undefined}
+        style={{ '--count': shown.length }}
+        onMouseEnter={() => hover(true)}
+        onMouseLeave={(e) => {
+          if (!e.currentTarget.contains(document.activeElement)) hover(false)
+        }}
+        onFocus={() => hover(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) hover(false)
+        }}
+        aria-live="polite"
+      >
+        {shown.map((toast, depth) => {
+          const [Icon, tint, title, text, action] = kinds[toast.kind]
+          const Lead =
+            toast.kind === 'sync'
+              ? TriangleAlert
+              : toast.kind === 'upload'
+                ? CircleCheck
+                : Icon
+          return (
+            <li
+              key={toast.id}
+              style={{ '--i': depth, '--tint': tint }}
+              inert={!open && depth > 0}
+            >
+              <span className="tt-icon">
+                {toast.kind === 'save' ? (
+                  <Loader size={16} className="spin" />
+                ) : (
+                  <Lead size={16} />
+                )}
+              </span>
+              <span className="tt-copy">
+                <b>{title}</b>
+                <small>{text}</small>
+              </span>
+              {action && (
+                <button
+                  type="button"
+                  className="tt-act"
+                  onClick={() => {
+                    close(toast.id)
+                    setMessage(
+                      {
+                        sync: 'Drive reconnected',
+                        delete: 'File restored',
+                        upload: 'Viewing shared report',
+                      }[toast.kind],
+                    )
+                    onAction?.(action)
+                  }}
+                >
+                  {action}
+                </button>
+              )}
+              <button
+                type="button"
+                className="tt-x"
+                aria-label="Dismiss"
+                onClick={() => close(toast.id)}
+              >
+                <X size={13} />
+              </button>
+              {!toast.sticky && (
+                <i
+                  className="tt-time"
+                  style={{
+                    animationPlayState: open || hovered ? 'paused' : 'running',
+                  }}
+                  key={toast.at}
+                />
+              )}
+            </li>
+          )
+        })}
+      </ol>
     </div>
   )
 }
+
+const css = \`
+.ex-toaster{--plate:light-dark(#fff,#1c1d21);--ink:light-dark(#18181b,#f1f2f4);--dim:light-dark(#6b6b73,#a3a6ad);--line:light-dark(#e4e4e8,#2f3138);container-type:inline-size;width:min(100%,420px);display:grid;gap:16px;font:500 13px/1.45 Inter,system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink);text-align:left}
+.ex-toaster *{box-sizing:border-box;min-width:0}
+.ex-toaster button{font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px}
+.tt-doc{background:var(--plate);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tt-doc header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.tt-doc small,.tt-copy small{color:var(--dim);font-size:12px;font-weight:450}
+.tt-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tt-actions button{border:1px solid var(--line);background:light-dark(#f6f6f8,#24262b);padding:8px 6px;transition:background .2s}
+.tt-actions button:hover{background:light-dark(#ececf0,#2d3036)}
+.tt-actions .danger{color:#ff7a85}
+.tt-stack{list-style:none;margin:0;padding:24px 0 0;display:grid;align-content:start}
+.tt-stack li{grid-area:1/1;align-self:end;position:relative;display:flex;align-items:center;gap:11px;padding:12px 12px 14px;border-radius:13px;background:var(--plate);border:1px solid var(--line);box-shadow:0 10px 30px -12px #0008;overflow:hidden;
+ transform:translateY(calc(var(--i) * -12px)) scale(calc(1 - var(--i) * .05));z-index:calc(10 - var(--i));transition:transform .4s cubic-bezier(.2,.9,.3,1),opacity .3s;animation:tt-in .45s cubic-bezier(.2,.9,.3,1)}
+.tt-stack[data-open]{padding-top:0;gap:8px}.tt-stack[data-open] li{grid-area:auto;transform:none}.tt-stack:not([data-open]) li:not(:first-child){pointer-events:none}.ex-toaster .tt-toggle{background:none;border:0;justify-self:end;color:var(--dim);font-size:12px;padding:4px 6px}.ex-toaster .tt-toggle:hover{background:#8882;color:var(--ink)}
+.tt-stack li>*{transition:opacity .25s}
+.tt-stack:not([data-open]) li:not(:first-child)>*{opacity:0}
+.tt-stack:not([data-open]) li:nth-child(n+4){opacity:0}
+.tt-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;flex:none;color:var(--tint);background:color-mix(in srgb,var(--tint) 16%,transparent)}
+.tt-copy{display:grid;flex:1}
+.tt-act{border:1px solid var(--line);background:none;padding:5px 10px;font-size:12px}
+.tt-act:hover{background:light-dark(#f1f1f4,#2a2c31)}
+.tt-x{border:0;background:none;color:var(--dim);padding:4px}
+.tt-x:hover{color:var(--ink)}
+.tt-time{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--tint);transform-origin:left;animation:tt-life \${life}ms linear forwards;opacity:.7}
+.ex-toaster .spin{animation:tt-spin 1.4s linear 2;}
+@keyframes tt-in{from{transform:translateY(24px) scale(.96);opacity:0}}
+@keyframes tt-life{to{transform:scaleX(0)}}
+@keyframes tt-spin{to{transform:rotate(360deg)}}
+@container (max-width:380px){.tt-actions{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.ex-toaster *{animation:none!important;transition:none!important}}
+\`
 `},Symbol.toStringTag,{value:"Module"})))})}}));

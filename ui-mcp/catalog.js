@@ -180,6 +180,7 @@ export const topics = {
     words: 'memory context window retrieval rag knowledge bộ nhớ ngữ cảnh',
     ids: [
       'context-window',
+      'context-session',
       'context-compaction',
       'context-map',
       'memory-panel',

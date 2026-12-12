@@ -1,436 +1,216 @@
-System.register([],(function(e,t){"use strict";return{execute:(function(){e("p",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-
-const styles = \`.demo-petri-net {
-  container-type: inline-size;
-  color-scheme: dark;
-  max-width: 600px;
-  width: 100%;
-  margin: auto;
-  color: #ededee;
-  font:
-    500 10px/1.45 "Inter Variable",
-    Inter,
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-  & * {
-    box-sizing: border-box;
-  }
-  & :is(button, input, select, textarea) {
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-    border: 0;
-    background: transparent;
-    border-radius: 6px;
-    padding: 4px 7px;
-    min-width: 0;
-  }
-  & button {
-    text-align: inherit;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  & button:hover,
-  & button[aria-pressed="true"] {
-    background-color: #ffffff14;
-    color: white;
-  }
-  & button:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-  & small {
-    color: #a3a3aa;
-    font-size: 0.9em;
-  }
-  & b {
-    font-weight: 620;
-  }
-  & svg {
-    flex-shrink: 0;
-  }
-  & .row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  & .end {
-    margin-left: auto;
-  }
-  & .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-  & .panel {
-    border: 1px solid #2c2c30;
-    background: #1d1d1f;
-    border-radius: 13px;
-    padding: 14px;
-    box-shadow: 0 3px 8px #0001;
-  }
-  & .ok {
-    color: #68d79b;
-  }
-  & .blue {
-    color: #59adff;
-  }
-  & .grid {
-    display: grid;
-    gap: 8px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  & .scroll {
-    overflow: auto;
-    max-width: 100%;
-    scrollbar-width: thin;
-  }
-  & .node {
-    padding: 10px;
-    border: 1px solid #303034;
-    border-radius: 9px;
-    background: #1c1c1f;
-    box-shadow: 0 2px 3px #0002;
-  }
-
-  @container (max-width:460px) {
-    & .panel {
-      padding: 10px;
-    }
-    & .row {
-      gap: 5px;
-    }
-    & .mobile-stack {
-      grid-template-columns: 1fr;
-      display: grid;
-    }
-    & .wide {
-      display: none;
-    }
-  }
-}
-\`
-function Wires({ paths }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: '100%',
-        height: '100%',
-        zIndex: -1,
-      }}
-    >
-      {paths.map(([x, y, X, Y, color = '#388ad2', width = 1], i) => (
-        <path
-          key={i}
-          d={\`M\${x} \${y} C\${(x + X) / 2} \${y},\${(x + X) / 2} \${Y},\${X} \${Y}\`}
-          vectorEffect="non-scaling-stroke"
-          stroke={color}
-          strokeWidth={width}
-          fill="none"
-        />
-      ))}
-    </svg>
-  )
-}
-export default function PetriNet() {
-  const [done, set] = useState([1, 2]),
-    nodes = [
-      'Build API',
-      'Build UI',
-      'Write docs',
-      'Integrate',
-      'Review docs',
-      'Release',
-    ],
-    dependencies = [[], [], [], [0, 1], [2], [3, 4]]
-  return (
-    <div className="demo-petri-net">
-      <style>{styles}</style>
-      <div className="panel stack">
-        <div className="row">
-          <b>⠿　Ship v2.4</b>
-          <small className="end">{done.length}/6 fired</small>
-          <button onClick={() => set([])}>Reset</button>
-        </div>
-        <div className="scroll">
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3,1fr)',
-              minWidth: 450,
-              gap: '18px 12%',
-              position: 'relative',
-              isolation: 'isolate',
-            }}
-          >
-            <Wires
-              paths={[
-                [20, 16, 45, 50],
-                [20, 50, 45, 50],
-                [20, 84, 45, 84],
-                [58, 50, 80, 50],
-                [58, 84, 80, 50],
-              ]}
-            />
-            {nodes.map((x, i) => {
-              const count = dependencies[i].filter((v) =>
-                  done.includes(v),
-                ).length,
-                ready = count === dependencies[i].length,
-                past = done.includes(i)
-              return (
-                <button
-                  key={x}
-                  className="node stack"
-                  disabled={past || !ready}
-                  onClick={() => set([...done, i])}
-                  style={{
-                    gridArea: [
-                      [1, 1],
-                      [2, 1],
-                      [3, 1],
-                      [2, 2],
-                      [3, 2],
-                      [2, 3],
-                    ][i].join('/'),
-                    padding: 10,
-                  }}
-                >
-                  <small>
-                    ⠿{' '}
-                    {
-                      [
-                        'Backend',
-                        'Frontend',
-                        'Docs',
-                        'QA',
-                        'Review',
-                        'Release',
-                      ][i]
-                    }{' '}
-                    agent
-                  </small>
-                  <b>{x}</b>
-                  <span className={past ? 'ok' : 'blue'}>
-                    {past
-                      ? '✓ Done'
-                      : ready
-                        ? i === 5
-                          ? 'Approve'
-                          : '● Fire'
-                        : count + '/' + dependencies[i].length + ' inputs'}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
+System.register([],(function(e,t){"use strict";return{execute:(function(){e("p",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'\r
+import React, { useState } from 'react'\r
+\r
+const styles = \`.demo-plan-vs-actual {\r
+  container-type: inline-size;\r
+  color-scheme: dark;\r
+  max-width: 585px;\r
+  width: 100%;\r
+  margin: auto;\r
+  color: #ededee;\r
+  font:\r
+    500 12px/1.45 "Inter Variable",\r
+    Inter,\r
+    system-ui,\r
+    sans-serif;\r
+  letter-spacing: -0.02em;\r
+  font-variant-numeric: tabular-nums;\r
+  text-align: left;\r
+  & * {\r
+    box-sizing: border-box;\r
+  }\r
+  & :is(button, input, select, textarea) {\r
+    font: inherit;\r
+    color: inherit;\r
+    letter-spacing: inherit;\r
+    border: 0;\r
+    background: transparent;\r
+    border-radius: 6px;\r
+    padding: 4px 7px;\r
+    min-width: 0;\r
+  }\r
+  & button {\r
+    text-align: inherit;\r
+    cursor: pointer;\r
+    transition: background 0.15s;\r
+  }\r
+  & button:hover,\r
+  & button[aria-pressed="true"] {\r
+    background-color: #ffffff14;\r
+    color: white;\r
+  }\r
+  & button:disabled {\r
+    opacity: 0.45;\r
+    cursor: default;\r
+  }\r
+  & small {\r
+    color: #a3a3aa;\r
+    font-size: 0.9em;\r
+  }\r
+  & b {\r
+    font-weight: 620;\r
+  }\r
+  & svg {\r
+    flex-shrink: 0;\r
+  }\r
+  & .row {\r
+    display: flex;\r
+    align-items: center;\r
+    gap: 8px;\r
+    min-width: 0;\r
+  }\r
+  & .wrap {\r
+    flex-wrap: wrap;\r
+  }\r
+  & .end {\r
+    margin-left: auto;\r
+  }\r
+  & .grow {\r
+    flex: 1;\r
+    min-width: 0;\r
+  }\r
+  & .stack {\r
+    display: flex;\r
+    flex-direction: column;\r
+    gap: 7px;\r
+  }\r
+  & .panel {\r
+    border: 1px solid #2c2c30;\r
+    background: #1d1d1f;\r
+    border-radius: 13px;\r
+    padding: 14px;\r
+    box-shadow: 0 3px 8px #0001;\r
+  }\r
+  & .rule {\r
+    border-top: 1px solid #353539;\r
+    padding-top: 10px;\r
+    margin-top: 10px;\r
+  }\r
+  & .ok {\r
+    color: #68d79b;\r
+  }\r
+  & .warn {\r
+    color: #ffb455;\r
+  }\r
+  & .chart {\r
+    position: relative;\r
+    background: repeating-linear-gradient(\r
+      90deg,\r
+      #ffffff12 0 1px,\r
+      transparent 1px 16.667%\r
+    );\r
+  }\r
+\r
+\r
+& .timeline{display:grid;grid-template-columns:29% minmax(0,1fr) 36px;align-items:center;gap:6px;padding:0 4px;min-height:32px;text-align:left}\r
+& .timeline>:last-child{text-align:right}\r
+& .scale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}\r
+& .scale small{font-size:10px}\r
+& .timeline .chart{height:100%;min-height:32px}\r
+& .timeline .chart::after{content:"";position:absolute;top:0;bottom:0;left:88.75%;border-left:1px solid #5eafea}\r
+& .timeline .chart::before{content:"";position:absolute;top:0;bottom:0;left:72.92%;border-left:1px dashed #87858e}\r
+& .duration,& .planned{position:absolute;top:50%;transform:translateY(-50%);height:11px;border-radius:3px}\r
+& .planned{border:1px dashed #aba6b4;z-index:1;height:15px}\r
+@container(max-width:410px){& .scale small:nth-child(even){visibility:hidden}& .timeline{font-size:11px}}\r
+@container (max-width:460px) {\r
+    & .panel {\r
+      padding: 10px;\r
+    }\r
+    & .row {\r
+      gap: 5px;\r
+    }\r
+    & .mobile-stack {\r
+      grid-template-columns: 1fr;\r
+      display: grid;\r
+    }\r
+    & .wide {\r
+      display: none;\r
+    }\r
+  }\r
+}\r
+\`\r
+\r
+export default function PlanVsActual() {\r
+  const [focus, set] = useState(-1),\r
+    planned = [20, 40, 60, 30, 45, 35, 15],\r
+    actual = [16, 52, 85, 28, 38, 55, 19]\r
+  return (\r
+    <div className="demo-plan-vs-actual">\r
+      <style>{styles}</style>\r
+      <div className="panel stack">\r
+        <div className="row wrap">\r
+          <b>☷ Plan vs actual</b>\r
+          <small>Ship the pricing page</small>\r
+          <span className="end">3:33 / 2:55</span>\r
+          <span className="warn">+38s behind</span>\r
+        </div>\r
+        <div className="rule">\r
+          <div className="timeline">\r
+            <small>STEP</small>\r
+            <div className="scale">\r
+              {['0:00', '0:40', '1:20', '2:00', '2:40', '3:20'].map((t) => (\r
+                <small key={t}>{t}</small>\r
+              ))}\r
+            </div>\r
+            <small>Δ</small>\r
+          </div>\r
+          {[\r
+            'Read the brief',\r
+            'Draft the copy',\r
+            'Build the layout',\r
+            'Write the tests',\r
+            'Wire up Stripe',\r
+            'Run tests and fix',\r
+            'Open the pull request',\r
+          ].map((x, i) => {\r
+            const delta = actual[i] - planned[i]\r
+            return (\r
+              <button\r
+                className="timeline"\r
+                key={x}\r
+                aria-pressed={i === focus}\r
+                onClick={() => set(i)}\r
+                style={{ width: '100%' }}\r
+              >\r
+                <span>✓ {x}</span>\r
+                <div className="chart">\r
+                  <div\r
+                    className="planned"\r
+                    style={{\r
+                      left: [0, 20, 20, 80, 80, 125, 160][i] / 2.4 + '%',\r
+                      width: planned[i] / 2.4 + '%',\r
+                    }}\r
+                  />\r
+                  <div\r
+                    className="duration"\r
+                    style={{\r
+                      left: [0, 16, 16, 101, 101, 139, 194][i] / 2.4 + '%',\r
+                      width: actual[i] / 2.4 + '%',\r
+                      background:\r
+                        'linear-gradient(to right,#805fb9 ' +\r
+                        (planned[i] / actual[i]) * 100 +\r
+                        '%,#c08038 0)',\r
+                    }}\r
+                  />\r
+                </div>\r
+                <small className={delta > 0 ? 'warn' : 'ok'}>\r
+                  {delta > 0 ? '+' : ''}\r
+                  {delta}s\r
+                </small>\r
+              </button>\r
+            )\r
+          })}\r
+        </div>\r
+        <small className="rule">\r
+          {focus < 0\r
+            ? '□ Plan　Actual · purple　Over plan · amber　　ETA 3:33'\r
+            : 'Planned ' + planned[focus] + 's · Actual ' + actual[focus] + 's'}\r
+        </small>\r
+      </div>\r
+    </div>\r
+  )\r
+}\r
 `},Symbol.toStringTag,{value:"Module"}))),e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
-import React, { useState } from 'react'
-
-const styles = \`.demo-plan-vs-actual {
-  container-type: inline-size;
-  color-scheme: dark;
-  max-width: 585px;
-  width: 100%;
-  margin: auto;
-  color: #ededee;
-  font:
-    500 11px/1.45 "Inter Variable",
-    Inter,
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-  & * {
-    box-sizing: border-box;
-  }
-  & :is(button, input, select, textarea) {
-    font: inherit;
-    color: inherit;
-    letter-spacing: inherit;
-    border: 0;
-    background: transparent;
-    border-radius: 6px;
-    padding: 4px 7px;
-    min-width: 0;
-  }
-  & button {
-    text-align: inherit;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  & button:hover,
-  & button[aria-pressed="true"] {
-    background-color: #ffffff14;
-    color: white;
-  }
-  & button:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-  & small {
-    color: #a3a3aa;
-    font-size: 0.9em;
-  }
-  & b {
-    font-weight: 620;
-  }
-  & svg {
-    flex-shrink: 0;
-  }
-  & .row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  & .wrap {
-    flex-wrap: wrap;
-  }
-  & .end {
-    margin-left: auto;
-  }
-  & .grow {
-    flex: 1;
-    min-width: 0;
-  }
-  & .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-  }
-  & .panel {
-    border: 1px solid #2c2c30;
-    background: #1d1d1f;
-    border-radius: 13px;
-    padding: 14px;
-    box-shadow: 0 3px 8px #0001;
-  }
-  & .rule {
-    border-top: 1px solid #353539;
-    padding-top: 10px;
-    margin-top: 10px;
-  }
-  & .ok {
-    color: #68d79b;
-  }
-  & .warn {
-    color: #ffb455;
-  }
-  & .chart {
-    position: relative;
-    background: repeating-linear-gradient(
-      90deg,
-      #ffffff12 0 1px,
-      transparent 1px 16.667%
-    );
-  }
-
-  @container (max-width:460px) {
-    & .panel {
-      padding: 10px;
-    }
-    & .row {
-      gap: 5px;
-    }
-    & .mobile-stack {
-      grid-template-columns: 1fr;
-      display: grid;
-    }
-    & .wide {
-      display: none;
-    }
-  }
-}
-\`
-
-export default function PlanVsActual() {
-  const [focus, set] = useState(-1),
-    planned = [20, 40, 60, 30, 45, 35, 15],
-    actual = [16, 52, 85, 28, 38, 55, 14]
-  return (
-    <div className="demo-plan-vs-actual">
-      <style>{styles}</style>
-      <div className="panel stack">
-        <div className="row wrap">
-          <b>☷ Plan vs actual</b>
-          <small>Ship the pricing page</small>
-          <span className="end">3:32 / 2:55</span>
-          <span className="warn">+38s behind</span>
-        </div>
-        <div className="rule">
-          <div className="row">
-            <small>STEP</small>
-            <small className="end">
-              0:30　　 1:00　　 1:30　　 2:00　　 2:30　　 3:00
-            </small>
-          </div>
-          {[
-            'Read the brief',
-            'Draft the copy',
-            'Build the layout',
-            'Write the tests',
-            'Wire up Stripe',
-            'Run tests and fix',
-            'Open the pull request',
-          ].map((x, i) => {
-            const delta = actual[i] - planned[i]
-            return (
-              <button
-                className="row"
-                key={x}
-                aria-pressed={i === focus}
-                onClick={() => set(i)}
-                style={{ width: '100%' }}
-              >
-                <span style={{ width: '29%' }}>✓ {x}</span>
-                <div className="grow chart" style={{ height: 18 }}>
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 4,
-                      left: [0, 7, 7, 28, 39, 55, 72][i] + '%',
-                      height: 11,
-                      width: actual[i] / 2.7 + '%',
-                      background: delta > 0 ? '#835022' : '#564568',
-                      outline: '1px dashed #888',
-                    }}
-                  />
-                </div>
-                <small className={delta > 0 ? 'warn' : 'ok'}>
-                  {delta > 0 ? '+' : ''}
-                  {delta}s
-                </small>
-              </button>
-            )
-          })}
-        </div>
-        <small className="rule">
-          {focus < 0
-            ? '▢ Plan　■ Actual　■ Over plan　　ETA 3:33'
-            : 'Planned ' + planned[focus] + 's · Actual ' + actual[focus] + 's'}
-        </small>
-      </div>
-    </div>
-  )
-}
-`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 function Tag({ children, color = '#64baff' }) {
   return (
@@ -560,7 +340,7 @@ export default function ProjectCard({ onAction }) {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 
 const styles = \`.demo-prompt-history {
@@ -740,7 +520,7 @@ export default function PromptHistory() {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 function Row({ children, ...p }) {
   return (
@@ -1069,7 +849,7 @@ export default function RateLimitPlanner() {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 
 const styles = \`.demo-reasoning-summary {
@@ -1256,7 +1036,7 @@ export default function ReasoningSummary() {
     </div>
   )
 }
-`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 
 const styles = \`.demo-repo-map {
@@ -1435,6 +1215,227 @@ export default function RepoMap() {
             src/{files[file]} · {90 + file * 7} lines
           </small>
         )}
+      </div>
+    </div>
+  )
+}
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useState } from 'react'
+
+const styles = \`.demo-rerank-list {
+  container-type: inline-size;
+  color-scheme: dark;
+  max-width: 390px;
+  width: 100%;
+  margin: auto;
+  color: #ededee;
+  font:
+    500 11px/1.45 "Inter Variable",
+    Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  & * {
+    box-sizing: border-box;
+  }
+  & :is(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    border: 0;
+    background: transparent;
+    border-radius: 6px;
+    padding: 4px 7px;
+    min-width: 0;
+  }
+  & button {
+    text-align: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  & button:hover,
+  & button[aria-pressed="true"] {
+    background-color: #ffffff14;
+    color: white;
+  }
+  & button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  & small {
+    color: #a3a3aa;
+    font-size: 0.9em;
+  }
+  & b {
+    font-weight: 620;
+  }
+  & svg {
+    flex-shrink: 0;
+  }
+  & .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  & .end {
+    margin-left: auto;
+  }
+  & .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  & .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  & .panel {
+    border: 1px solid #2c2c30;
+    background: #1d1d1f;
+    border-radius: 13px;
+    padding: 14px;
+    box-shadow: 0 3px 8px #0001;
+  }
+  & .tile {
+    border-radius: 8px;
+    background: #272729;
+    border: 1px solid #313134;
+    padding: 9px;
+  }
+  & .clip {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @container (max-width:460px) {
+    & .panel {
+      padding: 10px;
+    }
+    & .row {
+      gap: 5px;
+    }
+    & .mobile-stack {
+      grid-template-columns: 1fr;
+      display: grid;
+    }
+    & .wide {
+      display: none;
+    }
+  }
+}
+\`
+function Bar({ value, color = '#419dfa', height = 6 }) {
+  return (
+    <div
+      style={{
+        height,
+        background: '#ffffff11',
+        borderRadius: 4,
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          width: Math.min(100, value) + '%',
+          height: '100%',
+          background: color,
+          transition: 'width .4s',
+        }}
+      />
+    </div>
+  )
+}
+function usePlayback(start, total, ms = 1000) {
+  const [step, setStep] = React.useState(start),
+    [playing, setPlaying] = React.useState(true)
+  React.useEffect(() => {
+    if (playing && step < total) {
+      const t = setTimeout(() => setStep(step + 1), ms)
+      return () => clearTimeout(t)
+    }
+  }, [step, playing, total, ms])
+  const control = (
+    <button
+      onClick={() => {
+        if (step === total) setStep(0)
+        setPlaying(step === total || !playing)
+      }}
+    >
+      {step === total ? 'Replay' : playing ? 'Pause' : 'Resume'}
+    </button>
+  )
+  return [step, control, setStep]
+}
+export default function RerankList() {
+  const [step, control] = usePlayback(1, 6, 1300),
+    [selected, set] = useState(-1),
+    rows = [
+      'Billing › Payment methods',
+      'Billing › Pending holds',
+      'Pricing',
+      'Charged twice on the 1st',
+      'Refunds',
+      'Invoices › Proration',
+    ],
+    scores = [0.22, 0.93, 0.12, 0.98, 0.62, 0.34],
+    order = [0, 1, 2, 3, 4, 5]
+  if (step === 6) order.sort((a, b) => scores[b] - scores[a])
+  return (
+    <div className="demo-rerank-list">
+      <style>{styles}</style>
+      <div className="panel stack">
+        <div className="row">
+          <b>⠿　Reranker</b>
+          <small className="end">Reranking {step}/6</small>
+          {control}
+        </div>
+        <b>⌕　Why was my card charged twice?</b>
+        <div className="tile stack">
+          <small>6 chunks　　　　　　Relevance</small>
+          {order.map((i, k) => (
+            <button
+              className="row"
+              key={i}
+              aria-pressed={selected === i}
+              onClick={() => set(i)}
+              style={{
+                borderTop:
+                  step === 6 && k === 3 ? '1px dashed #56bcff' : 'none',
+                opacity: step === 6 && k > 2 ? 0.5 : 1,
+              }}
+            >
+              {k + 1}
+              <div className="grow">
+                <b>{rows[i]}</b>
+                <div className={selected === i ? '' : 'clip'}>
+                  <small>
+                    {
+                      [
+                        'Add a card under Settings → Billing.',
+                        'A pending hold may appear beside the charge.',
+                        'Plans are billed monthly.',
+                        'One charge was temporary and disappeared.',
+                        'Refunds take 5–10 business days.',
+                        'Mid-month upgrades add prorated charges.',
+                      ][i]
+                    }
+                  </small>
+                </div>
+              </div>
+              <div style={{ width: '12%' }}>
+                <Bar
+                  value={scores[i] * 100}
+                  color={i < step ? '#368fdb' : '#666'}
+                />
+              </div>
+              {scores[i].toFixed(2)}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )

@@ -1,507 +1,399 @@
 'use client'
+
 import React, { useState } from 'react'
-import { X, Sparkles, Bot, Box } from 'lucide-react'
-const colors = [
-  '#44adff',
-  '#b282ff',
-  '#f451a5',
-  '#ffad4f',
-  '#3bcbba',
-  '#65d593',
-  '#f77961',
-  '#8e97ff',
-]
-function Dot({ i = 0 }) {
-  return <span className="mark" style={{ color: colors[i % colors.length] }} />
-}
-function Detail({ children, close }) {
-  return (
-    <div className="foot line" role="status">
-      <span className="fill">{children}</span>
-      <button type="button" aria-label="Close details" onClick={close}>
-        <X size="1.2em" />
-      </button>
-    </div>
-  )
-}
-const rows = [
-  {
-    name: 'You',
-    model: '',
-    description: '',
-    status: '',
-    x: 33,
-    y: 10,
-    width: 13,
-    info: 'Sent the release brief',
-  },
-  {
-    name: 'Notion',
-    model: '',
-    description: '',
-    status: '',
-    x: 59,
-    y: 10,
-    width: 14,
-    info: 'Read project brief',
-  },
-  {
-    name: 'Slack',
-    model: '',
-    description: '',
-    status: '',
-    x: 11,
-    y: 31,
-    width: 15,
-    info: 'Posted summary',
-  },
-  {
-    name: 'Writer',
-    model: 'Sonnet 5.5',
-    description: '',
-    status: '',
-    x: 36,
-    y: 31,
-    width: 17,
-    info: 'Drafting release notes',
-  },
-  {
-    name: 'Researcher',
-    model: 'Sonnet 5.5',
-    description: '',
-    status: '',
-    x: 62,
-    y: 31,
-    width: 19,
-    info: 'Read 6 sources',
-  },
-  {
-    name: 'Web search',
-    model: '',
-    description: '',
-    status: '',
-    x: 87,
-    y: 31,
-    width: 19,
-    info: '4 queries',
-  },
-  {
-    name: 'Orchestrator',
-    model: 'Opus 5.5',
-    description: '',
-    status: '',
-    x: 50,
-    y: 49,
-    width: 19,
-    info: '5 agents online',
-  },
-  {
-    name: 'Stripe',
-    model: '',
-    description: '',
-    status: '',
-    x: 17,
-    y: 63,
-    width: 14,
-    info: 'Retrieved plan limits',
-  },
-  {
-    name: 'Coder',
-    model: 'GPT-5',
-    description: '',
-    status: '',
-    x: 36,
-    y: 63,
-    width: 16,
-    info: 'Updated checkout',
-  },
-  {
-    name: 'Analyst',
-    model: 'Gemini',
-    description: '',
-    status: '',
-    x: 62,
-    y: 63,
-    width: 16,
-    info: 'Verifying revenue',
-  },
-  {
-    name: 'HubSpot',
-    model: '',
-    description: '',
-    status: '',
-    x: 86,
-    y: 63,
-    width: 16,
-    info: 'Synced 42 contacts',
-  },
-  {
-    name: 'GitHub',
-    model: '',
-    description: '',
-    status: '',
-    x: 36,
-    y: 85,
-    width: 16,
-    info: 'Opened PR 482',
-  },
-  {
-    name: 'Database',
-    model: '',
-    description: '',
-    status: '',
-    x: 63,
-    y: 85,
-    width: 18,
-    info: 'Read 234 rows',
-  },
+import {
+  X,
+  Workflow,
+  UserRound,
+  BookText,
+  Hash,
+  Asterisk,
+  Search,
+  SquareCode,
+  GitBranch,
+  Database,
+  Orbit,
+  CreditCard,
+  Sparkles,
+  Check,
+} from 'lucide-react'
+
+const nodes = [
+  ['You', 34, 12, UserRound, '#eaeaf1', '', 'Sent the release brief'],
+  ['Notion', 60, 12, BookText, '#eaeaf1', '', 'Shared the project brief'],
+  ['Slack', 10, 32, Hash, '#4fccaf', '', 'Posted the summary'],
+  [
+    'Writer',
+    34,
+    32,
+    Asterisk,
+    '#f59163',
+    'Sonnet 5.5',
+    'Drafted the release notes',
+  ],
+  ['Researcher', 66, 32, Asterisk, '#f59163', 'Sonnet 5.5', 'Read six sources'],
+  ['Web search', 90, 32, Search, '#52a8f3', '', 'Ran four queries'],
+  [
+    'Orchestrator',
+    50,
+    48,
+    Asterisk,
+    '#f59163',
+    'Opus 5.5',
+    'Coordinating the release',
+  ],
+  ['Stripe', 10, 65, CreditCard, '#a993ff', '', 'Retrieved the plan limits'],
+  ['Coder', 34, 65, SquareCode, '#e2e2e4', 'GPT-5', 'Updated checkout'],
+  ['Analyst', 66, 65, Sparkles, '#609dff', 'Gemini 3.8', 'Verifying revenue'],
+  ['HubSpot', 90, 65, Orbit, '#f39062', '', 'Failed to sync 42 contacts'],
+  ['GitHub', 34, 85, GitBranch, '#e2e2e4', '', 'Opened PR #482'],
+  ['Database', 66, 85, Database, '#46cbbc', '', 'Read 234 rows'],
 ]
 const links = [
-  [0, 6],
-  [1, 3],
-  [2, 3],
-  [3, 6, 5],
-  [4, 6, 5],
-  [4, 5],
-  [7, 8],
-  [8, 11],
-  [6, 8],
-  [6, 9],
-  [9, 10, 6],
-  [9, 12],
+  [0, 6, 0, 'M34 12H47Q49 12 49 15V48'],
+  [1, 4, 1, 'M60 12H64Q66 12 66 15V32'],
+  [2, 3, 0],
+  [3, 6, 1, 'M34 32H40Q42 32 42 35V45Q42 48 44 48H50'],
+  [4, 6, 1, 'M66 32H60Q58 32 58 35V45Q58 48 56 48H50'],
+  [4, 5, 0],
+  [7, 8, 2],
+  [8, 11, 0],
+  [6, 8, 0, 'M50 48H44Q42 48 42 51V62Q42 65 40 65H34'],
+  [6, 9, 0, 'M50 48H56Q58 48 58 51V62Q58 65 60 65H66'],
+  [9, 10, 3],
+  [9, 12, 1],
 ]
-
+const types = [
+  ['Call', '#68aaff'],
+  ['Answer', '#66ca9a'],
+  ['Needs you', '#f4bc63'],
+  ['Failed', '#fd797b'],
+]
 export default function AgentGraph() {
-  const [selected, select] = useState(-1)
+  const [selected, select] = useState(-1),
+    [filter, show] = useState(-1)
+  function active([a, b, t]) {
+    return (
+      (filter < 0 || t === filter) &&
+      (selected < 0 || a === selected || b === selected)
+    )
+  }
   return (
-    <div className="local-agent-graph">
+    <div className="diagram-graph">
       <style>{styles}</style>
-      <div className="surface">
-        <div className="line head">
-          <b>✧ Agent graph</b>
-          <small className="end">5 agents　7 tools　36 calls/min　$0.32</small>
+      <div className="board">
+        <div className="title">
+          <Workflow size={15} color="#62b6fc" />
+          <b>Agent graph</b>
+          <small className="push">5 agents</small>
+          <small>7 tools</small>
+          <small>36 calls/min</small>
+          <b>$0.32</b>
         </div>
-
-        <div className="diagram">
+        <div className="scene">
           <svg
-            aria-hidden="true"
-            className="edges"
-            width="100%"
-            height="100%"
+            className="wires"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
+            aria-hidden="true"
           >
-            {links.map(([a, b, c = 0], j) => {
-              const p = rows[a],
-                q = rows[b],
-                mid = (p.y + q.y) / 2,
-                side = (p.x + q.x) / 2
-              const d =
-                Math.abs(p.y - q.y) > 20
-                  ? 'M' + p.x + ' ' + p.y + ' V' + mid + ' H' + q.x + ' V' + q.y
-                  : 'M' +
-                    p.x +
+            {links.map(([a, b, t, d], i) => (
+              <path
+                key={i}
+                d={
+                  d ||
+                  'M' +
+                    nodes[a][1] +
                     ' ' +
-                    p.y +
-                    ' H' +
-                    side +
-                    ' V' +
-                    q.y +
-                    ' H' +
-                    q.x
-              return (
-                <path
-                  key={j}
-                  d={d}
-                  fill="none"
-                  stroke={
-                    selected === a || selected === b
-                      ? colors[c % 8]
-                      : selected < 0
-                        ? colors[c % 8] + '77'
-                        : '#343438'
-                  }
-                  vectorEffect="non-scaling-stroke"
-                  strokeWidth={selected === a || selected === b ? 1.5 : 0.8}
-                  strokeLinejoin="round"
-                />
-              )
-            })}
+                    nodes[a][2] +
+                    ' L' +
+                    nodes[b][1] +
+                    ' ' +
+                    nodes[b][2]
+                }
+                vectorEffect="non-scaling-stroke"
+                fill="none"
+                stroke={types[t][1]}
+                strokeWidth={selected < 0 && filter < 0 ? 1 : 1.7}
+                opacity={
+                  active(links[i])
+                    ? selected < 0 && filter < 0
+                      ? 0.55
+                      : 1
+                    : 0.12
+                }
+              />
+            ))}
           </svg>
-          {rows.map(({ name, model, description, status, x, y, width }, i) => (
+          {nodes.map(([name, x, y, Icon, color, model], i) => (
             <button
               type="button"
-              className="node"
-              key={i}
-              style={{ left: x + '%', top: y + '%', width: width + '%' }}
-              onClick={() => {
-                select(selected === i ? -1 : i)
+              key={name}
+              className={'vertex ' + (i === 6 ? 'hub' : model ? 'agent' : '')}
+              style={{
+                left: x + '%',
+                top: y + '%',
+                opacity: links.some(
+                  (edge) => active(edge) && edge.slice(0, 2).includes(i),
+                )
+                  ? 1
+                  : 0.42,
               }}
               aria-pressed={selected === i}
+              onClick={() => {
+                select(i === selected ? -1 : i)
+                show(-1)
+              }}
             >
-              <span className="symbol" style={{ color: colors[i % 8] }}>
-                {i === 6 ? (
-                  <Sparkles size="1.7em" />
-                ) : model ? (
-                  <Bot size="1.4em" />
-                ) : (
-                  <Box size="1.3em" />
-                )}
+              <Icon
+                color={color}
+                size={i === 6 ? '2.35em' : model ? '2em' : '1.45em'}
+              />
+              {model && i !== 6 && (
+                <Check size="1.15em" strokeWidth={3} className="complete" />
+              )}
+              <span className={i < 2 ? 'above' : 'below'}>
+                {name}
+                {model && <small>{model}</small>}
               </span>
-              <b>{name}</b>
-              <small>{model}</small>
             </button>
           ))}
         </div>
-        <div className="line" style={{ justifyContent: 'center' }}>
-          {['Call', 'Answer', 'Needs you', 'Failed'].map((s, i) => (
-            <small key={s}>
-              <Dot i={[0, 5, 3, 6][i]} /> {s}
-            </small>
+        <div className="legend">
+          {types.map(([name, color], i) => (
+            <button
+              type="button"
+              key={name}
+              onClick={() => {
+                show(filter === i ? -1 : i)
+                select(-1)
+              }}
+              aria-pressed={filter === i}
+            >
+              <i style={{ background: color }} />
+              {name}
+            </button>
           ))}
         </div>
         {selected >= 0 && (
-          <Detail close={() => select(-1)}>
-            <b>{rows[selected].name}</b> ·{' '}
-            {rows[selected].info ||
-              rows[selected].description ||
-              rows[selected].model}{' '}
-          </Detail>
+          <div className="summary">
+            <b>{nodes[selected][0]}</b>
+            {nodes[selected][6]}
+            <button
+              type="button"
+              aria-label="Close details"
+              onClick={() => select(-1)}
+            >
+              <X size={15} />
+            </button>
+          </div>
         )}
       </div>
     </div>
   )
 }
-const styles = /* css */ `.local-agent-graph {
+const styles = /* css */ `.diagram-graph {
   width: 100%;
-  max-width: 530px;
+  max-width: 730px;
   margin: auto;
   container-type: inline-size;
+  --bg: #1d1d20;
+  --dim: #a2a2aa;
+  --fg: #f0f0f3;
+  --line: #37373e;
+  --blue: #65baff;
+  color: var(--fg);
   font:
-    500 10px/1.4 "Inter Variable",
+    500 12px/1.4 "Inter Variable",
     Inter,
-    Arial,
+    system-ui,
     sans-serif;
-  letter-spacing: -0.022em;
-  color: #ececef;
-  color-scheme: dark;
+  letter-spacing: -0.02em;
   text-align: left;
-  --line: #343438;
-  --shade: #2b2b2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --orange: #ffb347;
-  --red: #f37077;
   * {
     box-sizing: border-box;
-    min-width: 0;
   }
-  .surface {
-    background: #1d1d20;
-    border-radius: 1em;
-    padding: 1em;
+  .board {
+    background: var(--bg);
     border: 1px solid #29292d;
-    overflow-wrap: anywhere;
+    padding: 1.45em;
+    border-radius: 14px;
   }
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-    letter-spacing: inherit;
-    color: inherit;
-    border: none;
-    background: transparent;
-    padding: 0;
-    text-align: inherit;
+  .title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65em;
+    margin-bottom: 1em;
   }
-  button,
-  select {
-    cursor: pointer;
-    border-radius: 0.45em;
+  .push {
+    margin-left: auto;
   }
-  button:enabled:hover,
-  button[aria-pressed="true"] {
-    background-color: #ffffff12;
-    color: white;
-  }
-  button:disabled {
-    opacity: 0.52;
-  }
-  button:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--blue);
-  }
-  input:not([type="checkbox"]),
-  textarea,
-  select {
-    background: var(--shade);
-    padding: 0.45em 0.7em;
-    border-radius: 0.5em;
-  }
-  svg {
-    flex-shrink: 0;
-  }
-  b,
-  strong {
+  b {
     font-weight: 620;
   }
   small {
-    font-size: 0.87em;
-    color: var(--gray);
+    font-size: 0.92em;
+    color: var(--dim);
   }
-  .line {
+  button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    border-radius: 0.55em;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .summary {
     display: flex;
     align-items: center;
-    gap: 0.6em;
-  }
-  .fill {
-    flex: 1;
-  }
-  .end {
-    margin-left: auto;
-  }
-  .chip,
-  code,
-  kbd {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.2em 0.5em;
-    border-radius: 0.4em;
-    background: var(--shade);
-    font-size: 0.88em;
-  }
-  .cta,
-  .cta:enabled:hover {
-    background: #f2f2f3;
-    color: #151518;
-    padding: 0.5em 0.85em;
-    font-weight: 600;
-  }
-  .foot {
+    gap: 0.75em;
+    padding-top: 0.8em;
     border-top: 1px solid var(--line);
-    margin-top: 0.8em;
-    padding-top: 0.85em;
+    margin-top: 1em;
+    color: #c6c6ce;
   }
-  .head {
-    margin-bottom: 0.85em;
+  .summary button {
+    margin-left: auto;
+    display: flex;
   }
-  .meter {
-    height: 0.32em;
-    border-radius: 5px;
-    background: #353538;
-    overflow: hidden;
+  .summary b {
+    color: var(--fg);
   }
-  .meter i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-  }
-  .cols {
-    display: grid;
-    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
-    gap: 0.8em;
-  }
-  .mark {
-    display: inline-block;
-    flex-shrink: 0;
-    width: 0.68em;
-    height: 0.68em;
-    border-radius: 2px;
-    background: currentColor;
-  }
-  @container (max-width:440px) {
-    .surface {
-      font-size: min(10px, 4cqw);
-      padding: 0.8em;
-    }
-    .line {
-      gap: 0.4em;
-    }
-    .cols {
-      gap: 0.4em;
-    }
-  }
-  .surface {
-    container-type: inline-size;
-    font-size: min(10px, 2.55cqw);
-  }
-  .diagram {
+  .scene {
     position: relative;
-    height: 33em;
   }
-  .edges {
+  .wires {
     position: absolute;
     inset: 0;
+    height: 100%;
+    width: 100%;
     pointer-events: none;
   }
-  .node {
-    position: absolute;
-    transform: translate(-50%, -50%);
-    background: #202023;
-    border: 1px solid #2a2a2e;
-    box-shadow: 0 3px 7px #0002;
-    padding: 0.84em;
-    border-radius: 0.8em;
-  }
-  .node[aria-pressed="true"],
-  .node:enabled:hover {
-    background: #2a2d34;
-    border-color: #518ed0;
-  }
-  .node small {
-    display: block;
-  }
-  .node .desc {
-    margin-top: 0.7em;
-    color: #ccccd1;
-    white-space: pre-line;
-  }
-  .node .chip {
-    font-size: 0.84em;
-  }
-  .node .mark {
-    box-shadow: 0 0 0 0.38em #2e2f33;
-    margin: 0.4em;
-  }
-  .node .meter {
-    margin-top: 0.6em;
-  }
-  @container (max-width:470px) {
-    .node {
-      padding: 0.55em;
-    }
-    .node .chip {
-      font-size: 0.78em;
-    }
-    .node .mark {
-      margin: 0.2em;
-    }
-    .diagram {
-      height: 37.949999999999996em;
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
     }
   }
-  .node {
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    text-align: center;
-    padding: 0;
+  @container (max-width:480px) {
+    .board {
+      padding: 1em;
+      font-size: 11px;
+    }
   }
-  .symbol {
+  max-width: 635px;
+  .scene {
+    height: clamp(355px, 68cqw, 430px);
+    font-size: clamp(10px, 2.12cqw, 12.5px);
+    background: radial-gradient(ellipse at center, #28334355, transparent 50%);
+  }
+  .vertex {
     display: grid;
     place-items: center;
-    margin: auto auto 0.4em;
-    width: 3.3em;
-    height: 3.3em;
-    background: #29292c;
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 2.85em;
+    height: 2.85em;
+    background: #27272b;
+    border: 1px solid #37373d;
+    box-shadow: 0 3px 7px #0004;
     border-radius: 0.8em;
-    box-shadow: 0 3px 7px #0005;
+    transition: opacity 0.2s;
   }
-  .edges path {
-    opacity: 0.6;
+  .vertex.agent {
+    width: 3.48em;
+    height: 3.48em;
+    background: #2b2b2f;
+  }
+  .vertex.hub {
+    width: 4em;
+    height: 4em;
+    background: #2a2c32;
+    box-shadow:
+      0 2px 12px #0005,
+      0 0 35px #499ffa22;
+  }
+  .vertex:hover,
+  .vertex[aria-pressed="true"] {
+    border-color: var(--blue);
+    background: #263342;
+    opacity: 1 !important;
+    z-index: 1;
+  }
+  .vertex span {
+    position: absolute;
+    white-space: nowrap;
+    line-height: 1.24;
+    text-shadow:
+      0 1px 2px #1d1d20,
+      0 0 4px #1d1d20;
+  }
+  .vertex small {
+    display: block;
+    font-weight: 450;
+  }
+  .below {
+    top: calc(100% + 0.5em);
+  }
+  .above {
+    bottom: calc(100% + 0.5em);
+  }
+  .complete {
+    position: absolute;
+    top: -0.35em;
+    right: -0.35em;
+    background: #214336;
+    border-radius: 50%;
+    color: #74d7a1;
+    padding: 0.15em;
+  }
+  .legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.35em;
+    margin-top: 1em;
+  }
+  .legend button {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    color: var(--dim);
+    padding: 0.5em;
+  }
+  .legend button[aria-pressed="true"],
+  .legend button:hover {
+    color: var(--fg);
+    background: #ffffff0c;
+  }
+  .legend i {
+    width: 1.2em;
+    height: 2px;
+  }
+  @container (max-width:430px) {
+    .legend button {
+      padding: 0.25em;
+    }
+    .vertex.agent {
+      width: 3.1em;
+      height: 3.1em;
+    }
+    .title {
+      gap: 0.5em;
+    }
+    .vertex span {
+      letter-spacing: -0.04em;
+    }
+    .vertex:nth-of-type(6) span {
+      right: -1.2em;
+    }
   }
 }
 `

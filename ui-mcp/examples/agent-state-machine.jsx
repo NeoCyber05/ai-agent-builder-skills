@@ -1,471 +1,402 @@
 'use client'
-import React, { useState } from 'react'
-import { X } from 'lucide-react'
-const colors = [
-  '#44adff',
-  '#b282ff',
-  '#f451a5',
-  '#ffad4f',
-  '#3bcbba',
-  '#65d593',
-  '#f77961',
-  '#8e97ff',
-]
-function Badge({ children, color = '#b5b5bb' }) {
-  return (
-    <span className="chip" style={{ color, background: color + '1a' }}>
-      {children}
-    </span>
-  )
-}
-function Dot({ i = 0 }) {
-  return <span className="mark" style={{ color: colors[i % colors.length] }} />
-}
-function Detail({ children, close }) {
-  return (
-    <div className="foot line" role="status">
-      <span className="fill">{children}</span>
-      <button type="button" aria-label="Close details" onClick={close}>
-        <X size="1.2em" />
-      </button>
-    </div>
-  )
-}
-const rows = [
-  {
-    name: 'Planning',
-    model: '2 visits · 2s',
-    description: '',
-    status: '',
-    x: 14,
-    y: 23,
-    width: 21,
-    info: 'Transitions to Calling tool',
-  },
-  {
-    name: 'Calling tool',
-    model: 'Not reached',
-    description: '',
-    status: '',
-    x: 38,
-    y: 23,
-    width: 21,
-    info: 'Transitions to Reading results',
-  },
-  {
-    name: 'Reading results',
-    model: 'Not reached',
-    description: '',
-    status: '',
-    x: 62,
-    y: 23,
-    width: 21,
-    info: 'Transitions to Writing answer',
-  },
-  {
-    name: 'Writing answer',
-    model: 'Not reached',
-    description: '',
-    status: '',
-    x: 86,
-    y: 23,
-    width: 21,
-    info: 'Transitions to Done',
-  },
-  {
-    name: 'Recalling memory',
-    model: '1 visit · 3s',
-    description: '',
-    status: '',
-    x: 14,
-    y: 54,
-    width: 21,
-    info: 'Transitions to Planning',
-  },
-  {
-    name: 'Waiting for you',
-    model: 'Not reached',
-    description: '',
-    status: '',
-    x: 38,
-    y: 54,
-    width: 21,
-    info: 'Transitions to Calling tool',
-  },
-  {
-    name: 'Running tests',
-    model: 'Not reached',
-    description: '',
-    status: '',
-    x: 62,
-    y: 54,
-    width: 21,
-    info: 'Transitions to Fixing error',
-  },
-  {
-    name: 'Done',
-    model: 'Not reached',
-    description: '',
-    status: '',
-    x: 86,
-    y: 54,
-    width: 21,
-    info: 'Transitions to end',
-  },
-  {
-    name: 'Delegating',
-    model: 'Not reached',
-    description: '',
-    status: '',
-    x: 38,
-    y: 85,
-    width: 21,
-    info: 'Transitions to Calling tool',
-  },
-  {
-    name: 'Fixing error',
-    model: 'Not reached',
-    description: '',
-    status: '',
-    x: 62,
-    y: 85,
-    width: 21,
-    info: 'Transitions to Running tests',
-  },
-]
-const links = [
-  [0, 1],
-  [0, 4],
-  [1, 2],
-  [1, 5],
-  [1, 8],
-  [2, 3],
-  [2, 6],
-  [3, 7],
-  [6, 9],
-  [8, 9],
-]
 
+import React, { useState } from 'react'
+import { Grid3X3, X, ChevronRight, RotateCcw } from 'lucide-react'
+const states = [
+  ['Planning', '#6cabff', 15, 26, [1, 4, 8]],
+  ['Calling tool', '#59b6dc', 39, 26, [2, 5]],
+  ['Reading results', '#57ccb6', 63, 26, [3, 6, 0]],
+  ['Writing answer', '#ff6ca6', 87, 26, [7]],
+  ['Recalling memory', '#a189ff', 15, 57, [0]],
+  ['Waiting for you', '#f7bd59', 39, 57, [1]],
+  ['Running tests', '#b5db77', 63, 57, [3, 9]],
+  ['Done', '#66d88d', 87, 57, []],
+  ['Delegating', '#f89a58', 39, 88, [1]],
+  ['Fixing error', '#f18279', 63, 88, [6]],
+]
+const routes = [
+  [0, 1, 27, 26],
+  [1, 2, 51, 26],
+  [2, 3, 75, 26],
+  [3, 7, 87, 41.5],
+  [0, 4, 13, 41.5, 'M13 26V57'],
+  [4, 0, 17, 41.5, 'M17 57V26'],
+  [1, 5, 37, 41.5, 'M37 26V57'],
+  [5, 1, 41, 41.5, 'M41 57V26'],
+  [2, 6, 63, 41.5],
+  [6, 9, 65, 72.5, 'M65 57V88'],
+  [9, 6, 61, 72.5, 'M61 88V57'],
+  [2, 0, 39, 6, 'M63 26V8Q63 6 62 6H16Q15 6 15 8V26'],
+  [0, 8, 27, 64, 'M15 26H27V86Q27 88 28 88H39'],
+  [8, 1, 51, 60, 'M39 88H50Q51 88 51 86V26H39'],
+  [6, 3, 75, 46, 'M63 57H74Q75 57 75 55V26H87'],
+]
 export default function AgentStateMachine() {
-  const [selected, select] = useState(-1)
-  const [active, move] = useState(0)
+  const [history, set] = useState([0, 4, 0])
+  const [focus, inspect] = useState(-1)
+  const current = history[history.length - 1]
+  const choices = states[current][4]
+  const count = (a, b) =>
+    history.filter((s, i) => s === b && history[i - 1] === a).length
+  const move = (n) => {
+    set(n === undefined ? [0] : [...history, n])
+    inspect(-1)
+  }
   return (
-    <div className="local-agent-state-machine">
+    <div className="diagram-state-machine">
       <style>{styles}</style>
-      <div className="surface">
-        <div className="line">
-          <Dot /> Atlas <small>Claude Opus 5.5</small>
+      <div className="board">
+        <div className="title">
+          <Grid3X3 size={15} color="#55adff" />
+          <b>Atlas</b>
+          <small>Claude Opus 5.5</small>
+          <small className="push">{history.length - 1} transitions</small>
           <button
             type="button"
-            className="end"
-            onClick={() => move([1, 2, 3, 7, 0, 1, 9, 0, 1, 6][active])}
+            className="advance"
+            onClick={() => move(choices[0])}
+            title={
+              choices.length ? 'Go to ' + states[choices[0]][0] : 'Restart'
+            }
           >
-            <Badge color="#88bcff">
-              {active === 7 ? 'Restart' : 'Running · ' + rows[active].name} →
-            </Badge>
+            {choices.length ? (
+              <>
+                {current === 5 ? 'Approve' : 'Running'} · {states[current][0]}{' '}
+                <ChevronRight size={13} />
+              </>
+            ) : (
+              <>
+                Restart <RotateCcw size={13} />
+              </>
+            )}
           </button>
         </div>
-
-        <div className="diagram">
+        <div className="scene">
           <svg
-            aria-hidden="true"
-            className="edges"
-            width="100%"
-            height="100%"
+            className="wires"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
+            aria-hidden="true"
           >
-            {links.map(([a, b, c = 0], j) => {
-              const p = rows[a],
-                q = rows[b],
-                mid = (p.y + q.y) / 2,
-                side = (p.x + q.x) / 2
-              const d =
-                Math.abs(p.y - q.y) > 20
-                  ? 'M' + p.x + ' ' + p.y + ' V' + mid + ' H' + q.x + ' V' + q.y
-                  : 'M' +
-                    p.x +
+            <path
+              d="M1 26H15"
+              stroke="#919199"
+              vectorEffect="non-scaling-stroke"
+            />
+            {routes.map(([a, b, , , d]) => (
+              <path
+                key={a + '-' + b}
+                d={
+                  d ||
+                  'M' +
+                    states[a][2] +
                     ' ' +
-                    p.y +
-                    ' H' +
-                    side +
-                    ' V' +
-                    q.y +
-                    ' H' +
-                    q.x
-              return (
-                <path
-                  key={j}
-                  d={d}
-                  fill="none"
-                  stroke={
-                    selected === a || selected === b
-                      ? colors[c % 8]
-                      : selected < 0
-                        ? colors[c % 8] + '77'
-                        : '#343438'
-                  }
-                  vectorEffect="non-scaling-stroke"
-                  strokeWidth={selected === a || selected === b ? 1.5 : 0.8}
-                  strokeLinejoin="round"
-                />
-              )
-            })}
+                    states[a][3] +
+                    'L' +
+                    states[b][2] +
+                    ' ' +
+                    states[b][3]
+                }
+                stroke={
+                  count(a, b)
+                    ? '#64aeef'
+                    : focus === a || focus === b
+                      ? '#a7a8ae'
+                      : '#55565e'
+                }
+                vectorEffect="non-scaling-stroke"
+                fill="none"
+                strokeWidth={count(a, b) ? 1.5 : 1}
+              />
+            ))}
           </svg>
-          {rows.map(({ name, model, description, status, x, y, width }, i) => (
-            <button
-              type="button"
-              className="node"
-              key={i}
+          <i className="entry" />
+          {routes.map(([a, b, x, y]) => (
+            <span
+              key={a + '-' + b}
               style={{
                 left: x + '%',
                 top: y + '%',
-                width: width + '%',
-                background: i === active ? '#253146' : '#29292c',
-                borderColor: i === active ? colors[0] : undefined,
+                color: count(a, b) ? 'var(--blue)' : undefined,
               }}
-              onClick={() => {
-                select(selected === i ? -1 : i)
-              }}
-              aria-pressed={selected === i}
+              className="count"
             >
-              <div className="line">
-                <Dot i={i} />
-                <b>{name}</b>
-              </div>
-              <small>{active === i ? 'Active' : model}</small>
-            </button>
+              {count(a, b)}×
+            </span>
           ))}
+          {states.map(([name, color, x, y], i) => {
+            const visits = history.filter((n) => n === i).length
+            return (
+              <button
+                type="button"
+                key={name}
+                style={{ left: x + '%', top: y + '%' }}
+                className="state"
+                aria-pressed={focus === i}
+                aria-current={current === i ? 'step' : undefined}
+                onClick={() => inspect(i === focus ? -1 : i)}
+              >
+                <div>
+                  <i style={{ color }} />
+                  <b>{name}</b>
+                </div>
+                <small>
+                  {visits
+                    ? visits + '× · ' + visits * (i === 4 ? 3 : 2) + 's'
+                    : 'Not reached'}
+                </small>
+              </button>
+            )
+          })}
         </div>
-
-        {selected >= 0 && (
-          <Detail close={() => select(-1)}>
-            <b>{rows[selected].name}</b> ·{' '}
-            {rows[selected].info ||
-              rows[selected].description ||
-              rows[selected].model}{' '}
-          </Detail>
+        {focus >= 0 && (
+          <div className="summary">
+            <div>
+              <b>{states[focus][0]}</b>
+              <br />
+              <small>
+                {states[focus][4].length
+                  ? 'Next · ' +
+                    states[focus][4].map((i) => states[i][0]).join(' / ')
+                  : 'Run finished'}
+              </small>
+            </div>
+            {choices.includes(focus) && (
+              <button
+                type="button"
+                className="advance"
+                onClick={() => move(focus)}
+              >
+                Move here
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="Close details"
+              onClick={() => inspect(-1)}
+            >
+              <X size={15} />
+            </button>
+          </div>
         )}
       </div>
     </div>
   )
 }
-const styles = /* css */ `.local-agent-state-machine {
+const styles = /* css */ `.diagram-state-machine {
   width: 100%;
-  max-width: 628px;
+  max-width: 730px;
   margin: auto;
   container-type: inline-size;
+  --bg: #1d1d20;
+  --dim: #a2a2aa;
+  --fg: #f0f0f3;
+  --line: #37373e;
+  --blue: #65baff;
+  color: var(--fg);
   font:
-    500 10px/1.4 "Inter Variable",
+    500 12px/1.4 "Inter Variable",
     Inter,
-    Arial,
+    system-ui,
     sans-serif;
-  letter-spacing: -0.022em;
-  color: #ececef;
-  color-scheme: dark;
+  letter-spacing: -0.02em;
   text-align: left;
-  --line: #343438;
-  --shade: #2b2b2e;
-  --gray: #a0a0a6;
-  --blue: #57b3ff;
-  --green: #64d991;
-  --orange: #ffb347;
-  --red: #f37077;
   * {
     box-sizing: border-box;
-    min-width: 0;
   }
-  .surface {
-    background: #1d1d20;
-    border-radius: 1em;
-    padding: 1em;
+  .board {
+    background: var(--bg);
     border: 1px solid #29292d;
-    overflow-wrap: anywhere;
+    padding: 1.45em;
+    border-radius: 14px;
   }
-  button,
-  input,
-  select,
-  textarea {
-    font: inherit;
-    letter-spacing: inherit;
-    color: inherit;
-    border: none;
-    background: transparent;
-    padding: 0;
-    text-align: inherit;
+  .title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65em;
+    margin-bottom: 1em;
   }
-  button,
-  select {
-    cursor: pointer;
-    border-radius: 0.45em;
+  .push {
+    margin-left: auto;
   }
-  button:enabled:hover,
-  button[aria-pressed="true"] {
-    background-color: #ffffff12;
-    color: white;
-  }
-  button:disabled {
-    opacity: 0.52;
-  }
-  button:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--blue);
-  }
-  input:not([type="checkbox"]),
-  textarea,
-  select {
-    background: var(--shade);
-    padding: 0.45em 0.7em;
-    border-radius: 0.5em;
-  }
-  svg {
-    flex-shrink: 0;
-  }
-  b,
-  strong {
+  b {
     font-weight: 620;
   }
   small {
-    font-size: 0.87em;
-    color: var(--gray);
+    font-size: 0.92em;
+    color: var(--dim);
   }
-  .line {
+  button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    border-radius: 0.55em;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .summary {
     display: flex;
     align-items: center;
-    gap: 0.6em;
-  }
-  .fill {
-    flex: 1;
-  }
-  .end {
-    margin-left: auto;
-  }
-  .chip,
-  code,
-  kbd {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    padding: 0.2em 0.5em;
-    border-radius: 0.4em;
-    background: var(--shade);
-    font-size: 0.88em;
-  }
-  .cta,
-  .cta:enabled:hover {
-    background: #f2f2f3;
-    color: #151518;
-    padding: 0.5em 0.85em;
-    font-weight: 600;
-  }
-  .foot {
+    gap: 0.75em;
+    padding-top: 0.8em;
     border-top: 1px solid var(--line);
-    margin-top: 0.8em;
-    padding-top: 0.85em;
+    margin-top: 1em;
+    color: #c6c6ce;
   }
-  .meter {
-    height: 0.32em;
-    border-radius: 5px;
-    background: #353538;
-    overflow: hidden;
+  .summary button {
+    margin-left: auto;
+    display: flex;
   }
-  .meter i {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
+  .summary b {
+    color: var(--fg);
   }
-  .cols {
-    display: grid;
-    grid-template-columns: repeat(var(--columns, 3), minmax(0, 1fr));
-    gap: 0.8em;
-  }
-  .mark {
-    display: inline-block;
-    flex-shrink: 0;
-    width: 0.68em;
-    height: 0.68em;
-    border-radius: 2px;
-    background: currentColor;
-  }
-  @container (max-width:440px) {
-    .surface {
-      font-size: min(10px, 4cqw);
-      padding: 0.8em;
-    }
-    .line {
-      gap: 0.4em;
-    }
-    .cols {
-      gap: 0.4em;
-    }
-  }
-  .surface {
-    container-type: inline-size;
-    font-size: min(10px, 2.55cqw);
-  }
-  .diagram {
+  .scene {
     position: relative;
-    height: 29em;
   }
-  .edges {
+  .wires {
     position: absolute;
     inset: 0;
+    height: 100%;
+    width: 100%;
     pointer-events: none;
   }
-  .node {
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+  @container (max-width:480px) {
+    .board {
+      padding: 1em;
+      font-size: 11px;
+    }
+  }
+  max-width: 710px;
+  .advance {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    background: #263548;
+    color: #81bfff;
+    padding: 0.36em 0.65em;
+    font-size: 0.94em;
+  }
+  .advance:hover {
+    background: #31435b;
+  }
+  .scene {
+    height: clamp(310px, 49cqw, 370px);
+    font-size: clamp(10px, 1.82cqw, 12px);
+  }
+  .state,
+  .count,
+  .entry {
     position: absolute;
     transform: translate(-50%, -50%);
-    background: #202023;
-    border: 1px solid #2a2a2e;
-    box-shadow: 0 3px 7px #0002;
-    padding: 0.84em;
-    border-radius: 0.8em;
   }
-  .node[aria-pressed="true"],
-  .node:enabled:hover {
-    background: #2a2d34;
-    border-color: #518ed0;
+  .entry {
+    width: 0.85em;
+    height: 0.85em;
+    top: 26%;
+    left: 1%;
+    border-radius: 50%;
+    background: #96969b;
   }
-  .node small {
+  .state {
+    width: 19%;
+    height: 17%;
+    text-align: left;
+    background: #2b2b2f;
+    border: 1px solid #333438;
+    box-shadow: 0 3px 6px #0003;
+    border-radius: 0.7em;
+    padding: 0 0.7em;
+  }
+  .state[aria-current="step"] {
+    background: linear-gradient(125deg, #263854, #2b2d35);
+    border-color: #467db5;
+    box-shadow: 0 0 20px #389bff18;
+  }
+  .state:hover,
+  .state[aria-pressed="true"] {
+    border-color: #898d9a;
+  }
+  .state div {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+  }
+  .state i {
+    width: 0.5em;
+    height: 0.5em;
+    border: 1px solid;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .state b {
+    font-size: 0.92em;
+    font-weight: 550;
+  }
+  .state small {
     display: block;
+    margin: 0.45em 0 0 1em;
+    font-size: 0.87em;
   }
-  .node .desc {
-    margin-top: 0.7em;
-    color: #ccccd1;
-    white-space: pre-line;
+  .state[aria-current="step"] small {
+    color: #74bcff;
   }
-  .node .chip {
-    font-size: 0.84em;
+  .count {
+    font-size: 0.76em;
+    color: #909098;
+    background: #303036;
+    padding: 0.14em 0.32em;
+    border-radius: 0.6em;
+    font-variant-numeric: tabular-nums;
   }
-  .node .mark {
-    box-shadow: 0 0 0 0.38em #2e2f33;
-    margin: 0.4em;
-  }
-  .node .meter {
-    margin-top: 0.6em;
-  }
-  @container (max-width:470px) {
-    .node {
-      padding: 0.55em;
+  @container (max-width:525px) {
+    .scene {
+      height: 355px;
     }
-    .node .chip {
-      font-size: 0.78em;
+    .state {
+      padding: 0.4em;
+      text-align: center;
+      width: 21%;
+      height: 19%;
     }
-    .node .mark {
-      margin: 0.2em;
+    .state div {
+      display: block;
+      line-height: 1.16;
     }
-    .diagram {
-      height: 33.349999999999994em;
+    .state i {
+      display: none;
     }
-  }
-  .node {
-    padding: 1.1em 0.55em;
-  }
-  .node small {
-    padding-left: 2em;
-  }
-  .edges path {
-    stroke: #65656b;
+    .state small {
+      margin: 0.55em 0 0;
+      font-size: 0.95em;
+    }
+    .state b {
+      font-size: 1em;
+    }
+    .count {
+      font-size: 0.78em; padding-inline:.1em;
+    }
+    .count:nth-of-type(-n + 3),.count:nth-of-type(n + 13) {
+      display: none;
+    }
+    .state:nth-of-type(9) b {
+      font-size: 0.93em;
+    }
+    .state:nth-of-type(5) b {
+      font-size: 0.93em;
+    }
   }
 }
 `

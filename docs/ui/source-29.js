@@ -125,7 +125,7 @@ export default function AgentChatProgressScreen() {
       <style>{\`.workspace-agent-chat-progress{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -135,9 +135,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -161,10 +174,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -489,7 +502,7 @@ export default function AgentChatRailScreen() {
       <style>{\`.workspace-agent-chat-rail{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -499,9 +512,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -525,10 +551,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -855,7 +881,7 @@ export default function AgentChatScreen() {
       <style>{\`.workspace-agent-chat{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -865,9 +891,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -891,10 +930,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -1072,6 +1111,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 `},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useState } from 'react'
 import {
+  Check,
   X,
   PanelLeft,
   LayoutGrid,
@@ -1082,9 +1122,10 @@ import {
   Settings,
   UserRound,
   Clock,
+  Circle,
 } from 'lucide-react'
 
-export default function AgentHandoffsScreen() {
+export default function AgentRunScreen() {
   const [state, setState] = useState({})
   const put = (key, value) => setState((s) => ({ ...s, [key]: value }))
   const notify = (message) => put('notice', message)
@@ -1103,21 +1144,56 @@ export default function AgentHandoffsScreen() {
       </span>
     )
   }
+  function meter(value, i = 0) {
+    return (
+      <div className="rail">
+        <span
+          style={{ width: value + '%', background: colors[i % colors.length] }}
+        />
+      </div>
+    )
+  }
+  function stats(labels) {
+    return (
+      <div className="grid" style={{ '--unit': '110px' }}>
+        {labels.split('|').map((item, i) => {
+          let [k, v, d] = item.split(':')
+          return (
+            <div className="box" key={k}>
+              <small>{k}</small>
+              <div className="row wrap">
+                <h2>{v}</h2>
+                <small
+                  style={{
+                    color: d?.startsWith('-') ? 'var(--red)' : 'var(--green)',
+                  }}
+                >
+                  {d}
+                </small>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
   const selected = state.selected || 0,
     tab = state.tab || 0
   const matches = (x) =>
     x.toLowerCase().includes((state.query || '').toLowerCase())
   const data = [
-      ...'You|Planner|Reviewer|Coder|Tester|Writer|Vercel'.split('|'),
+      ...'Pull Q3 revenue and churn|Read last quarter’s board memo|Update the memo draft|Send the draft to Maya|Book a review'.split(
+        '|',
+      ),
       ...(state.added || []),
     ],
     current = data[selected]
   return (
-    <div className="workspace-agent-handoffs">
-      <style>{\`.workspace-agent-handoffs{
+    <div className="workspace-agent-run">
+      <style>{\`.workspace-agent-run{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -1127,9 +1203,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -1153,10 +1242,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -1170,7 +1259,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .only-small{display:none}
 @container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
 @container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
-}[data-theme=light] .workspace-agent-handoffs{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+}[data-theme=light] .workspace-agent-run{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
       <div
         className="frame"
         onKeyDown={(e) => {
@@ -1185,7 +1274,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
             onClick={() => put('compact', !(state.compact ?? false))}
           >
             <PanelLeft size={14} />
-            <span style={{ color: 'var(--ink)' }}>Northwind ⌄</span>
+            <span style={{ color: 'var(--ink)' }}>Acme ⌄</span>
           </button>
           <input
             type="search"
@@ -1194,7 +1283,7 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
             value={state.navSearch || ''}
             onChange={(e) => put('navSearch', e.target.value)}
           />
-          {'Overview|Agents|Executions|Workflows|Runs|Workload|Guardrails|Releases'
+          {'New chat|Folders|Integrations|#Projects|Q3 Campaign|Brand assets|Hiring|Research'
             .split('|')
             .map((x, j) => {
               const Icon = [
@@ -1216,10 +1305,8 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                 <button
                   title={x}
                   key={x}
-                  className={
-                    (state.nav || 'Handoffs') === x ? 'active' : 'ghost'
-                  }
-                  onClick={() => put('nav', x === 'Handoffs' ? null : x)}
+                  className={(state.nav || 'Run') === x ? 'active' : 'ghost'}
+                  onClick={() => put('nav', x === 'Run' ? null : x)}
                 >
                   <Icon size={14} />
                   <span>{x}</span>
@@ -1232,73 +1319,52 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
             <span>Alex Morgan</span>
           </button>
         </nav>
-        <section className="body ">
-          <div className="bar">
-            <b>Ship the billing fix</b>
-            <button onClick={() => put('paused', !state.paused)}>
-              {state.paused ? 'Resume' : 'Pause'} run
-            </button>
-          </div>
-          <div className="">
-            <div className="between" style={{ paddingLeft: '39%' }}>
-              {Array.from({ length: 6 }, (_, j) => (
-                <small key={j}>{j * 10}s</small>
-              ))}
-            </div>
+        <section className="body stack">
+          <h1>Prepare the Q3 board update</h1>
+          {meter((selected + 1) * 20)}
+          {stats('Steps:5|Tool calls:8|Time:04m|Cost:$0.14')}
+          <div className="box stack">
+            <h3>Plan</h3>
             {data.map((x, j) => (
-              <div
-                className={'row ' + (selected === j ? 'active' : '')}
-                key={j}
+              <button
+                className="item"
+                key={x}
+                onClick={() => put('selected', j)}
               >
-                <button
-                  className="item fill"
-                  style={{ paddingBlock: 8 }}
-                  onClick={() => put('selected', j)}
-                >
-                  <span style={{ width: '38%', paddingLeft: (j % 3) * 5 }}>
-                    {x}
-                  </span>
-                  <div
-                    className="fill"
-                    style={{
-                      background:
-                        'repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 20%)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        marginLeft: (j * 75) / data.length + '%',
-                        width: 5 + ((j * 7) % 18) + '%',
-                        height: 13,
-                        borderRadius: 3,
-                        background: colors[j % 6] + '55',
-                        borderLeft: '2px solid ' + colors[j % 6],
-                      }}
-                    />
-                  </div>
-                  <small>
-                    {state.paused ? 'Paused' : ((j * 2) % 9) + 1 + 's'}
-                  </small>
-                </button>
-              </div>
-            ))}
-            <h3>Handoffs</h3>
-            {data.slice(1).map((x, j) => (
-              <div key={x} className="item">
-                {data[j]} → {x}
-                <span className="fill" />
-                {j === 4 ? (
-                  <button onClick={() => put('go', true)}>
-                    {state.go ? 'Approved' : 'Approve'}
-                  </button>
-                ) : (
-                  pill('Delivered', 2)
-                )}
-              </div>
+                {j <= selected ? <Check size={14} /> : <Circle size={14} />}
+                {x}
+              </button>
             ))}
           </div>
+          <h3>Activity</h3>
+          <p>{current}</p>
+          <small>Read Q3 numbers from Stripe and Drive</small>
         </section>
-
+        <aside className="details stack">
+          {' '}
+          <b>Draft</b>
+          <p>
+            Revenue grew 16% this quarter. Churn improved to 2.1%, led by gains
+            in enterprise accounts.
+          </p>
+          {state[current] ? (
+            pill(state[current], 2)
+          ) : (
+            <div className="row">
+              <button onClick={() => put(current, 'Rejected')}>Reject</button>
+              <button
+                className="primary"
+                onClick={() => put(current, 'Approved')}
+              >
+                <Check size={13} />
+                Approve
+              </button>
+            </div>
+          )}
+          <h3>Files</h3>
+          <p>board-memo.md</p>
+          <p>q3-revenue.csv</p>
+        </aside>
         {state.nav && (
           <div className="pop" onClick={() => put('nav', null)}>
             <div className="box stack" onClick={(e) => e.stopPropagation()}>
@@ -1309,12 +1375,12 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                 </button>
               </div>
               <p className="sub">
-                Northwind ·{' '}
+                Acme ·{' '}
                 {state.nav === 'Alex Morgan'
                   ? 'alex@example.com'
                   : 'Workspace shortcuts'}
               </p>
-              <button onClick={() => setState({})}>Return to Handoffs</button>
+              <button onClick={() => setState({})}>Return to Run</button>
             </div>
           </div>
         )}
@@ -1469,6 +1535,51 @@ export default function AiChatAgentsScreen() {
       ...(state.added || []),
     ],
     current = data[selected]
+  const coordinates = [
+    [50, 90],
+    [13, 243],
+    [38, 243],
+    [62, 243],
+    [87, 243],
+  ]
+  const edges = [
+    [0, 1],
+    [0, 2],
+    [0, 3],
+    [0, 4],
+  ]
+  const descriptions = [
+    'Coordinate Q4 report',
+    'Import HubSpot deals',
+    'Build growth charts',
+    'Write board memo',
+    'Deliver board packet',
+  ]
+  const stages = ['Running', 'Needs you', 'Queued', 'Queued', 'Queued']
+
+  const progress = (i) =>
+    state.running
+      ? 'Running'
+      : state.done
+        ? 'Done'
+        : state['fixed' + data[i]]
+          ? 'Approved'
+          : i === 1 && state.connected
+            ? 'Connected'
+            : stages[i] || 'Action'
+  const tone = (i) =>
+    ['Done', 'Connected', 'Approved', 'Found', 'Traced', 'Action'].includes(
+      progress(i),
+    )
+      ? 'var(--green)'
+      : ['Needs you', 'Set up', 'Pending', 'Blocked', 'Failed'].includes(
+            progress(i),
+          )
+        ? 'var(--orange)'
+        : progress(i) === 'Queued'
+          ? 'var(--sub)'
+          : colors[i % colors.length]
+
   const answer = (x) =>
     'I’ve added “' +
     x +
@@ -1478,7 +1589,7 @@ export default function AiChatAgentsScreen() {
       <style>{\`.workspace-ai-chat-agents{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -1488,9 +1599,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -1514,10 +1638,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -1531,7 +1655,25 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .only-small{display:none}
 @container(max-width:850px){& .side:not(.compact){width:150px}& .frame{height:640px}& .details{width:29%}}
 @container(max-width:760px){& .side:not(.compact),& .side.compact{display:none}& .only-small{display:inline-flex}& .frame{flex-wrap:wrap;height:auto;min-height:575px;max-height:750px;overflow:auto;align-content:flex-start}& .details,& .body{width:100%;flex:1 0 100%;overflow:visible;padding:12px}& .body{min-height:400px}& .body:last-of-type{flex-grow:1}& .grid{--unit:135px!important}& .item{gap:6px}& .wide{overflow:auto}& .wide>*{min-width:540px}& .hide-small{display:none}}
-& .details{order:-1;width:26%}& .side{order:-2}}[data-theme=light] .workspace-ai-chat-agents{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
+& .details{order:-1;width:26%}& .side{order:-2}
+& .canvas-scroll{overflow:auto;flex:none;margin:auto 0;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+& .flow{position:relative;isolation:isolate;margin:0 auto}
+& .flow svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1}
+& .flow .node{position:absolute;transform:translate(-50%,-50%);display:grid;justify-content:stretch;text-align:left;gap:4px;background:var(--tile);box-shadow:0 3px 8px #0002,inset 0 1px #ffffff08;border:1px solid var(--line);border-radius:9px;height:74px;padding:9px 10px}
+& .flow .node:hover{background:var(--high)}
+& .flow .node[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px #2687ff1f}
+& .node strong,& .node small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+& .node .led{width:6px;height:6px;background:currentColor;box-shadow:0 0 7px currentColor;flex:none;border-radius:50%}
+& .node small{font-size:max(10px,.85em)}
+& .node .type{font-weight:650;font-size:.77em;letter-spacing:.04em;text-transform:uppercase}
+& .trail{border-top:1px solid var(--line);border-radius:8px;background:var(--tile);padding:13px 16px;gap:8px}
+& .trail input{background:var(--page);border:1px solid var(--line)}
+& .trail .item{padding-block:4px}
+& .running path{stroke-dasharray:6 5;animation:routeFlow 1s linear infinite}
+@keyframes routeFlow{to{stroke-dashoffset:-22}}
+@media(prefers-reduced-motion:reduce){& .running path{animation:none}}
+@container(max-width:760px){& .canvas-scroll{max-width:100%}& .details{width:100%;order:1}}
+}[data-theme=light] .workspace-ai-chat-agents{color-scheme:light;--back:#f5f5f6;--page:#fff;--tile:#f6f6f8;--high:#eeeef1;--line:#dddde3;--sub:#676770;--ink:#1e1e22;--blue:#136dc9;--green:#178654;--orange:#ad6c0d;--red:#c13526}\`}</style>
       <div
         className="frame"
         onKeyDown={(e) => {
@@ -1629,88 +1771,104 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
               </button>
             </div>
           </div>
-          <div
-            style={{
-              margin: 'auto',
-              width: '95%',
-              padding: '30px 0',
-              transform: 'scale(' + (state.zoom || 100) / 100 + ')',
-            }}
-          >
-            <button
-              className="box stack"
-              style={{ margin: '0 auto' }}
-              onClick={() => put('selected', 0)}
-            >
-              <b>{data[0]}</b>
-              {pill(
-                state.running ? 'Running' : state.done ? 'Completed' : 'Ready',
-                state.done ? 2 : 0,
-              )}
-            </button>
+          <div className="canvas-scroll">
             <div
+              className={'flow ' + (state.running ? 'running' : '')}
               style={{
-                width: '50%',
-                height: 27,
-                borderRight: '1px solid var(--line)',
-              }}
-            />
-            <div
-              className="grid"
-              style={{
-                '--unit': '140px',
-                borderTop: '1px solid var(--line)',
-                paddingTop: 13,
+                width: '100%',
+                minWidth: 610,
+                height: 390,
+                zoom: (state.zoom || 100) / 100,
               }}
             >
-              {data.slice(1).map((x, j) => (
+              <svg
+                viewBox={'0 0 1000 ' + 390}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {edges.map(([from, to]) => {
+                  const [a, y] = coordinates[from],
+                    [b, z] = coordinates[to],
+                    x = a * 10,
+                    end = b * 10,
+                    focus = selected === from || selected === to
+                  const d =
+                    'M' +
+                    x +
+                    ' ' +
+                    y +
+                    ' C' +
+                    x +
+                    ' ' +
+                    (y + z) / 2 +
+                    ' ' +
+                    end +
+                    ' ' +
+                    (y + z) / 2 +
+                    ' ' +
+                    end +
+                    ' ' +
+                    z
+                  return (
+                    <path
+                      key={from+'-'+to}
+                      d={d}
+                      fill="none"
+                      stroke={
+                        state.done
+                          ? 'var(--green)'
+                          : focus
+                            ? tone(to)
+                            : 'var(--sub)'
+                      }
+                      strokeOpacity={focus ? 0.75 : 0.48}
+                      strokeWidth={focus ? 1.6 : 1.15}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )
+                })}
+              </svg>
+              {data.map((x, j) => (
                 <button
-                  className="box stack"
                   key={j}
+                  aria-pressed={selected === j}
+                  className="node"
+                  title={
+                    x +
+                    ' · ' +
+                    (state[x] || descriptions[j] || 'Configure this step')
+                  }
                   style={{
-                    alignItems: 'start',
-                    border:
-                      '1px solid ' +
-                      (selected === j + 1 ? 'var(--blue)' : 'var(--line)'),
+                    left: coordinates[j][0] + '%',
+                    top: coordinates[j][1],
+                    width: '23%',
                   }}
-                  onClick={() => put('selected', j + 1)}
+                  onClick={() => put('selected', j)}
                 >
-                  <div className="row">
-                    {mark(x, j)}
-                    <b>{x}</b>
+                  <div className="row type" style={{ color: tone(j), gap: 6 }}>
+                    <span className="led" />
+                    {progress(j)}
                   </div>
+                  <strong>{x}</strong>
                   <small>
-                    {state[x] ||
-                      [
-                        'Read source data',
-                        'Check the input',
-                        'Prepare a summary',
-                        'Review results',
-                      ][j % 4]}
+                    {state[x] || descriptions[j] || 'Configure this step'}
                   </small>
-                  {pill(
-                    state.done
-                      ? 'Done'
-                      : state.running
-                        ? 'Running'
-                        : j === 0
-                          ? 'Needs you'
-                          : 'Queued',
-                    state.done ? 2 : j === 0 ? 3 : 0,
-                  )}
                 </button>
               ))}
             </div>
           </div>
-          <div className="box stack">
+          <div className="trail stack">
             <div className="between">
-              <b>{current}</b>
-              {pill(state.done ? 'Completed' : 'Trace', 2)}
+              <b>Agent details</b>
+              <small>
+                {current} · {progress(selected)}
+              </small>
             </div>
             <div className="row">
               <input
                 className="fill"
-                placeholder="Step instructions"
+                aria-label="Step instructions"
+                placeholder={descriptions[selected] || 'Step instructions'}
                 value={state[current] || ''}
                 onChange={(e) => put(current, e.target.value)}
               />
@@ -1718,6 +1876,14 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
                 {state['fixed' + current] ? 'Approved' : 'Approve'}
               </button>
             </div>
+            {!state.connected && (
+              <div className="between">
+                <p>Research needs access to HubSpot.</p>
+                <button onClick={() => put('connected', true)}>
+                  Connect HubSpot
+                </button>
+              </div>
+            )}
           </div>
         </section>
         <aside className="details stack">
@@ -1900,7 +2066,7 @@ export default function AiChatConnectionScreen() {
       <style>{\`.workspace-ai-chat-connection{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -1910,9 +2076,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -1936,10 +2115,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -2341,7 +2520,7 @@ export default function AiChatRevenueScreen() {
       <style>{\`.workspace-ai-chat-revenue{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -2351,9 +2530,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -2377,10 +2569,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}
@@ -2707,7 +2899,7 @@ export default function AssistantOverviewScreen() {
       <style>{\`.workspace-assistant-overview{
 & , & *{box-sizing:border-box;min-width:0}
 container-type:inline-size;display:block;width:100%;font:500 12px/1.5 'Inter Variable',Inter,system-ui,sans-serif;letter-spacing:-.02em;text-align:left;
---back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#9e9ea6;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
+--back:#0f0f11;--page:#151517;--tile:#1e1e21;--high:#27272a;--line:#313135;--ink:#ededee;--sub:#acacb4;--blue:#52aeff;--green:#4ed698;--orange:#ffb543;--red:#ff7467;
 color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;overflow:hidden;
 & :is(p,h1,h2,h3,h4){margin:0}
 & :is(button,input,select,textarea){font:inherit;letter-spacing:inherit;color:inherit;background:var(--high);border:0;padding:6px 9px;border-radius:6px;max-width:100%}
@@ -2717,9 +2909,22 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & button:disabled{opacity:.55;cursor:default}
 & :focus-visible{outline:2px solid var(--blue);outline-offset:-1px}
 & svg{flex-shrink:0}
-& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(11px,1cqw,14px)}
+& .frame{display:flex;gap:3px;height:clamp(610px,63cqw,850px);padding:5px;position:relative;overflow:hidden;font-size:clamp(12px,1.14cqw,14px);font-variant-numeric:tabular-nums}
 & .body,& .side,& .details{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:15px;border-radius:9px}
 & .body{background:var(--page);flex:1}
+& .body>.bar:first-child>b:first-child,& .body>.between:first-child>b:first-child{font-size:1.18em;letter-spacing:-.025em}
+& .side button.active{font-weight:650}
+& .side input{margin:5px 0 8px;background:var(--tile)}
+& .side .ghost:hover{color:var(--ink)}
+& .frame :is(input,textarea)::placeholder{color:var(--sub)}
+& .frame b{font-weight:630}
+& .details h3{margin-top:16px}
+& .details .box.soft{line-height:1.65}
+& .frame p{line-height:1.6}
+& .frame .tag{font-weight:550}
+& .list>.item{border-radius:4px}
+& .frame :is(button,input,select,textarea){outline-offset:2px}
+
 & .details{background:var(--tile);width:27%;flex-shrink:0}
 & .side{width:18%;padding:7px;display:flex;flex-direction:column;gap:3px}
 & .side button{justify-content:flex-start;width:100%;text-align:left}
@@ -2743,10 +2948,10 @@ color-scheme:dark;background:var(--back);color:var(--ink);border-radius:10px;ove
 & .primary:hover{background:var(--ink);filter:brightness(.88)}
 & .tag{padding:2px 6px;border-radius:4px;display:inline-block;font-size:.9em;background:color-mix(in srgb,currentColor 12%,transparent)}
 & .label,& small,& .sub{color:var(--sub)}
-& small{display:block;font-size:.92em;font-weight:450}
+& small{display:block;font-size:.94em;font-weight:460}
 & h1{font-size:1.85em;font-weight:600;line-height:1.25;letter-spacing:-.045em}
 & h2{font-size:1.4em;font-weight:600;letter-spacing:-.03em}
-& h3{font-size:1.06em;font-weight:600;margin:22px 0 9px}
+& h3{font-size:1.11em;font-weight:640;margin:22px 0 9px}
 & .rail{height:5px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 & .mark{display:inline-grid;place-items:center;flex-shrink:0;font-weight:700;width:2.1em;height:2.1em;border-radius:7px;letter-spacing:0}
 & .toggle{width:27px;height:15px;padding:2px;border-radius:20px;justify-content:flex-start;background:var(--line);flex-shrink:0}

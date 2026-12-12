@@ -1,4 +1,4 @@
-System.register([],(function(n,e){"use strict";return{execute:(function(){n("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+System.register([],(function(e,n){"use strict";return{execute:(function(){e("a",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useEffect, useState } from 'react'
 import {
   ArrowUp,
@@ -568,7 +568,7 @@ const styles = /* css */ \`.local-artifact-panel {
   }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),n("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+`},Symbol.toStringTag,{value:"Module"}))),e("b",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
 import React, { useEffect, useState } from 'react'
 import {
   Check,
@@ -1103,7 +1103,548 @@ const styles = /* css */ \`.local-browser-session {
   }
 }
 \`
-`},Symbol.toStringTag,{value:"Module"}))),n("c",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("c",Object.freeze(Object.defineProperty({__proto__:null,default:`'use client'
+import React, { useEffect, useState } from 'react'
+import { ChevronRight, RotateCw } from 'lucide-react'
+
+// What fills an agent session's context window, which connectors it can reach and how
+// close it is to the API's rate limits. Sample numbers; pass your own from the session.
+const LIMIT = 200_000
+const parts = [
+  {
+    id: 'system',
+    label: 'System prompt',
+    tokens: 3_100,
+    color: '#8e97ff',
+    hint: 'Instructions sent with every request',
+  },
+  {
+    id: 'tools',
+    label: 'Tool definitions',
+    tokens: 11_800,
+    color: '#ffad4f',
+    hint: 'Schemas of the tools the model can call',
+  },
+  {
+    id: 'memory',
+    label: 'Memory files',
+    tokens: 2_400,
+    color: '#b282ff',
+    hint: 'Notes loaded at the start of the session',
+  },
+  {
+    id: 'retrieval',
+    label: 'Retrieved docs',
+    tokens: 18_600,
+    color: '#3bcbba',
+    hint: 'Chunks pulled in by search during this session',
+  },
+  {
+    id: 'messages',
+    label: 'Messages',
+    tokens: 24_300,
+    color: '#44adff',
+    hint: 'The conversation so far, tool results included',
+  },
+]
+const groups = [
+  {
+    label: 'MCP tools',
+    items: [
+      ['github', '26 tools', 5_200],
+      ['postgres', '9 tools', 2_900],
+      ['browser', '14 tools', 3_700],
+    ],
+  },
+  {
+    label: 'Memory files',
+    items: [
+      ['AGENTS.md', 'project', 1_600],
+      ['preferences.md', 'user', 800],
+    ],
+  },
+]
+const connectors = [
+  ['GitHub', 'Connected'],
+  ['Postgres', 'Connected'],
+  ['Browser', 'Connected'],
+  ['Slack', 'Needs auth'],
+  ['Linear', 'Connecting'],
+  ['Sentry', 'Connected'],
+]
+const limits = [
+  ['Input tokens / min', 0.62, 'resets in 34s'],
+  ['Output tokens / min', 0.28, 'resets in 34s'],
+  ['Requests / min', 0.91, 'resets in 12s'],
+]
+
+const short = (n) =>
+  n >= 1_000_000
+    ? +(n / 1_000_000).toFixed(1) + 'M'
+    : n >= 1_000
+      ? +(n / 1_000).toFixed(1) + 'K'
+      : String(n)
+const pct = (n) => ((n / LIMIT) * 100).toFixed(1) + '%'
+
+export default function ContextSession() {
+  const [turns, setTurns] = useState(0)
+  const [hover, setHover] = useState(null)
+  const [open, setOpen] = useState({})
+  const [all, setAll] = useState(false)
+  // The bar fills after the first paint, so it animates in.
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setReady(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
+
+  // Refresh stands in for a new turn: the conversation grows by one exchange.
+  const rows = parts.map((p) =>
+    p.id === 'messages' ? { ...p, tokens: p.tokens + turns * 6_400 } : p,
+  )
+  const used = rows.reduce((sum, p) => sum + p.tokens, 0)
+  const share = used / LIMIT
+  const level = share > 0.85 ? 'red' : share > 0.6 ? 'orange' : 'green'
+
+  return (
+    <div className="local-context-session">
+      <style>{styles}</style>
+      <section>
+        <div className="line">
+          <b>Context</b>
+          <button
+            type="button"
+            className="icon end"
+            aria-label="Refresh"
+            title="Refresh"
+            onClick={() => setTurns((t) => (used + 6_400 > LIMIT ? 0 : t + 1))}
+          >
+            <RotateCw key={turns} size={15} />
+          </button>
+        </div>
+        <div className="line usage">
+          <b>{Math.round(share * 100)}% used</b>
+          <small className="end">
+            {short(used)} / {short(LIMIT)}
+          </small>
+        </div>
+        <div
+          className="bar"
+          role="img"
+          aria-label={\`\${short(used)} of \${short(LIMIT)} tokens used\`}
+        >
+          {rows.map((p) => (
+            <i
+              key={p.id}
+              style={{
+                width: ready ? (p.tokens / LIMIT) * 100 + '%' : 0,
+                background: p.color,
+                opacity: hover && hover !== p.id ? 0.3 : 1,
+              }}
+            />
+          ))}
+        </div>
+        {share > 0.6 && (
+          <p className={'note ' + level}>
+            {share > 0.85
+              ? 'Almost full – older turns will be summarized on the next request.'
+              : 'Over 60% – consider compacting before long tool output.'}
+          </p>
+        )}
+        <ul className="legend">
+          {rows.map((p) => (
+            <li
+              key={p.id}
+              className="line"
+              onPointerEnter={() => setHover(p.id)}
+              onPointerLeave={() => setHover(null)}
+            >
+              <span className="mark" style={{ background: p.color }} />
+              <span className="fill" title={p.hint}>
+                <span className="hint">{p.label}</span>
+              </span>
+              <span className="num">{short(p.tokens)}</span>
+              <small className="num pct">{pct(p.tokens)}</small>
+            </li>
+          ))}
+          <li className="line muted">
+            <span className="mark free" />
+            <span className="fill">Free space</span>
+            <span className="num">{short(LIMIT - used)}</span>
+            <small className="num pct">{pct(LIMIT - used)}</small>
+          </li>
+          <li className="line muted">
+            <span className="mark free" />
+            <span
+              className="fill"
+              title="Loaded only when the model asks for them"
+            >
+              Deferred tools
+            </span>
+            <span className="num">19K</span>
+            <small className="num pct">—</small>
+          </li>
+        </ul>
+        {groups.map((g) => (
+          <div key={g.label} className="group">
+            <button
+              type="button"
+              className="line toggle"
+              aria-expanded={!!open[g.label]}
+              onClick={() => setOpen({ ...open, [g.label]: !open[g.label] })}
+            >
+              <ChevronRight size={14} className="chev" />
+              <span className="fill">{g.label}</span>
+              <small>{g.items.length}</small>
+            </button>
+            <div className="drawer" data-open={!!open[g.label] || undefined}>
+              <ul>
+                {g.items.map(([name, kind, tokens]) => (
+                  <li key={name} className="line">
+                    <code>{name}</code>
+                    <small className="fill">{kind}</small>
+                    <span className="num">{short(tokens)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section>
+        <b>Connectors</b>
+        <ul className="list">
+          {(all ? connectors : connectors.slice(0, 3)).map(([name, state]) => (
+            <li key={name} className="line">
+              <span className="avatar">{name[0]}</span>
+              <span className="fill">{name}</span>
+              <small data-state={state}>{state}</small>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="more" onClick={() => setAll(!all)}>
+          {all ? 'Show less' : \`See more (\${connectors.length - 3})\`}
+        </button>
+      </section>
+
+      <section>
+        <b>Rate limits</b>
+        <ul className="list">
+          {limits.map(([label, value, reset]) => {
+            const tone = value > 0.85 ? 'red' : value > 0.6 ? 'orange' : 'green'
+            return (
+              <li key={label} className="limit">
+                <div className="line">
+                  <span className="fill">
+                    {label} <small>· {reset}</small>
+                  </span>
+                  <span className={'num ' + tone}>
+                    {Math.round(value * 100)}%
+                  </span>
+                </div>
+                <div className="meter">
+                  <i
+                    className={tone}
+                    style={{ width: ready ? value * 100 + '%' : 0 }}
+                  />
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    </div>
+  )
+}
+
+const styles = /* css */ \`.local-context-session {
+  width: 100%;
+  max-width: 380px;
+  margin: auto;
+  font:
+    500 14px/1.45 "Inter Variable",
+    Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: light-dark(#18181b, #ececef);
+  text-align: left;
+  background: light-dark(#ffffff, #0f1320);
+  border: 1px solid light-dark(#e2e2e6, #23283a);
+  border-radius: 14px;
+  --line: light-dark(#e2e2e6, #252a3a);
+  --shade: light-dark(#ececef, #1f2433);
+  --gray: light-dark(#6b6b73, #9aa0b2);
+  --green: light-dark(#16884a, #3fcf8e);
+  --orange: light-dark(#b35f00, #ffb347);
+  --red: light-dark(#cf2f3c, #f37077);
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  * {
+    box-sizing: border-box;
+  }
+  section {
+    padding: 16px 18px;
+  }
+  section + section {
+    border-top: 1px solid var(--line);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    text-align: inherit;
+  }
+  button:focus-visible {
+    outline: 2px solid #57b3ff;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  small {
+    color: var(--gray);
+    font-size: 0.86em;
+  }
+  code {
+    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .fill {
+    flex: 1;
+    min-width: 0;
+  }
+  .end {
+    margin-left: auto;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    color: var(--gray);
+  }
+  .icon:hover {
+    background: var(--shade);
+    color: inherit;
+  }
+  .icon svg {
+    animation: ctx-spin 0.6s var(--out);
+  }
+  .usage {
+    margin: 12px 0 8px;
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    padding: 0;
+    border-radius: 99px;
+    background: var(--shade);
+    overflow: hidden;
+  }
+  .bar i {
+    min-width: 0;
+    transition:
+      width 0.9s var(--out),
+      opacity 0.2s;
+  }
+  .note {
+    margin: 10px 0 0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    animation: ctx-fade 0.3s ease-out;
+  }
+  .note.orange {
+    color: var(--orange);
+    background: color-mix(in srgb, var(--orange) 12%, transparent);
+  }
+  .note.red {
+    color: var(--red);
+    background: color-mix(in srgb, var(--red) 12%, transparent);
+  }
+  .legend {
+    display: grid;
+    gap: 2px;
+    margin-top: 14px;
+  }
+  .legend li {
+    padding: 5px 6px;
+    margin: 0 -6px;
+    border-radius: 8px;
+    animation: ctx-fade 0.4s var(--out) both;
+  }
+  .legend li:nth-child(2) { animation-delay: 40ms; }
+  .legend li:nth-child(3) { animation-delay: 80ms; }
+  .legend li:nth-child(4) { animation-delay: 120ms; }
+  .legend li:nth-child(5) { animation-delay: 160ms; }
+  .legend li:nth-child(n + 6) { animation-delay: 200ms; }
+  .legend li:not(.muted):hover {
+    background: var(--shade);
+  }
+  .legend .num {
+    width: 52px;
+  }
+  .legend .pct {
+    width: 48px;
+  }
+  .muted {
+    color: var(--gray);
+  }
+  .legend li:not(.muted) + .muted {
+    margin-top: 8px;
+  }
+  .hint {
+    text-decoration: underline dotted var(--gray);
+    text-underline-offset: 4px;
+  }
+  .mark {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .mark.free {
+    background: var(--shade);
+  }
+  .group {
+    margin-top: 6px;
+  }
+  .toggle {
+    width: 100%;
+    padding: 6px 0;
+  }
+  .chev {
+    color: var(--gray);
+    transition: transform 0.2s var(--out);
+  }
+  .toggle[aria-expanded="true"] .chev {
+    transform: rotate(90deg);
+  }
+  .drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.25s var(--out);
+  }
+  .drawer[data-open] {
+    grid-template-rows: 1fr;
+  }
+  .drawer ul {
+    overflow: hidden;
+    display: grid;
+    gap: 6px;
+    padding-left: 24px;
+  }
+  .drawer[data-open] ul {
+    padding-bottom: 6px;
+  }
+  .list {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  [data-state] {
+    font-weight: 600;
+    font-size: 0.9em;
+  }
+  [data-state="Connected"] {
+    color: var(--green);
+  }
+  [data-state="Needs auth"] {
+    color: var(--orange);
+  }
+  [data-state="Connecting"]::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: 1px;
+    animation: ctx-blink 1s ease-in-out infinite;
+  }
+  .more {
+    margin-top: 12px;
+    color: var(--gray);
+  }
+  .more:hover {
+    color: inherit;
+  }
+  .limit {
+    display: grid;
+    gap: 6px;
+  }
+  .num.green { color: var(--green); }
+  .num.orange { color: var(--orange); }
+  .num.red { color: var(--red); }
+  .meter {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--shade);
+    overflow: hidden;
+  }
+  .meter i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    transition: width 1s var(--out);
+  }
+  .meter i.green { background: var(--green); }
+  .meter i.orange { background: var(--orange); }
+  .meter i.red { background: var(--red); }
+  @keyframes ctx-spin {
+    from {
+      transform: rotate(-360deg);
+    }
+  }
+  @keyframes ctx-fade {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+  @keyframes ctx-blink {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+\`
+`},Symbol.toStringTag,{value:"Module"}))),e("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   Children,
@@ -1551,7 +2092,7 @@ const css = /* css */ \`
   --ui-avtc-fg-s: 60%;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("d",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   Children,
@@ -2001,7 +2542,7 @@ const css = /* css */ \`
   --ui-avt-fg-s: 60%;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("e",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   createElement,
@@ -2587,7 +3128,7 @@ const css = /* css */ \`
   --ui-bcrc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("f",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   createElement,
@@ -3176,7 +3717,7 @@ const css = /* css */ \`
   color-scheme: dark;
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("g",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   isValidElement,
@@ -3662,7 +4203,7 @@ const css = /* css */ \`
   }
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("h",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import {
   isValidElement,
@@ -4135,7 +4676,7 @@ const css = /* css */ \`
   --ui-btn-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("i",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import type { ComponentPropsWithRef, ElementType, ReactNode } from "react";
 
@@ -4342,7 +4883,7 @@ const css = /* css */ \`
   --ui-crdc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("j",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("k",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import { Children, isValidElement, type ComponentPropsWithRef, type ElementType, type ReactNode } from "react";
 
@@ -4587,7 +5128,7 @@ const css = /* css */ \`
   --ui-crd-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("k",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("l",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import type { ReactNode } from "react";
 
@@ -4835,7 +5376,7 @@ const css = /* css */ \`
   --ui-csc-shadow: var(--aui-shadow-card, 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4));
 }
 \`;
-`},Symbol.toStringTag,{value:"Module"}))),n("l",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
+`},Symbol.toStringTag,{value:"Module"}))),e("m",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
 
 import type { ReactNode } from "react";
 
@@ -5067,441 +5608,5 @@ const css = /* css */ \`
 :where(.dark, [data-theme="dark"]) .ui-cs__trend[data-tone="good"] { background: color-mix(in srgb, var(--aui-green, #7dcf9f) 18%, transparent); color: #41bd74; }
 :where(.dark, [data-theme="dark"]) .ui-cs__trend[data-tone="bad"] { background: color-mix(in srgb, var(--aui-red, #ff6b5f) 16%, transparent); color: var(--aui-red, #ff6b5f); }
 :where(.dark, [data-theme="dark"]) .ui-cs__trend[data-tone="neutral"] { background: var(--aui-subtle, #2a2a2d); color: var(--aui-muted, #8f8f8f); }
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("m",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useRef, type ComponentPropsWithRef, type ReactNode } from "react";
-
-/*
- * Checkbox – a single self-contained file, clean style.
- * A real checkbox with a label and a quiet second line, a third "some of them" state, an error, and a card variant
- * where the whole row is the target. The box fills and its check draws itself. Focus shows a ring only from the
- * keyboard. The styles are injected below, so no extra files are needed.
- */
-
-export type CheckboxProps = Omit<ComponentPropsWithRef<"input">, "type" | "size"> & {
-  /** Shown next to the box; clicking it toggles */
-  label?: ReactNode;
-  /** A quiet second line under the label */
-  description?: ReactNode;
-  /** "Some of them" – a dash instead of the check, e.g. for Select all */
-  indeterminate?: boolean;
-  /** Marks it invalid and shows this under it */
-  error?: ReactNode;
-  /** plain: the box and its text · card: a bordered row that is clickable as a whole and lights up when checked */
-  variant?: "plain" | "card";
-};
-
-export function Checkbox({
-  label,
-  description,
-  indeterminate = false,
-  error,
-  variant = "plain",
-  className,
-  id,
-  disabled,
-  ref,
-  "aria-describedby": describedBy,
-  ...rest
-}: CheckboxProps) {
-  const autoId = useId();
-  const inputId = id ?? \`\${autoId}-input\`;
-  const descId = \`\${autoId}-desc\`;
-  const errorId = \`\${autoId}-error\`;
-  const input = useRef<HTMLInputElement | null>(null);
-  const showsError = error != null && typeof error !== "boolean" && error !== "";
-
-  // Indeterminate is a property, not an attribute
-  useEffect(() => {
-    if (input.current) input.current.indeterminate = indeterminate;
-  }, [indeterminate]);
-
-  return (
-    <div
-      className={["ui-chkc", className].filter(Boolean).join(" ")}
-      data-variant={variant === "card" ? "card" : "plain"}
-      data-invalid={error ? true : undefined}
-      data-disabled={disabled || undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many checkboxes render */}
-      <style href="ui-checkbox-clean" precedence="default">
-        {css}
-      </style>
-      <label className="ui-chkc__row" htmlFor={inputId}>
-        <span className="ui-chkc__control">
-          <input
-            {...rest}
-            ref={(el) => {
-              input.current = el;
-              if (el) el.indeterminate = indeterminate;
-              if (typeof ref === "function") ref(el);
-              else if (ref) ref.current = el;
-            }}
-            id={inputId}
-            type="checkbox"
-            className="ui-chkc__input"
-            disabled={disabled}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={[describedBy, description ? descId : null, showsError ? errorId : null].filter(Boolean).join(" ") || undefined}
-            data-indeterminate={indeterminate || undefined}
-          />
-          <span className="ui-chkc__box" aria-hidden="true">
-            <svg className="ui-chkc__mark" viewBox="0 0 16 16" width="16" height="16">
-              <path className="ui-chkc__tick" d="M4 8.5 6.75 11.25 12 5" pathLength={1} />
-              <path className="ui-chkc__dash" d="M4.5 8h7" pathLength={1} />
-            </svg>
-          </span>
-        </span>
-        {(label != null || description != null) && (
-          <span className="ui-chkc__text">
-            {label != null && <span className="ui-chkc__label">{label}</span>}
-            {description != null && (
-              <span className="ui-chkc__desc" id={descId}>
-                {description}
-              </span>
-            )}
-          </span>
-        )}
-      </label>
-      {showsError && (
-        <p className="ui-chkc__error" id={errorId} aria-live="polite">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-chkc (see Theming in the docs) */
-.ui-chkc {
-  --ui-chkc-ink: var(--aui-ink, rgba(0, 0, 0, 0.88));
-  --ui-chkc-subtle: var(--aui-muted, rgba(0, 0, 0, 0.45));
-  --ui-chkc-surface: var(--aui-surface, #ffffff);
-  --ui-chkc-edge: var(--aui-border-strong, rgba(0, 0, 0, 0.18));
-  --ui-chkc-edge-hover: rgba(0, 0, 0, 0.32);
-  --ui-chkc-fill: var(--aui-primary, rgba(0, 0, 0, 0.88));
-  --ui-chkc-on-fill: var(--aui-on-primary, #ffffff);
-  --ui-chkc-card-shadow: 0 0 0 0.5px var(--aui-border, rgba(0, 0, 0, 0.08)), 0 1px 1px -1px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-chkc-card-shadow-hover: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 4px 12px -6px rgba(0, 0, 0, 0.09), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-chkc-card-shadow-on: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --ui-chkc-card-wash: rgba(0, 0, 0, 0.025);
-  --ui-chkc-danger: var(--aui-danger, #c4320a);
-  --ui-chkc-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-chkc-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ui-chkc-ink);
-  -webkit-font-smoothing: antialiased;
-}
-
-.ui-chkc__row { display: flex; align-items: flex-start; gap: 10px; min-width: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.ui-chkc[data-disabled] .ui-chkc__row { cursor: not-allowed; opacity: 0.5; }
-
-/* The box sits on the first line of the label, centered on it */
-.ui-chkc__control { position: relative; display: grid; flex: none; place-items: center; width: 16px; height: 20px; }
-/* The real input covers the box (and a bit more, for touch) – invisible, but it takes the clicks and the focus */
-.ui-chkc__input { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); margin: 0; opacity: 0; cursor: inherit; }
-.ui-chkc__box {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  box-sizing: border-box;
-  border-radius: 4.5px;
-  background: var(--ui-chkc-surface);
-  box-shadow: inset 0 0 0 1px var(--ui-chkc-edge), 0 1px 1px rgba(0, 0, 0, 0.04);
-  color: var(--ui-chkc-on-fill);
-  pointer-events: none;
-  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--ui-chkc-ease);
-}
-.ui-chkc__row:hover .ui-chkc__input:not(:checked):not(:indeterminate):not(:disabled) + .ui-chkc__box { box-shadow: inset 0 0 0 1px var(--ui-chkc-edge-hover), 0 1px 1px rgba(0, 0, 0, 0.04); }
-.ui-chkc__input:active:not(:disabled) + .ui-chkc__box { transform: scale(0.9); }
-.ui-chkc__input:is(:checked, :indeterminate) + .ui-chkc__box { background: var(--ui-chkc-fill); box-shadow: none; }
-.ui-chkc__input:focus-visible + .ui-chkc__box { outline: 2px solid var(--ui-chkc-focus); outline-offset: 2px; }
-.ui-chkc[data-invalid] .ui-chkc__input:not(:checked) + .ui-chkc__box { box-shadow: inset 0 0 0 1px var(--ui-chkc-danger); }
-
-/* The check draws itself; the dash grows from the middle */
-.ui-chkc__mark { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ui-chkc__tick, .ui-chkc__dash { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.ui-chkc__input:checked:not(:indeterminate) + .ui-chkc__box .ui-chkc__tick { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms 40ms var(--ui-chkc-ease); }
-.ui-chkc__input:indeterminate + .ui-chkc__box .ui-chkc__dash { stroke-dashoffset: 0; transition: stroke-dashoffset 200ms var(--ui-chkc-ease); }
-
-.ui-chkc__text { display: grid; min-width: 0; }
-.ui-chkc__label { color: var(--ui-chkc-ink); overflow-wrap: anywhere; }
-.ui-chkc__desc { font-size: 12px; line-height: 16px; color: var(--ui-chkc-subtle); overflow-wrap: anywhere; }
-.ui-chkc__error { margin: 0 0 0 26px; font-size: 12px; line-height: 16px; color: var(--ui-chkc-danger); overflow-wrap: anywhere; animation: ui-chkc-message 260ms var(--ui-chkc-ease); }
-
-/* Card: a bordered row, clickable as a whole – a soft shadow on hover; checked, it takes a faint gray fill (no dark edge) */
-.ui-chkc[data-variant="card"] .ui-chkc__row {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--ui-chkc-surface);
-  box-shadow: var(--ui-chkc-card-shadow);
-  transition: box-shadow 200ms ease, background-color 200ms ease;
-}
-.ui-chkc[data-variant="card"]:not([data-disabled]) .ui-chkc__row:hover { box-shadow: var(--ui-chkc-card-shadow-hover); }
-.ui-chkc[data-variant="card"] .ui-chkc__row:has(.ui-chkc__input:checked) { background: var(--ui-chkc-card-wash); box-shadow: var(--ui-chkc-card-shadow-on); }
-.ui-chkc[data-variant="card"]:not([data-disabled]) .ui-chkc__row:has(.ui-chkc__input:checked):hover { box-shadow: var(--ui-chkc-card-shadow-hover); }
-.ui-chkc[data-variant="card"] .ui-chkc__label { font-weight: 500; }
-.ui-chkc[data-variant="card"] .ui-chkc__error { margin-left: 2px; }
-
-/* Touch screens: 16px text and a bigger box */
-@media (pointer: coarse) {
-  .ui-chkc { font-size: 15px; line-height: 22px; }
-  .ui-chkc__control { width: 20px; height: 22px; }
-  .ui-chkc__box { width: 20px; height: 20px; border-radius: 5.5px; }
-  .ui-chkc__mark { width: 18px; height: 18px; }
-}
-
-@keyframes ui-chkc-message {
-  from { opacity: 0; transform: translateY(-3px); filter: blur(2px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-chkc *, .ui-chkc__row { transition-duration: 1ms !important; animation-duration: 1ms !important; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-chkc {
-  --ui-chkc-ink: var(--aui-ink, rgba(255, 255, 255, 0.9));
-  --ui-chkc-subtle: var(--aui-muted, rgba(255, 255, 255, 0.46));
-  --ui-chkc-surface: var(--aui-surface, #1c1c1e);
-  --ui-chkc-edge: var(--aui-border-strong, rgba(255, 255, 255, 0.22));
-  --ui-chkc-edge-hover: rgba(255, 255, 255, 0.36);
-  --ui-chkc-fill: var(--aui-primary, rgba(255, 255, 255, 0.9));
-  --ui-chkc-on-fill: var(--aui-on-primary, #161618);
-  --ui-chkc-card-shadow: 0 0 0 0.5px var(--aui-border, rgba(255, 255, 255, 0.14)), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --ui-chkc-card-shadow-hover: 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 6px 14px -6px rgba(0, 0, 0, 0.45);
-  --ui-chkc-card-shadow-on: 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --ui-chkc-card-wash: rgba(255, 255, 255, 0.045);
-  --ui-chkc-danger: var(--aui-danger, #ff8a7a);
-  --ui-chkc-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
-\`;
-`},Symbol.toStringTag,{value:"Module"}))),n("n",Object.freeze(Object.defineProperty({__proto__:null,default:`"use client";
-
-import { useEffect, useId, useRef, type ComponentPropsWithRef, type ReactNode } from "react";
-
-/*
- * Checkbox – a single self-contained file.
- * A real checkbox with a label and a quiet second line, a third "some of them" state, an error, and a card variant
- * where the whole row is the target. The box fills and its check draws itself. Focus shows a ring only from the
- * keyboard. The styles are injected below, so no extra files are needed.
- */
-
-export type CheckboxProps = Omit<ComponentPropsWithRef<"input">, "type" | "size"> & {
-  /** Shown next to the box; clicking it toggles */
-  label?: ReactNode;
-  /** A quiet second line under the label */
-  description?: ReactNode;
-  /** "Some of them" – a dash instead of the check, e.g. for Select all */
-  indeterminate?: boolean;
-  /** Marks it invalid and shows this under it */
-  error?: ReactNode;
-  /** plain: the box and its text · card: a bordered row that is clickable as a whole and lights up when checked */
-  variant?: "plain" | "card";
-};
-
-export function Checkbox({
-  label,
-  description,
-  indeterminate = false,
-  error,
-  variant = "plain",
-  className,
-  id,
-  disabled,
-  ref,
-  "aria-describedby": describedBy,
-  ...rest
-}: CheckboxProps) {
-  const autoId = useId();
-  const inputId = id ?? \`\${autoId}-input\`;
-  const descId = \`\${autoId}-desc\`;
-  const errorId = \`\${autoId}-error\`;
-  const input = useRef<HTMLInputElement | null>(null);
-  const showsError = error != null && typeof error !== "boolean" && error !== "";
-
-  // Indeterminate is a property, not an attribute
-  useEffect(() => {
-    if (input.current) input.current.indeterminate = indeterminate;
-  }, [indeterminate]);
-
-  return (
-    <div
-      className={["ui-chk", className].filter(Boolean).join(" ")}
-      data-variant={variant === "card" ? "card" : "plain"}
-      data-invalid={error ? true : undefined}
-      data-disabled={disabled || undefined}
-    >
-      {/* React 19 hoists this into <head> once, no matter how many checkboxes render */}
-      <style href="ui-checkbox" precedence="default">
-        {css}
-      </style>
-      <label className="ui-chk__row" htmlFor={inputId}>
-        <span className="ui-chk__control">
-          <input
-            {...rest}
-            ref={(el) => {
-              input.current = el;
-              if (el) el.indeterminate = indeterminate;
-              if (typeof ref === "function") ref(el);
-              else if (ref) ref.current = el;
-            }}
-            id={inputId}
-            type="checkbox"
-            className="ui-chk__input"
-            disabled={disabled}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={[describedBy, description ? descId : null, showsError ? errorId : null].filter(Boolean).join(" ") || undefined}
-            data-indeterminate={indeterminate || undefined}
-          />
-          <span className="ui-chk__box" aria-hidden="true">
-            <svg className="ui-chk__mark" viewBox="0 0 16 16" width="16" height="16">
-              <path className="ui-chk__tick" d="M4 8.5 6.75 11.25 12 5" pathLength={1} />
-              <path className="ui-chk__dash" d="M4.5 8h7" pathLength={1} />
-            </svg>
-          </span>
-        </span>
-        {(label != null || description != null) && (
-          <span className="ui-chk__text">
-            {label != null && <span className="ui-chk__label">{label}</span>}
-            {description != null && (
-              <span className="ui-chk__desc" id={descId}>
-                {description}
-              </span>
-            )}
-          </span>
-        )}
-      </label>
-      {showsError && (
-        <p className="ui-chk__error" id={errorId} aria-live="polite">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-const css = /* css */ \`
-/* Colors and motion as variables – override them on .ui-chk (see Theming in the docs) */
-.ui-chk {
-  --ui-chk-ink: var(--aui-ink, #171717);
-  --ui-chk-subtle: var(--aui-muted, #8f8f8f);
-  --ui-chk-surface: var(--aui-surface, #ffffff);
-  --ui-chk-edge: var(--aui-border-strong, #d4d4d8);
-  --ui-chk-edge-hover: #a1a1aa;
-  --ui-chk-fill: var(--aui-primary, #171717);
-  --ui-chk-on-fill: var(--aui-on-primary, #ffffff);
-  --ui-chk-card-shadow: 0 0 0 1px var(--aui-border, #e6e6e8), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --ui-chk-card-shadow-hover: 0 0 0 1px #e6e6e8, 0 4px 12px -6px rgba(0, 0, 0, 0.09), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --ui-chk-card-shadow-on: 0 0 0 1px #e6e6e8, 0 1px 2px rgba(0, 0, 0, 0.04);
-  --ui-chk-card-wash: #f7f7f8;
-  --ui-chk-danger: var(--aui-danger, #c4320a);
-  --ui-chk-focus: var(--aui-focus, rgba(0, 96, 226, 0.7));
-  --ui-chk-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  font-family: var(--aui-font, "Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 13.5px;
-  line-height: 20px;
-  color: var(--ui-chk-ink);
-  -webkit-font-smoothing: antialiased;
-}
-
-.ui-chk__row { display: flex; align-items: flex-start; gap: 10px; min-width: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.ui-chk[data-disabled] .ui-chk__row { cursor: not-allowed; opacity: 0.5; }
-
-/* The box sits on the first line of the label, centered on it */
-.ui-chk__control { position: relative; display: grid; flex: none; place-items: center; width: 16px; height: 20px; }
-/* The real input covers the box (and a bit more, for touch) – invisible, but it takes the clicks and the focus */
-.ui-chk__input { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); margin: 0; opacity: 0; cursor: inherit; }
-.ui-chk__box {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  box-sizing: border-box;
-  border-radius: 5px;
-  background: var(--ui-chk-surface);
-  box-shadow: inset 0 0 0 1px var(--ui-chk-edge), 0 1px 1px rgba(0, 0, 0, 0.04);
-  color: var(--ui-chk-on-fill);
-  pointer-events: none;
-  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--ui-chk-ease);
-}
-.ui-chk__row:hover .ui-chk__input:not(:checked):not(:indeterminate):not(:disabled) + .ui-chk__box { box-shadow: inset 0 0 0 1px var(--ui-chk-edge-hover), 0 1px 1px rgba(0, 0, 0, 0.04); }
-.ui-chk__input:active:not(:disabled) + .ui-chk__box { transform: scale(0.9); }
-.ui-chk__input:is(:checked, :indeterminate) + .ui-chk__box { background: var(--ui-chk-fill); box-shadow: none; }
-.ui-chk__input:focus-visible + .ui-chk__box { outline: 2px solid var(--ui-chk-focus); outline-offset: 2px; }
-.ui-chk[data-invalid] .ui-chk__input:not(:checked) + .ui-chk__box { box-shadow: inset 0 0 0 1px var(--ui-chk-danger); }
-
-/* The check draws itself; the dash grows from the middle */
-.ui-chk__mark { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ui-chk__tick, .ui-chk__dash { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.ui-chk__input:checked:not(:indeterminate) + .ui-chk__box .ui-chk__tick { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms 40ms var(--ui-chk-ease); }
-.ui-chk__input:indeterminate + .ui-chk__box .ui-chk__dash { stroke-dashoffset: 0; transition: stroke-dashoffset 200ms var(--ui-chk-ease); }
-
-.ui-chk__text { display: grid; min-width: 0; }
-.ui-chk__label { color: var(--ui-chk-ink); overflow-wrap: anywhere; }
-.ui-chk__desc { font-size: 12.5px; line-height: 17px; color: var(--ui-chk-subtle); overflow-wrap: anywhere; }
-.ui-chk__error { margin: 0 0 0 26px; font-size: 12px; line-height: 16px; color: var(--ui-chk-danger); overflow-wrap: anywhere; animation: ui-chk-message 260ms var(--ui-chk-ease); }
-
-/* Card: a bordered row, clickable as a whole – a soft shadow on hover; checked, it takes a faint gray fill (no dark edge) */
-.ui-chk[data-variant="card"] .ui-chk__row {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--ui-chk-surface);
-  box-shadow: var(--ui-chk-card-shadow);
-  transition: box-shadow 200ms ease, background-color 200ms ease;
-}
-.ui-chk[data-variant="card"]:not([data-disabled]) .ui-chk__row:hover { box-shadow: var(--ui-chk-card-shadow-hover); }
-.ui-chk[data-variant="card"] .ui-chk__row:has(.ui-chk__input:checked) { background: var(--ui-chk-card-wash); box-shadow: var(--ui-chk-card-shadow-on); }
-.ui-chk[data-variant="card"]:not([data-disabled]) .ui-chk__row:has(.ui-chk__input:checked):hover { box-shadow: var(--ui-chk-card-shadow-hover); }
-.ui-chk[data-variant="card"] .ui-chk__label { font-weight: 500; }
-.ui-chk[data-variant="card"] .ui-chk__error { margin-left: 2px; }
-
-/* Touch screens: 16px text and a bigger box */
-@media (pointer: coarse) {
-  .ui-chk { font-size: 15px; line-height: 22px; }
-  .ui-chk__control { width: 20px; height: 22px; }
-  .ui-chk__box { width: 20px; height: 20px; border-radius: 5.5px; }
-  .ui-chk__mark { width: 18px; height: 18px; }
-}
-
-@keyframes ui-chk-message {
-  from { opacity: 0; transform: translateY(-3px); filter: blur(2px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-chk *, .ui-chk__row { transition-duration: 1ms !important; animation-duration: 1ms !important; }
-}
-
-/* Dark mode: follows a .dark class or data-theme="dark" on any ancestor, e.g. <html> */
-:where(.dark, [data-theme="dark"]) .ui-chk {
-  --ui-chk-ink: var(--aui-ink, #ededed);
-  --ui-chk-subtle: var(--aui-muted, #8b8b92);
-  --ui-chk-surface: var(--aui-surface, #19191b);
-  --ui-chk-edge: var(--aui-border-strong, #3a3a40);
-  --ui-chk-edge-hover: #55555c;
-  --ui-chk-fill: var(--aui-primary, #ededed);
-  --ui-chk-on-fill: var(--aui-on-primary, #161618);
-  --ui-chk-card-shadow: 0 0 0 1px var(--aui-border, #2a2a2e), 0 1px 2px rgba(0, 0, 0, 0.2);
-  --ui-chk-card-shadow-hover: 0 0 0 1px #2a2a2e, 0 6px 14px -6px rgba(0, 0, 0, 0.45);
-  --ui-chk-card-shadow-on: 0 0 0 1px #2f2f34, 0 1px 2px rgba(0, 0, 0, 0.2);
-  --ui-chk-card-wash: #1f1f22;
-  --ui-chk-danger: var(--aui-danger, #ff8a7a);
-  --ui-chk-focus: var(--aui-focus, rgba(77, 141, 255, 0.8));
-}
 \`;
 `},Symbol.toStringTag,{value:"Module"})))})}}));
