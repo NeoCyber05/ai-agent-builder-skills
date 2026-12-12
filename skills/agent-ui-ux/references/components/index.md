@@ -4,6 +4,8 @@ Scan this index, pick the smallest component that answers the user's question, a
 
 Choose by the question a person is asking at that moment, not by how impressive the view is. One answer usually needs one view at the right size.
 
+The cards define behavior: data binding, states, keyboard, accessibility, and checks. For visuals and code, the Agent UI MCP (`ui-mcp/` in the source repository) has a runnable React example for every card and every specialized view below. Find it with `search_ui` and read it with `get_source`, then adapt it to the card's rules and the project's own components.
+
 ## Component cards
 
 | Question the person has | Component | Surface | Card |
